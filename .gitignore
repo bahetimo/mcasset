@@ -1,6 +1,19 @@
 # IDE
 .vscode/
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
 # temp / log
 *.log
 .tmp/

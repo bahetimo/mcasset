@@ -1,0 +1,26 @@
+[project]
+name = "mcasset"
+version = "0.1.0"
+description = "从本地已安装的 Minecraft 版本中提取资源的命令行工具"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "bahetimo" }]
+dependencies = []
+
+[project.scripts]
+mcasset = "mcasset.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcasset"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
