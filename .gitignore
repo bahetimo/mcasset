@@ -1,0 +1,9 @@
+# IDE
+.vscode/
+
+# temp / log
+*.log
+.tmp/
+
+# other
+ignore/
