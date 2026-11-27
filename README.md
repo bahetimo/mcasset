@@ -14,6 +14,8 @@ uv run mcasset cfg                         # 查看当前配置
 
 `cfg` 只读取游戏目录，不写入任何文件；配置写在 `MCASSET_HOME`（默认 `%APPDATA%\mcasset`）。
 
+在本仓库里开发时改用 `uv run --env-file .env mcasset ...`：`.env` 把 `MCASSET_HOME` 指到 `.var/mcasset`，不碰你的 `%APPDATA%`。uv 不会自动加载 `.env`，漏传 `--env-file` 就会退回全局目录；安装 wheel 后没有 `.env`，自然使用全局目录。
+
 当前只有 `cfg` 可用，`list` 与 `checkout` 尚未实现。`cfg` 的输出示例：
 
 ```
