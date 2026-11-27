@@ -2,6 +2,27 @@
 
 从本地已安装的 Minecraft 版本中提取资源（纹理、模型、音效、语言文件）的命令行工具。仓库只读引用，资源检出到工作目录，同一目录内可增量切换版本。
 
+## 快速开始
+
+需要 Python 3.10+ 与 [uv](https://docs.astral.sh/uv/)。
+
+```bash
+uv sync                                    # 创建开发环境
+uv run mcasset cfg "D:/Games/.minecraft"   # 配置仓库：校验结构、扫描版本与索引
+uv run mcasset cfg                         # 查看当前配置
+```
+
+`cfg` 只读取游戏目录，不写入任何文件；配置写在 `MCASSET_HOME`（默认 `%APPDATA%\mcasset`）。
+
+当前只有 `cfg` 可用，`list` 与 `checkout` 尚未实现。`cfg` 的输出示例：
+
+```
+配置已保存：D:/Games/.minecraft
+扫描完成：15 个游戏版本，12 个资源索引
+实例一致性检查：
+  1.20.1    15 个实例，全部一致
+```
+
 ## 文档
 
 | 文件 | 内容 |
