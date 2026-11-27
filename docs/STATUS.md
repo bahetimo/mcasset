@@ -6,13 +6,13 @@
 
 ## 任务
 
-- 目标：开发期把配置写到仓库内，分发产物仍用全局目录
+- 目标：给本地运行加 `dev` 包装脚本，省掉手写 `--env-file`
 - 分支：`main`
-- 时间：2026-11-27 19:58 → 20:12
+- 时间：2026-11-27 20:36 → 20:46
 
 ## 开始前
 
-- HEAD：`eb0afcc docs: 增加提交原子拆分约定`
+- HEAD：`6794f5e docs: 说明开发期配置目录`
 - 工作区：干净，无未提交改动
 - 测试：`uv run pytest -q` → 43 passed
 
@@ -20,16 +20,19 @@
 
 | 提交 / 文件 | 变更 |
 |---|---|
-| `c67efe1 chore: 约定本地运行期目录与 .env` | `.gitignore` 忽略 `.var/` 与 `.env`；新增 `.env.example`；本地 `.env` 写入 `MCASSET_HOME=E:/CSP/mcasset/.var/mcasset` |
-| `docs: 说明开发期配置目录` | `AGENTS.md` 命令表改为 `uv run --env-file .env mcasset ...`，写明 uv 不会自动加载 `.env`；`README.md` 快速开始补同样说明 |
+| `b95c5f0 chore: 新增 dev 包装脚本` | `dev.sh`（100755）/ `dev.cmd`：`cd` 到仓库根后执行 `uv run --env-file .env mcasset "$@"`；缺 `.env` 时两段式报错并以 1 退出 |
+| `docs: 用 dev 脚本统一本地运行命令` | `README.md` 快速开始改用 `./dev.sh`（`dev.cmd` 同）；`AGENTS.md` 命令表同步，并说明脚本不进 wheel |
 | 同上 | `docs/STATUS.md`：本文件 |
 
-行为契约未变：`config.home()` 仍是 `MCASSET_HOME` 优先、否则 `%APPDATA%/mcasset`，规格 4.1 无需修改。
+行为契约未变：`mcasset` 本体没有改动，包装脚本只负责注入 `--env-file`。
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
 - 测试：`uv run pytest -q` → 43 passed
-- 验证：`uv run --env-file .env mcasset cfg "D:/BHTM/game/SCC/.minecraft"` 把 `config.json` / `repo-scan.json` 写进 `.var/mcasset`；`%APPDATA%/mcasset` 未被创建
-- 遗留：uv 0.11.12 不支持 `[tool.uv] env-file`，必须显式传 `--env-file`；若嫌麻烦，可后续加 `dev.cmd` / `dev.sh` 包装
+- 验证：
+  - 从 `E:/` 调用 `E:/CSP/mcasset/dev.sh cfg`，仍定位到 `.var/mcasset` 的配置（脚本自行 `cd`）
+  - 临时移走 `.env` 后 `./dev.sh cfg` 退出 1，stderr 为两段式提示
+  - `cmd //c "dev.cmd cfg"` 正常输出，退出 0
+- 遗留：无

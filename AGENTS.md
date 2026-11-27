@@ -7,10 +7,10 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | 命令 | 用途 |
 |---|---|
 | `uv sync` | 同步开发环境（Python 3.10，含 pytest） |
-| `uv run --env-file .env mcasset --help` | 运行 CLI；`.env` 把 `MCASSET_HOME` 指到 `.var/mcasset` |
+| `./dev.sh <命令>` / `dev.cmd <命令>` | 运行 CLI；内部带 `--env-file .env`，配置落在 `.var/mcasset` |
 | `uv run pytest -q` | 运行测试（夹具自带 `MCASSET_HOME` 隔离，不依赖 `.env`） |
 
-uv 不会自动加载 `.env`，必须显式传 `--env-file`，漏传会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env`，因此安装后仍写全局目录。
+`dev.sh` / `dev.cmd` 只做两件事：`cd` 到仓库根、`uv run --env-file .env mcasset "$@"`；缺 `.env` 时直接报错。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
 CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退出码契约见 `docs/specification.md`。
 

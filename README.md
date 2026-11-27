@@ -7,14 +7,17 @@
 需要 Python 3.10+ 与 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
-uv sync                                    # 创建开发环境
-uv run mcasset cfg "D:/Games/.minecraft"   # 配置仓库：校验结构、扫描版本与索引
-uv run mcasset cfg                         # 查看当前配置
+uv sync                                # 创建开发环境
+cp .env.example .env                   # 首次：把配置目录指到仓库内的 .var/
+./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
+./dev.sh cfg                           # 查看当前配置
 ```
+
+Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `cfg` 只读取游戏目录，不写入任何文件；配置写在 `MCASSET_HOME`（默认 `%APPDATA%\mcasset`）。
 
-在本仓库里开发时改用 `uv run --env-file .env mcasset ...`：`.env` 把 `MCASSET_HOME` 指到 `.var/mcasset`，不碰你的 `%APPDATA%`。uv 不会自动加载 `.env`，漏传 `--env-file` 就会退回全局目录；安装 wheel 后没有 `.env`，自然使用全局目录。
+`dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
 当前只有 `cfg` 可用，`list` 与 `checkout` 尚未实现。`cfg` 的输出示例：
 
