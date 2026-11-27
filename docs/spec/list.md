@@ -1,7 +1,7 @@
 # list 实现规格（FR-03）
 
 - 轮次：2026-11-28
-- 状态：待实现（第 5 节的契约修订尚未回写）
+- 状态：已实现（2026-11-28）
 - 上位契约：`docs/specification.md` 6.0、6.2、5.6；`docs/requirement.md` FR-03、AC-01、AC-14
 - 定位：把 6.2 细化到可实现、可测试的粒度，并记录本轮已拍板的修订。**不替代上位契约**：第 5 节回写完成后，以 `docs/specification.md` 与 `docs/requirement.md` 为准。
 
@@ -25,7 +25,7 @@
 - 文本视图不显示仓库路径；JSON 的 `repo` 与 `scanned_at` 取自扫描结果。
 - 不比较 `config.repo` 与 `scan.repo`（见 9.2）。
 
-`list` 不接触仓库，这一点同时是 NFR-01 的侧证：只要 `list` 的实现里没有 `repo` 依赖，它就不可能写仓库。
+`list` 不接触仓库，这一点同时是 NFR-01 的侧证：只要 `list` 的实现不调用 `repo`，它就不可能写仓库。
 
 ---
 
@@ -269,7 +269,7 @@ VERSION  INDEX  INSTANCES
 | `tests/test_order.py`（新）    | 自然序与排序键的单元测试                                                                                            |
 | `tests/test_cli_list.py`（新） | 端到端行为，见第 7 节                                                                                            |
 
-约束：`cli.py` 不 `import repo`；`order.py` 不接触文件系统。
+约束：`list` 的实现不调用 `repo`，只经 `config` 读扫描结果；`order.py` 不接触文件系统。
 
 ---
 
@@ -304,15 +304,16 @@ VERSION  INDEX  INSTANCES
 
 ## 8. 提交拆分
 
-| 顺序 | 提交                           | 内容                                                                           |
-| -- | ---------------------------- | ---------------------------------------------------------------------------- |
-| 1  | `docs: 新增 list 本轮实现规格`       | 本文件；`AGENTS.md`、`README.md`、`docs/architecture.md` 登记 `docs/spec/`；两份遗留 note |
-| 2  | `docs: 明确 list 的截断口径与分组呈现`   | 第 5 节的 `requirement.md` AC-01 与 `specification.md` 6.2                       |
-| 3  | `fix(config): 校验扫描记录的条件必填字段` | `config.py` 与 `test_config.py`                                               |
-| 4  | `feat(cli): 实现 list 命令`      | `order.py`、`cli.py`、两个测试文件、README/AGENTS/architecture/STATUS 的实现状态更新         |
-| 5  | `fix(cli): cfg 一致性摘要按自然序排列`  | `cli.py` 与 `test_cli_cfg.py`                                                 |
+| 顺序 | 提交 | 内容 |
+|---|---|---|
+| 1 | `docs: 新增 list 本轮实现规格` | 本文件；`AGENTS.md`、`README.md`、`docs/architecture.md` 登记 `docs/spec/`；两份遗留 note |
+| 2 | `docs: 明确 list 的截断口径与分组呈现` | 第 5 节的 `requirement.md` AC-01 与 `specification.md` 6.2 |
+| 3 | `fix(config): 校验扫描记录的条件必填字段` | `config.py` 与 `test_config.py` |
+| 4 | `feat(cli): 实现 list 命令` | `order.py`、`cli.py`、两个测试文件、README/AGENTS/architecture 的实现状态更新 |
+| 5 | `fix(cli): cfg 一致性摘要按自然序排列` | `cli.py` 与 `test_cli_cfg.py` |
+| 6 | `docs: 约定提交正文并记录 list 任务状态` | `STATUS.md`、architecture 的测试数与依赖方向、本文件的状态与完成判据、AGENTS 的提交正文规则 |
 
-第 4 个提交沿用 `cfg` 的做法，一并更新受影响的实现状态文档；契约本身的修订在第 2 个提交。版本号不动。
+第 4 个提交沿用 `cfg` 的做法，一并更新受影响的实现状态文档；契约本身的修订在第 2 个提交。STATUS 放在最后一个提交，避免把任务快照混进功能或修复提交。版本号不动。
 
 ---
 
@@ -328,8 +329,8 @@ VERSION  INDEX  INSTANCES
 
 ## 10. 完成判据
 
-- [ ] 第 5 节的权威文档回写完成，且与本文无矛盾。
-- [ ] `uv run pytest -q` 全绿，第 7 节 T1–T20 覆盖到位。
-- [ ] 真实仓库手工冒烟通过（默认、`--by-index`、`--json`、`--all`）。
-- [ ] `list` 的实现不 `import repo`；`cfg` 后删仓库仍可执行。
-- [ ] README、AGENTS、architecture、STATUS 与实现一致。
+- [x] 第 5 节的权威文档回写完成，且与本文无矛盾。
+- [x] `uv run pytest -q` 全绿（80 passed），第 7 节 T1–T20 覆盖到位。
+- [x] 真实仓库手工冒烟通过（默认、`--by-index`、`--json`、`--all`）。
+- [x] `list` 的实现不调用 `repo`；`cfg` 后删仓库仍可执行。
+- [x] README、AGENTS、architecture、STATUS 与实现一致。
