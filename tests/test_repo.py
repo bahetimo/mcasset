@@ -99,7 +99,7 @@ def test_index_missing_records_attempted_file(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "A", "client_version": "1.20.1", "index": "7"}], indexes=())
     record = _scan(root).versions["1.20.1"]
     assert record.index is None
-    assert record.index_error == ["7.json"]
+    assert record.index_error == ["7.json", "1.20.json"]
 
 
 # --- 实例排序 ------------------------------------------------------------
@@ -205,3 +205,83 @@ def test_non_directory_entries_are_skipped(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "A", "client_version": "1.20.1"}])
     (root / "versions" / "stray.txt").write_text("x", encoding="utf-8")
     assert list(_scan(root).versions) == ["1.20.1"]
+
+
+# --- 索引四级回退 --------------------------------------------
+
+
+def test_index_falls_back_to_assets_field(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [{"name": "Legacy", "client_version": "1.7.10", "index": "1.7.10", "assets": "1.7"}],
+        indexes=("1.7",),
+    )
+    record = _scan(root).versions["1.7.10"]
+    assert record.index == "1.7"
+    assert record.index_error is None
+
+
+def test_index_falls_back_to_major_minor_segment(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [{"name": "Legacy", "client_version": "1.7.10", "index": "1.7.10"}],
+        indexes=("1.7",),
+    )
+    assert _scan(root).versions["1.7.10"].index == "1.7"
+
+
+def test_index_attempts_are_deduplicated(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [{"name": "Custom", "client_version": None, "version_id": None, "index": "5", "assets": "5"}],
+        indexes=(),
+    )
+    assert _scan(root).versions["Custom"].index_error == ["5.json"]
+
+
+def test_two_part_version_has_no_major_minor_fallback(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "1.7", "client_version": "1.7", "index": "1.7"}], indexes=())
+    assert _scan(root).versions["1.7"].index_error == ["1.7.json"]
+
+
+def test_snapshot_version_has_no_major_minor_fallback(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [{"name": "25w45a", "client_version": "25w45a", "index": "25w45a"}],
+        indexes=(),
+    )
+    assert _scan(root).versions["25w45a"].index_error == ["25w45a.json"]
+
+
+def test_all_levels_fail_lists_every_attempt(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [{"name": "Legacy", "client_version": "1.7.10", "index": "1.7.10", "assets": "1.7"}],
+        indexes=(),
+    )
+    record = _scan(root).versions["1.7.10"]
+    assert record.index is None
+    assert record.index_error == ["1.7.10.json", "1.7.json"]
+
+
+def test_non_string_assets_field_is_ignored(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path,
+        [
+            {
+                "name": "Custom",
+                "client_version": None,
+                "version_id": None,
+                "index": "5",
+                "assets": {"id": "9"},
+            }
+        ],
+        indexes=(),
+    )
+    assert _scan(root).versions["Custom"].index_error == ["5.json"]
+
+
+def test_index_file_content_is_not_parsed(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "A", "client_version": "1.20.1", "index": "5"}])
+    (root / "assets" / "indexes" / "5.json").write_text("{ 不是 json", encoding="utf-8")
+    assert _scan(root).versions["1.20.1"].index == "5"

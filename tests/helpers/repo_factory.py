@@ -29,6 +29,7 @@ class _InstanceSpec:
     client_version: object = _OMIT
     version_id: object = _OMIT
     index: object = _OMIT
+    assets: object = _OMIT
     jar_files: dict[str, bytes] = field(default_factory=dict)
     jar: bool = True
     write_json: bool = True
@@ -54,6 +55,7 @@ class RepoFactory:
         client_version: object = _OMIT,
         version_id: object = _OMIT,
         index: object = _OMIT,
+        assets: object = _OMIT,
         jar_files: dict[str, bytes] | None = None,
         jar: bool = True,
         write_json: bool = True,
@@ -65,6 +67,7 @@ class RepoFactory:
                 client_version=client_version,
                 version_id=version_id,
                 index=index,
+                assets=assets,
                 jar_files=dict(jar_files or {}),
                 jar=jar,
                 write_json=write_json,
@@ -121,6 +124,8 @@ class RepoFactory:
             meta["id"] = version_id
         if index is not None:
             meta["assetIndex"] = {"id": index}
+        if spec.assets is not _OMIT and spec.assets is not None:
+            meta["assets"] = spec.assets
         return meta
 
 

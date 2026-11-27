@@ -3,13 +3,15 @@
 本模块是全工具**唯一**接触仓库的模块，且只允许读操作。
 任何写入 `.minecraft` 路径的实现都破坏「仓库只读」。
 
-当前覆盖 `cfg` 所需的部分：结构校验、版本号来源优先级、索引定位的第 1 级、
-实例一致性。索引的四级回退与清单生成分别在后续任务补齐。
+当前覆盖 `cfg` 所需的部分：结构校验、版本号来源优先级、索引四级回退、
+实例排序、实例一致性。清单生成在后续任务补齐。
 """
 
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from . import paths
@@ -91,12 +93,13 @@ def scan(repo: str) -> ScanResult:
         if warning:
             result.warnings.append(warning)
 
-        index, tried = _resolve_index(repo, data)
+        version = _version_of(data, name)
+        index, tried = _resolve_index(repo, data, version)
         jar_rel = f"{VERSIONS_DIR}/{name}/{name}.jar"
         jar_abs = paths.join(repo, jar_rel)
         jar_exists = paths.is_file(jar_abs)
 
-        groups.setdefault(_version_of(data, name), []).append(
+        groups.setdefault(version, []).append(
             _Instance(
                 name=name,
                 index=index,
@@ -150,20 +153,47 @@ def _version_of(data: dict[str, object], dirname: str) -> str:
     return dirname
 
 
-def _resolve_index(repo: str, data: dict[str, object]) -> tuple[str | None, list[str]]:
-    """`assetIndex.id`。失败返回 `(None, 已尝试的文件名)`。"""
+_XYZ = re.compile(r"^(\d+)\.(\d+)\.\d+$")
+
+
+def _index_candidates(data: dict[str, object], version: str) -> Iterator[str]:
+    """索引三级候选，按尝试顺序产出，可能重复。
+
+    第 3 级只接受严格的 `X.Y.Z`：用正则而不是切分，避免 `1.7`（两段）与
+    `1.7.10-pre1`（带后缀）被误截成 `1.7`。
+    """
     asset_index = data.get("assetIndex")
-    candidate: str | None = None
     if isinstance(asset_index, dict):
         value = asset_index.get("id")
         if isinstance(value, str) and value.strip():
-            candidate = value.strip()
-    if candidate is None:
-        return None, []
-    file_name = f"{candidate}.json"
-    if paths.is_file(paths.join(repo, INDEXES_DIR, file_name)):
-        return candidate, []
-    return None, [file_name]
+            yield value.strip()
+
+    assets = data.get("assets")
+    if isinstance(assets, str) and assets.strip():
+        yield assets.strip()
+
+    matched = _XYZ.match(version)
+    if matched:
+        yield f"{matched.group(1)}.{matched.group(2)}"
+
+
+def _resolve_index(
+    repo: str, data: dict[str, object], version: str
+) -> tuple[str | None, list[str]]:
+    """按 `assetIndex.id` → `assets` → 主次段逐级尝试。
+
+    命中即返回 `(索引 id, [])`；全部失败返回 `(None, 已尝试的文件名)`，按尝试顺序、已去重。
+    只判断索引文件是否存在，不解析其内容——索引内容属于清单层的职责。
+    """
+    tried: list[str] = []
+    for candidate in _index_candidates(data, version):
+        file_name = f"{candidate}.json"
+        if file_name in tried:
+            continue
+        tried.append(file_name)
+        if paths.is_file(paths.join(repo, INDEXES_DIR, file_name)):
+            return candidate, []
+    return None, tried
 
 
 def _instance_order(name: str, version: str) -> tuple[int, int, str]:

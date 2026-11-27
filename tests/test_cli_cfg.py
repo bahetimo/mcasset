@@ -104,11 +104,35 @@ def test_cfg_warns_missing_index_but_succeeds(
         .build()
     )
     assert main(["cfg", str(root)]) == 0
-    assert "警告：版本 1.9.9 找不到资源索引，已尝试 9.json。" in capsys.readouterr().err
+    assert "警告：版本 1.9.9 找不到资源索引，已尝试 9.json、1.9.json。" in capsys.readouterr().err
+
+
+def test_cfg_uses_fallback_index(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("1.7")
+        .add_instance("Legacy", client_version="1.7.10", index="1.7.10")
+        .build()
+    )
+    assert main(["cfg", str(root)]) == 0
+    assert "1 个游戏版本，1 个资源索引" in capsys.readouterr().out
+
+
+def test_cfg_warns_with_every_attempted_index(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5")  # 仅用于通过结构校验，不被任何版本引用
+        .add_instance("Legacy", client_version="1.7.10", index="1.7.10", assets="1.7")
+        .build()
+    )
+    assert main(["cfg", str(root)]) == 5
+    err = capsys.readouterr().err
+    assert "警告：版本 1.7.10 找不到资源索引，已尝试 1.7.10.json、1.7.json。" in err
 
 
 # --- 参数错误与退出码 ---------------------------------------------------
-
 
 def test_unknown_flag_exits_1(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
