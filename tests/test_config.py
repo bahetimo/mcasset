@@ -108,3 +108,52 @@ def test_scan_omits_absent_optional_fields(home: Path, tmp_path: Path) -> None:
     raw = payload["versions"]["1.20.1"]
     assert "reason" not in raw
     assert "index_error" not in raw
+
+
+def _scan_payload(**overrides: object) -> dict[str, object]:
+    record: dict[str, object] = {
+        "index": "5",
+        "instances": ["A"],
+        "consistent": True,
+        "selected": "A",
+        "jar_path": "versions/A/A.jar",
+        "jar_size": 10,
+    }
+    record.update(overrides)
+    return {
+        "schema": 1,
+        "repo": "D:/repo",
+        "scanned_at": "2026-11-28T00:00:00+08:00",
+        "versions": {"1.20.1": record},
+    }
+
+
+def test_scan_requires_reason_when_inconsistent(home: Path) -> None:
+    _write(Path(config.scan_file()), _scan_payload(consistent=False))
+    with pytest.raises(McassetError) as excinfo:
+        config.load_scan()
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+
+
+def test_scan_requires_non_empty_reason_when_inconsistent(home: Path) -> None:
+    _write(Path(config.scan_file()), _scan_payload(consistent=False, reason=""))
+    with pytest.raises(McassetError) as excinfo:
+        config.load_scan()
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+
+
+def test_scan_requires_index_error_when_index_is_null(home: Path) -> None:
+    _write(Path(config.scan_file()), _scan_payload(index=None))
+    with pytest.raises(McassetError) as excinfo:
+        config.load_scan()
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+
+
+def test_scan_accepts_empty_index_error_and_extra_conditional_fields(home: Path) -> None:
+    _write(
+        Path(config.scan_file()),
+        _scan_payload(index=None, index_error=[], reason="体积不同"),
+    )
+    loaded = config.load_scan()
+    assert loaded.versions["1.20.1"].index_error == []
+    assert loaded.versions["1.20.1"].reason == "体积不同"
