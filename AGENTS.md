@@ -22,10 +22,12 @@ CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退�
 | `docs/specification.md` | MVP 行为契约：数据模型、解析规则、命令规格、退出码、消息规范 | 实现的唯一来源 |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
 | `docs/STATUS.md` | 最新一次任务的状态快照：开始前/结束后的工作区状态与本任务变更说明 | 临时快照，不累积历史 |
+| `docs/spec/` | 任务级实现规格：把权威契约细化到可实现、可测试的程度，记录本轮决策与待回写项 | 任务记录，不替代上位契约 |
 | `docs/note/` | 未解决的问题、疑惑、架构猜想、待验证想法 | 过程记录，规则见 `docs/note/README.md` |
 | `ignore/` | 本地草稿与研究笔记 | 不进 git，不得被两份权威文档引用 |
 
 - **改行为先改文档**：验收标准变化写进 `requirement.md`，行为契约变化写进 `specification.md`；代码里不出现文档未定义的行为。
+- **任务规格不替代权威契约**：`docs/spec/` 只细化实现与记录决策；涉及契约变化时，先把改动回写 `requirement.md` / `specification.md`，再按规格实现；两者冲突以权威文档为准。
 - **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A 的编号只增不重排，删除的编号留空。
 - **注释不引用编号**：代码注释与 docstring 只说明这段代码做什么、为什么这样做，不写「见规格 x.y」「AC-xx」「NFR-xx」这类引用——契约一改它们就过期，代码本身不会；编号只出现在 `docs/` 与 `AGENTS.md`。
 - **同步更新**：修改代码时一并更新受影响的 `README.md`、`AGENTS.md` 与对应 `docs/` 文档，不留下与实现矛盾的描述。
@@ -113,7 +115,8 @@ tests/
   helpers/      合成仓库工厂
   test_*.py     按模块划分的测试
 docs/
-  requirement.md  specification.md  architecture.md  STATUS.md  note/
+  requirement.md  specification.md  architecture.md  STATUS.md
+  spec/  note/
 ```
 
 ### 简短说明

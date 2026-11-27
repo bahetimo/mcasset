@@ -36,6 +36,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 | [docs/specification.md](docs/specification.md) | MVP 行为契约：数据模型、解析规则、命令规格、退出码、消息规范 |
 | [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点与扩展点 |
 | [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照（开始前 / 结束后 / 变更说明） |
+| [docs/spec/](docs/spec/) | 任务级实现规格：按命令/轮次细化权威契约 |
 | [docs/note/](docs/note/README.md) | 未解决问题、疑惑、架构猜想（Active / Archive / Rejected） |
 
 ## 范围

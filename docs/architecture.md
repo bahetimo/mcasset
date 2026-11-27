@@ -68,7 +68,8 @@ tests/
   helpers/       合成仓库工厂
   test_*.py      按模块划分的测试
 docs/
-  requirement.md   specification.md   architecture.md   STATUS.md   note/
+  requirement.md   specification.md   architecture.md   STATUS.md
+  spec/  note/
 ```
 
 ## 5. 扩展点
