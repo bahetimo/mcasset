@@ -6,35 +6,29 @@
 
 ## 任务
 
-- 目标：T1（收窄）——合成仓库工厂 + 横切层（paths / config）+ `cfg` 最小闭环
+- 目标：README 补「快速开始」；`AGENTS.md` 增加提交原子拆分约定
 - 分支：`main`
-- 时间：2026-11-27 13:38 → 14:05
+- 时间：2026-11-27 15:01 → 15:10
 
 ## 开始前
 
-- HEAD：`c2689b3 docs: 重组 AGENTS.md 并补充架构、笔记与任务状态规范`
+- HEAD：`9308fd5 feat: 实现 cfg 命令与仓库版本扫描`
 - 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 3 passed
+- 测试：`uv run pytest -q` → 43 passed
 
 ## 变更说明
 
-| 文件 | 变更 |
+本任务按新约定拆成两个提交，每个只做一件事。
+
+| 提交 / 文件 | 变更 |
 |---|---|
-| `src/mcasset/paths.py` | 新增：绝对路径 + 正斜杠规范化；超 240 字符自动加 `\\?\` 前缀；原子 JSON 写入；流式 SHA-1 |
-| `src/mcasset/config.py` | 实现：`MCASSET_HOME` 解析、`config.json` / `repo-scan.json` 读写、schema 过高 → 10、JSON 损坏 → 11 |
-| `src/mcasset/repo.py` | 实现：结构校验（2 / 3）、5.1 版本号来源优先级、5.2 第 1 级索引、5.4 实例排序、5.5 一致性（含内容哈希） |
-| `src/mcasset/cli.py` | 实现 `cfg` 子命令；argparse 报错中文化；未分类异常 → 1 且无堆栈 |
-| `tests/helpers/repo_factory.py` | 新增：合成仓库工厂（jar 用 `ZIP_STORED` + 固定时间戳，保证等长不同内容的体积相同） |
-| `tests/test_config.py`、`tests/test_repo.py`、`tests/test_cli_cfg.py` | 新增 40 项测试 |
-| `AGENTS.md`、`docs/architecture.md` | 同步目录树、依赖方向与现状 |
+| `02016a8 docs: 补充快速开始小节` | `README.md`：新增「快速开始」，给出 `uv sync` → `cfg` → 查看配置的最短路径，标注当前仅 `cfg` 可用并附输出示例 |
+| `docs: 增加提交原子拆分约定` | `AGENTS.md`：版本管理 → 约束，把「一个提交只做一件事」细化为「按最小改动原子拆分」，注明已提交历史不追溯拆分 |
+| 同上 | `docs/STATUS.md`：本文件 |
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
 - 测试：`uv run pytest -q` → 43 passed
-- 真实仓库冒烟（`D:/BHTM/game/SCC/.minecraft`，`MCASSET_HOME` 指向临时目录）：
-  - `cfg` 退出码 0：15 个游戏版本、12 个资源索引，6 个多实例版本全部一致，耗时 1.2 秒
-  - 只读校验：`versions/` 两层共 305 个文件的（路径, 体积, mtime）签名前后一致
-  - 错误路径：子目录 → 3、不存在 → 2、未知参数 → 1，文案均为中文两段式
-- 遗留：5.2 索引回退只实现第 1 级（第 2～4 级留 T2）；`list` 与 `checkout` 未实现
+- 遗留：无
