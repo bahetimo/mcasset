@@ -6,10 +6,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 
-from . import config, paths, repo as repo_mod
+from . import config, order, paths, repo as repo_mod
 from .config import RepoScan, VersionRecord
 from .errors import EXIT_INDEX_MISSING, EXIT_OK, EXIT_USAGE, McassetError
 
@@ -50,7 +51,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="MVP 命令：cfg / list / checkout（list 与 checkout 尚未实现）。",
+        epilog="MVP 命令：cfg / list / checkout（checkout 尚未实现）。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -66,6 +67,16 @@ def build_parser() -> Parser:
         metavar="路径",
         help="仓库根目录（.minecraft）；省略时显示当前配置",
     )
+
+    listing = subparsers.add_parser(
+        "list",
+        help="列出可检出的版本",
+        description="按索引与版本的自然序列出已保存扫描结果中的游戏版本。",
+        epilog="默认最多显示 20 行；用 --all 显示全部。",
+    )
+    listing.add_argument("--by-index", action="store_true", help="按索引分组显示")
+    listing.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+    listing.add_argument("--all", action="store_true", help="显示全部版本，不截断")
     return parser
 
 
@@ -76,6 +87,8 @@ def run(parser: Parser, argv: list[str] | None) -> int:
         return EXIT_OK
     if args.command == "cfg":
         return _cmd_cfg(args)
+    if args.command == "list":
+        return _cmd_list(args)
     parser.error(f"未知命令：{args.command}")
 
 
@@ -168,6 +181,132 @@ def _show_config() -> int:
     print(f"版本：{len(scan.versions)} 个")
     print(f"索引：{scan.index_count()} 个")
     return EXIT_OK
+
+
+# --- list ---------------------------------------------------------------------
+
+_PAGE_SIZE = 20
+
+
+def _cmd_list(args: argparse.Namespace) -> int:
+    config.load_config()  # 只用于判定「已配置」；展示数据全部来自扫描结果
+    scan = config.load_scan()
+    entries = sorted(
+        scan.versions.items(),
+        key=lambda item: order.version_order(item[1].index, item[0]),
+    )
+
+    if args.json:
+        _print_json(scan, entries)
+        return EXIT_OK
+
+    if not entries:
+        print("注意：没有可列出的版本，请确认仓库内容后重新执行 mcasset cfg。")
+        return EXIT_OK
+
+    if args.by_index:
+        _render_by_index(entries, args.all)
+    else:
+        _render_table(entries, args.all)
+    _print_notes(entries)
+    return EXIT_OK
+
+
+def _print_json(scan: RepoScan, entries: list[tuple[str, VersionRecord]]) -> None:
+    versions: list[dict[str, object]] = []
+    for version, record in entries:
+        item: dict[str, object] = {
+            "version": version,
+            "index": record.index,
+            "instances": len(record.instances),
+            "consistent": record.consistent,
+        }
+        if not record.consistent:
+            item["reason"] = record.reason
+        if record.index is None:
+            item["index_error"] = list(record.index_error or [])
+        versions.append(item)
+
+    payload = {
+        "schema": config.SCHEMA,
+        "repo": scan.repo,
+        "scanned_at": scan.scanned_at,
+        "count": len(versions),
+        "versions": versions,
+    }
+    print(json.dumps(payload, ensure_ascii=True, indent=2))
+
+
+def _render_table(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+    version_width = max([len("VERSION")] + [len(version) for version, _ in entries])
+    index_width = max([len("INDEX")] + [len(_index_cell(record)) for _, record in entries])
+    instances_width = max(
+        [len("INSTANCES")] + [len(str(len(record.instances))) for _, record in entries]
+    )
+    print(
+        f"{'VERSION':<{version_width}}  {'INDEX':<{index_width}}  "
+        f"{'INSTANCES':<{instances_width}}".rstrip()
+    )
+
+    visible = entries if show_all else entries[:_PAGE_SIZE]
+    for version, record in visible:
+        print(
+            f"{version:<{version_width}}  {_index_cell(record):<{index_width}}  "
+            f"{len(record.instances)}".rstrip()
+        )
+    if len(visible) < len(entries):
+        print(f"…（共 {len(entries)} 项，用 --all 显示全部）")
+
+
+def _render_by_index(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+    version_width = max(len(version) for version, _ in entries)
+    count_width = max(len(str(len(record.instances))) for _, record in entries)
+
+    groups: dict[str | None, list[tuple[str, VersionRecord]]] = {}
+    for version, record in entries:
+        groups.setdefault(record.index, []).append((version, record))
+
+    remaining = len(entries) if show_all else _PAGE_SIZE
+    shown = 0
+    for index, group in groups.items():
+        if shown >= remaining:
+            break
+        label = "索引 -" if index is None else f"索引 {index}"
+        suffix = "，不可检出" if index is None else ""
+        print(f"{label}（{len(group)} 个版本{suffix}）")
+        for version, record in group:
+            if shown >= remaining:
+                break
+            print(f"  {version:<{version_width}}  {len(record.instances):>{count_width}} 个实例")
+            shown += 1
+    if shown < len(entries):
+        print(f"…（共 {len(entries)} 项，用 --all 显示全部）")
+
+
+def _print_notes(entries: list[tuple[str, VersionRecord]]) -> None:
+    missing = sum(1 for _, record in entries if record.index is None)
+    if missing:
+        print(f"注意：{missing} 个版本缺少资源索引，不可检出。")
+
+    inconsistent = sum(
+        1 for _, record in entries if len(record.instances) > 1 and not record.consistent
+    )
+    if inconsistent:
+        print(f"注意：{inconsistent} 个版本有多个实例且不一致，检出时需用 --instance 指定。")
+
+    shared: dict[str, int] = {}
+    for _, record in entries:
+        if record.index is not None:
+            shared[record.index] = shared.get(record.index, 0) + 1
+    for index in sorted(
+        (item for item, count in shared.items() if count > 1),
+        key=lambda item: (order.natural_key(item), item),
+    ):
+        print(f"注意：索引 {index} 被 {shared[index]} 个版本共用，产出完全相同。")
+
+
+def _index_cell(record: VersionRecord) -> str:
+    return record.index if record.index is not None else "-"
 
 
 if __name__ == "__main__":

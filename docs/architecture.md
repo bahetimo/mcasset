@@ -10,6 +10,7 @@
 |---|---|---|
 | `cli.py` 命令层 | 解析参数、组织输出、决定退出码 | 否 |
 | `paths.py` 路径与 IO | 路径规范化、长路径前缀、原子写、流式哈希 | 否（IO 原语） |
+| `order.py` 展示排序 | 自然序键，只影响输出顺序 | 否（纯函数） |
 | `config.py` 全局文件 | 读写 `config.json`、`repo-scan.json` | 否 |
 | `manifest.py` 清单层 | 生成与缓存清单，解析版本与索引 | 是（只读） |
 | `workspace.py` 工作区层 | 读写 `.mcasset/state.json`，比对差异 | 否 |
@@ -17,7 +18,7 @@
 
 **边界**：`repo.py` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
-**依赖方向**：`cli` 调用 `config`、`manifest`、`workspace`；只有 `manifest` 调用 `repo`；`config` 与 `workspace` 不接触仓库。下层不反向引用上层，`manifest` 与 `workspace` 互不依赖。所有模块的文件访问都经过 `paths`，不直接调用 `os` 或 `open()`。
+**依赖方向**：`cli` 调用 `config`、`manifest`、`workspace`；只有 `manifest` 调用 `repo`；`config` 与 `workspace` 不接触仓库。下层不反向引用上层，`manifest` 与 `workspace` 互不依赖。`order` 是纯函数，只被命令层用于排序。所有模块的文件访问都经过 `paths`，不直接调用 `os` 或 `open()`。
 
 ## 2. 数据落点
 
@@ -42,7 +43,7 @@
 
 ### list
 
-`cli` → `config`（读 `repo-scan.json`）→ 按「索引 → 版本」自然序排序 → 渲染。不实时扫描仓库。
+`cli` → `config`（读 `repo-scan.json`）→ `order`（按「索引 → 版本」自然序）→ 渲染表格或分组，再按聚合结果追加注意行。`--json` 复用同一排序且不截断。不实时扫描仓库。
 
 ### checkout
 
@@ -58,6 +59,7 @@ src/mcasset/
   __main__.py    python -m mcasset
   cli.py         命令层
   paths.py       路径与基础 IO
+  order.py       展示排序
   config.py      全局文件
   manifest.py    清单层
   repo.py        仓库访问层
@@ -93,6 +95,6 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 | `paths.py` 长路径、原子写、流式哈希 | 已实现 |
 | `config.py` 读写、schema 10、损坏 11 | 已实现 |
 | `cfg`：结构校验、5.1 版本号、5.2 三级回退、5.4 排序、5.5 一致性 | 已实现 |
-| `list` | 未实现 |
+| `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | 清单生成、检出与增量 | 未实现 |
-| 测试 | 53 项；合成仓库工厂已就位 |
+| 测试 | 79 项；合成仓库工厂已就位 |

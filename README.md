@@ -11,6 +11,7 @@ uv sync                                # 创建开发环境
 cp .env.example .env                   # 首次：把配置目录指到仓库内的 .var/
 ./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
 ./dev.sh cfg                           # 查看当前配置
+./dev.sh list                          # 列出可检出的版本
 ```
 
 Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
@@ -19,13 +20,25 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前只有 `cfg` 可用，`list` 与 `checkout` 尚未实现。`cfg` 的输出示例：
+当前 `cfg` 与 `list` 可用，`checkout` 尚未实现。
+
+`cfg` 的输出示例：
 
 ```
 配置已保存：D:/Games/.minecraft
 扫描完成：15 个游戏版本，12 个资源索引
 实例一致性检查：
   1.20.1    15 个实例，全部一致
+```
+
+`list` 按「索引 → 版本」的自然序列出，同一索引的版本相邻；`--by-index` 分组显示，`--json` 输出机器可读结构，默认超过 20 行时截断、用 `--all` 显示全部。
+
+```
+VERSION  INDEX  INSTANCES
+1.20.1   5      15
+1.21     17     2
+1.21.1   17     6
+注意：索引 17 被 2 个版本共用，产出完全相同。
 ```
 
 ## 文档
