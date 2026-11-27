@@ -93,6 +93,23 @@ def test_cfg_reports_inconsistent_instances(
     assert "该版本检出时需用 --instance 指定实例。" in out
 
 
+def test_cfg_consistency_summary_uses_natural_order(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("26")
+        .add_instance("A", client_version="1.21.7", index="26")
+        .add_instance("B", client_version="1.21.7", index="26")
+        .add_instance("C", client_version="1.21.10", index="26")
+        .add_instance("D", client_version="1.21.10", index="26")
+        .build()
+    )
+    assert main(["cfg", str(root)]) == 0
+    rows = [line.strip() for line in capsys.readouterr().out.splitlines() if "个实例" in line]
+    assert [row.split()[0] for row in rows] == ["1.21.7", "1.21.10"]
+
+
 def test_cfg_warns_missing_index_but_succeeds(
     home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

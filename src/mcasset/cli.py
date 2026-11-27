@@ -151,7 +151,11 @@ def _print_consistency(
     records: dict[str, VersionRecord],
     instance_sizes: dict[str, dict[str, int | None]],
 ) -> None:
-    multi = [version for version in sorted(records) if len(records[version].instances) > 1]
+    multi = [
+        version
+        for version in sorted(records, key=lambda item: (order.natural_key(item), item))
+        if len(records[version].instances) > 1
+    ]
     print("实例一致性检查：")
     if not multi:
         print("  无多实例版本。")
