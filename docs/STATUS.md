@@ -6,13 +6,13 @@
 
 ## 任务
 
-- 目标：按 Repository Guide 结构重组 `AGENTS.md`，补建架构、笔记与任务状态规范
+- 目标：T1（收窄）——合成仓库工厂 + 横切层（paths / config）+ `cfg` 最小闭环
 - 分支：`main`
-- 时间：2026-11-27 12:28 → 12:58
+- 时间：2026-11-27 13:38 → 14:05
 
 ## 开始前
 
-- HEAD：`e23c44a chore: 初始化项目骨架`
+- HEAD：`c2689b3 docs: 重组 AGENTS.md 并补充架构、笔记与任务状态规范`
 - 工作区：干净，无未提交改动
 - 测试：`uv run pytest -q` → 3 passed
 
@@ -20,17 +20,21 @@
 
 | 文件 | 变更 |
 |---|---|
-| `AGENTS.md` | 重组为 Repository Guide：命令、文档记录规范、版本管理（执行方式 / 约束 / 流程 / 版本号）、架构（目录结构 / 简短说明）、约束。原「技术约束」表移出，「测试」并入「约束」；新增「纯文档改动省略 scope」与「任务以改动全部提交为结束」两条规则 |
-| `README.md` | 接收「技术约束」表；文档索引补 `architecture.md`、`STATUS.md`、`note/` |
-| `docs/architecture.md` | 新增：分层与依赖方向、数据落点、三条命令的数据流、目录布局、扩展点、现状 |
-| `docs/note/README.md` | 新增：Active / Archive / Rejected 三态约定，以及「已知事实」与「当前猜想」必须分节 |
-| `docs/STATUS.md` | 新增：本文件 |
-
-行为与契约未变：`src/`、`tests/`、`docs/requirement.md`、`docs/specification.md` 均未改动。
+| `src/mcasset/paths.py` | 新增：绝对路径 + 正斜杠规范化；超 240 字符自动加 `\\?\` 前缀；原子 JSON 写入；流式 SHA-1 |
+| `src/mcasset/config.py` | 实现：`MCASSET_HOME` 解析、`config.json` / `repo-scan.json` 读写、schema 过高 → 10、JSON 损坏 → 11 |
+| `src/mcasset/repo.py` | 实现：结构校验（2 / 3）、5.1 版本号来源优先级、5.2 第 1 级索引、5.4 实例排序、5.5 一致性（含内容哈希） |
+| `src/mcasset/cli.py` | 实现 `cfg` 子命令；argparse 报错中文化；未分类异常 → 1 且无堆栈 |
+| `tests/helpers/repo_factory.py` | 新增：合成仓库工厂（jar 用 `ZIP_STORED` + 固定时间戳，保证等长不同内容的体积相同） |
+| `tests/test_config.py`、`tests/test_repo.py`、`tests/test_cli_cfg.py` | 新增 40 项测试 |
+| `AGENTS.md`、`docs/architecture.md` | 同步目录树、依赖方向与现状 |
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
-- 测试：`uv run pytest -q` → 3 passed
-- 遗留：无
+- 测试：`uv run pytest -q` → 43 passed
+- 真实仓库冒烟（`D:/BHTM/game/SCC/.minecraft`，`MCASSET_HOME` 指向临时目录）：
+  - `cfg` 退出码 0：15 个游戏版本、12 个资源索引，6 个多实例版本全部一致，耗时 1.2 秒
+  - 只读校验：`versions/` 两层共 305 个文件的（路径, 体积, mtime）签名前后一致
+  - 错误路径：子目录 → 3、不存在 → 2、未知参数 → 1，文案均为中文两段式
+- 遗留：5.2 索引回退只实现第 1 级（第 2～4 级留 T2）；`list` 与 `checkout` 未实现

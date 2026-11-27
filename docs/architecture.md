@@ -9,6 +9,7 @@
 | 模块 | 职责 | 接触仓库 |
 |---|---|---|
 | `cli.py` 命令层 | 解析参数、组织输出、决定退出码 | 否 |
+| `paths.py` 路径与 IO | 路径规范化、长路径前缀、原子写、流式哈希 | 否（IO 原语） |
 | `config.py` 全局文件 | 读写 `config.json`、`repo-scan.json` | 否 |
 | `manifest.py` 清单层 | 生成与缓存清单，解析版本与索引 | 是（只读） |
 | `workspace.py` 工作区层 | 读写 `.mcasset/state.json`，比对差异 | 否 |
@@ -16,7 +17,7 @@
 
 **边界**：`repo.py` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
-**依赖方向**：`cli` 调用 `config`、`manifest`、`workspace`；只有 `manifest` 调用 `repo`；`config` 与 `workspace` 不接触仓库。下层不反向引用上层，`manifest` 与 `workspace` 互不依赖。
+**依赖方向**：`cli` 调用 `config`、`manifest`、`workspace`；只有 `manifest` 调用 `repo`；`config` 与 `workspace` 不接触仓库。下层不反向引用上层，`manifest` 与 `workspace` 互不依赖。所有模块的文件访问都经过 `paths`，不直接调用 `os` 或 `open()`。
 
 ## 2. 数据落点
 
@@ -35,7 +36,9 @@
 
 `cli` → `repo`（校验结构、扫描 `versions/`、解析索引、比对多实例 jar）→ `config`（写 `config.json` 与 `repo-scan.json`）→ `cli` 渲染摘要与警告。
 
-索引解析失败不阻断扫描：记 `index: null`，该版本仍入库并输出警告。
+索引解析失败不阻断扫描：记 `index: null`，该版本仍入库并输出警告；只有全部版本都解析失败才以退出码 5 结束，且此时不写任何文件。
+
+当前实现只解析 `assetIndex.id`（规格 5.2 第 1 级），第 2～4 级回退待补。
 
 ### list
 
@@ -54,15 +57,18 @@ src/mcasset/
   __init__.py    版本号镜像
   __main__.py    python -m mcasset
   cli.py         命令层
+  paths.py       路径与基础 IO
   config.py      全局文件
   manifest.py    清单层
   repo.py        仓库访问层
   workspace.py   工作区层
   errors.py      退出码与错误类型
 tests/
-  test_smoke.py  入口与退出码冒烟
+  conftest.py    公共夹具（MCASSET_HOME 隔离）
+  helpers/       合成仓库工厂
+  test_*.py      按模块划分的测试
 docs/
-  requirement.md   specification.md   architecture.md   note/
+  requirement.md   specification.md   architecture.md   STATUS.md   note/
 ```
 
 ## 5. 扩展点
@@ -83,6 +89,10 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 | 部分 | 状态 |
 |---|---|
 | 入口、退出码常量、错误渲染 | 已实现 |
-| `cfg` / `list` / `checkout` | 未实现 |
-| 仓库扫描、清单生成、检出与增量 | 未实现 |
-| 测试 | 仅入口冒烟，合成仓库工厂待建 |
+| `paths.py` 长路径、原子写、流式哈希 | 已实现 |
+| `config.py` 读写、schema 10、损坏 11 | 已实现 |
+| `cfg`：结构校验、5.1 版本号、5.2 第 1 级、5.5 一致性 | 已实现 |
+| `cfg`：5.2 第 2～4 级索引回退 | 未实现 |
+| `list` | 未实现 |
+| 清单生成、检出与增量 | 未实现 |
+| 测试 | 43 项；合成仓库工厂已就位 |
