@@ -8,6 +8,9 @@
 |---|---|
 | [docs/requirement.md](docs/requirement.md) | 需求、约束、风险、验收标准、决策记录 |
 | [docs/specification.md](docs/specification.md) | MVP 行为契约：数据模型、解析规则、命令规格、退出码、消息规范 |
+| [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点与扩展点 |
+| [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照（开始前 / 结束后 / 变更说明） |
+| [docs/note/](docs/note/README.md) | 未解决问题、疑惑、架构猜想（Active / Archive / Rejected） |
 
 ## 范围
 
@@ -20,3 +23,15 @@ mcasset checkout <版本>     检出资源到当前目录；已检出时只处�
 ```
 
 `export`、`diff`、`verify`、`status`、`clean` 为后续版本。
+
+## 技术约束
+
+| 项 | 约束 |
+|---|---|
+| 语言 | Python 3.10+ |
+| 项目管理 | `uv`；`src/` 布局；`pyproject.toml` 提供 `mcasset` 命令 |
+| 依赖 | 运行时零第三方依赖（`zipfile` / `hashlib` / `json` / `argparse` 足够）；测试用 `pytest` |
+| 平台 | Windows 优先，路径处理不硬编码分隔符；长路径不依赖系统设置（见规格 11） |
+| 仓库 | **只读**。任何写入 `.minecraft` 路径的实现都违反 NFR-01 |
+| 退出码 | 见规格第 9 章。参数错误用 1，**不得**沿用 argparse 默认的 2（2 表示未配置/路径无效） |
+| 输出 | 正常走 stdout，错误与警告走 stderr；错误为两段式（发生了什么 + 下一步做什么），不输出堆栈 |
