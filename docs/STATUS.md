@@ -6,28 +6,29 @@
 
 ## 任务
 
-- 目标：T2——补齐规格 5.2 的索引四级回退
+- 目标：把代码注释与 docstring 里的规格编号引用清掉，并重写历史使旧提交也不含这些引用
 - 分支：`main`
-- 时间：2026-11-27 21:28 → 22:55
+- 时间：2026-11-27 22:55 → 23:20
 
 ## 开始前
 
-- HEAD：`573fe7e docs: 用 dev 脚本统一本地运行命令`
+- HEAD：`1ca4088 docs: 记录索引回退行为与待观察问题`（重写后哈希已变）
 - 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 43 passed
+- 测试：`uv run pytest -q` → 53 passed
 
 ## 变更说明
 
 | 提交 / 文件 | 变更 |
 |---|---|
-| `feat: cfg 支持索引四级回退` | `repo.py`：`_resolve_index` 改为按 `assetIndex.id` → `assets` → 版本号主次段顺序尝试，命中即止；全部失败时 `index_error` 记录去重后的尝试列表。第 3 级用严格正则 `^\d+\.\d+\.\d+$`，两段版本与快照版本不回退 |
-| 同上 | `tests/helpers/repo_factory.py` 支持写 `assets` 字段；新增 10 条用例（含 2 条 CLI 端到端） |
-| `docs: 记录索引回退行为与待观察问题` | `AGENTS.md`、`docs/architecture.md` 同步现状；新增 `docs/note/Active/index-field-when-instances-disagree.md`；本文件 |
+| 历史重写（11 个提交） | 用 `filter-branch --tree-filter` 对 `50beb35..HEAD` 逐树执行清理脚本：去掉 `（规格 x.y）`、`规格第 N 章`、`AC-xx`、`NFR-xx`、`对应规格：…` 段落、裸小节号，只保留对代码行为的描述。提交信息与作者时间不变 |
+| `docs: 约定注释不引用规格编号` | `AGENTS.md` 文档记录规范新增一条：注释只写代码做什么、为什么，编号只出现在 `docs/` 与 `AGENTS.md`；`docs/STATUS.md` 本文件 |
+
+范围界定：只改 `.py` 的注释与 docstring。`docs/*.md`、`README.md`、`AGENTS.md` 保留对规格的引用，因为它们本身就是把行为映射到契约的索引。
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
 - 测试：`uv run pytest -q` → 53 passed
-- 真实仓库回归（`D:/BHTM/game/SCC/.minecraft`）：除 `scanned_at` 外 `repo-scan.json` 与 T1 逐字段一致（15 个版本、12 个索引、6 个多实例全部一致）——该仓库的版本都在第 1 级命中，回退未触发
+- 校验：对 `50beb35..HEAD` 的每个提交执行 `git grep` 检查 `规格|AC-|NFR-|D-0|第 N 章`，无命中；提交数与提交信息与重写前一致（12 个）
 - 遗留：无
