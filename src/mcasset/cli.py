@@ -355,6 +355,7 @@ class _Run:
     version: str
     index: str
     scan: RepoScan
+    scope: manifest.Scope
     target: dict[str, manifest.Entry]
     plan: workspace.Plan
     started: float
@@ -394,7 +395,7 @@ def _cmd_checkout(args: argparse.Namespace) -> int:
     for pattern in scope.unmatched(cached.files):
         _warn(f'范围 "{pattern}" 未匹配任何文件。')
 
-    plan = workspace.plan(target, state, root, force=args.force, in_scope=scope.matches)
+    plan = workspace.plan(target, state, root, force=args.force)
     sync.check_space(plan, root)
 
     covered = 0
@@ -412,12 +413,11 @@ def _cmd_checkout(args: argparse.Namespace) -> int:
             version=version,
             index=index,
             checked_out_at=workspace.clock(),
-            in_scope=scope.matches,
         )
         if workspace.differs(state, fresh):
             workspace.save_state(root, fresh)
 
-    run = _Run(args, state, version, index, scan, target, plan, started, covered)
+    run = _Run(args, state, version, index, scan, scope, target, plan, started, covered)
     _render_checkout(run)
     return EXIT_OK
 
@@ -588,6 +588,10 @@ def _render_checkout(run: _Run) -> None:
         else:
             print(f"共 {_size_text(plan.required_bytes)}，耗时 {elapsed:.1f} 秒")
 
+    note = _scope_note(run.scope)
+    if note:
+        print(note)
+
     if run.covered:
         print(f"注意：接管目录，{run.covered} 个既有文件已被目标内容覆盖。")
 
@@ -599,6 +603,20 @@ def _render_checkout(run: _Run) -> None:
 
     if run.args.dry_run:
         print("（预演，未写入任何文件）")
+
+
+def _scope_note(scope: manifest.Scope) -> str | None:
+    """范围限定决定了工作区内容，用一行话说清这件事，避免「删掉一万个文件」毫无交代。"""
+    if scope.only and scope.exclude:
+        return (
+            f"注意：范围限定生效，工作区只保留 {'、'.join(scope.only)} 内、"
+            f"且不在 {'、'.join(scope.exclude)} 范围内的文件。"
+        )
+    if scope.only:
+        return f"注意：范围限定生效，工作区只保留 {'、'.join(scope.only)} 内的文件。"
+    if scope.exclude:
+        return f"注意：范围限定生效，工作区已移除 {'、'.join(scope.exclude)} 范围内的文件。"
+    return None
 
 
 def _warn_skips(

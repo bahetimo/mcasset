@@ -14,7 +14,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable, Mapping, Protocol
+from typing import Mapping, Protocol
 
 from . import config, paths
 from .errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
@@ -281,14 +281,13 @@ def plan(
     root: str,
     *,
     force: bool = False,
-    in_scope: Callable[[str], bool] | None = None,
 ) -> Plan:
     """把「目标集合」与「状态 + 磁盘现状」合成 8 类动作。
 
-    `target` 已按范围裁剪；`in_scope` 用于筛出范围内的状态记录，范围外的记录
-    原样保留，既不写也不删。
+    `target` 已按范围裁剪，它就是「这个目录应该包含的内容」。因此不在目标里的
+    记录一律是移除候选——包括被范围裁掉的那些，这样目录不会变成多次范围检出
+    的叠加。用户自建文件没有记录，照旧归「忽略」。
     """
-    scope = in_scope or (lambda _path: True)
     records = state.files if state is not None else {}
     result = Plan()
 
@@ -316,7 +315,7 @@ def plan(
         else:
             result.writes.append(Write(path, entry, "update"))
 
-    for path in sorted(item for item in records if scope(item) and item not in target):
+    for path in sorted(item for item in records if item not in target):
         record = records[path]
         status, current = _physical(root, path, record)
         result.refreshed = result.refreshed or current is not record
@@ -344,14 +343,13 @@ def next_state(
     version: str,
     index: str,
     checked_out_at: str,
-    in_scope: Callable[[str], bool] | None = None,
 ) -> State:
-    """把本次结果并进状态：范围内以本次为准，范围外原样保留。"""
-    scope = in_scope or (lambda _path: True)
-    files: dict[str, Record] = {}
-    if old is not None:
-        files = {path: record for path, record in old.files.items() if not scope(path)}
-    files.update(result.kept)
+    """把本次结果并进状态。
+
+    每条旧记录必定落入「保留 / 跳过 / 写入 / 移除 / 清理」之一，所以新状态从空
+    字典起算即可，不需要再按范围保留一批。
+    """
+    files: dict[str, Record] = dict(result.kept)
 
     # 跳过是「不动」：记录必须原样留存，否则下次执行会把它当成初次写入而覆盖
     for path in result.skips:

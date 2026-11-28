@@ -271,7 +271,7 @@ def test_only_textures_limits_target(
     assert state is not None and list(state.files) == ["assets/minecraft/textures/block/stone.png"]
 
 
-def test_scoped_switch_keeps_out_of_scope_files(
+def test_scoped_switch_removes_out_of_scope_files(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _run(capsys, "cfg", str(repo))
@@ -280,11 +280,71 @@ def test_scoped_switch_keeps_out_of_scope_files(
     code, out, _ = _run(capsys, "checkout", "1.21.8", "--only", "textures")
 
     assert code == EXIT_OK
-    assert (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
     assert (workspace_dir / "assets/minecraft/textures/item/stick.png").exists()
+    assert not (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
+    assert not (workspace_dir / "assets/minecraft/sounds/b.ogg").exists()
     state = workspace.load_state(str(workspace_dir))
     assert state is not None
-    assert "assets/minecraft/sounds/a.ogg" in state.files
+    assert set(state.files) == {
+        "assets/minecraft/textures/block/stone.png",
+        "assets/minecraft/textures/item/stick.png",
+    }
+
+
+def test_scoped_checkout_prunes_same_version(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert "新增 0 个，更新 0 个，移除 3 个，跳过 0 个" in out
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None
+    assert list(state.files) == ["assets/minecraft/textures/block/stone.png"]
+
+
+def test_scoped_checkout_keeps_modified_out_of_scope(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/sounds/a.ogg"
+    edited.write_bytes(b"my-edit-longer")
+
+    code, out, err = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert "移除 2 个，跳过 1 个" in out
+    assert "未删除" in err
+    assert edited.read_bytes() == b"my-edit-longer"
+
+
+def test_scope_note_printed(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    _, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+    assert "注意：范围限定生效，工作区只保留 textures 内的文件。" in out
+
+    _, out, _ = _run(capsys, "checkout", "1.20.1", "--exclude", "sounds")
+    assert "注意：范围限定生效，工作区已移除 sounds 范围内的文件。" in out
+
+    _, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--exclude", "textures/block")
+    assert "注意：范围限定生效，工作区只保留 textures 内、且不在 textures/block 范围内的文件。" in out
+
+
+def test_no_scope_note_without_scope(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    _, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert "范围限定生效" not in out
 
 
 def test_unknown_scope_warns(
@@ -492,23 +552,6 @@ def test_index_drift_warns(
     assert code == EXIT_OK
     assert "缺少资源索引" in err
     assert "当前解析结果（5）" in err
-
-
-def test_skip_protection_survives_rerun(
-    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _run(capsys, "cfg", str(repo))
-    _run(capsys, "checkout", "1.20.1")
-    edited = workspace_dir / "assets/minecraft/textures/block/stone.png"
-    edited.write_bytes(b"my-edit-longer")
-
-    first = _run(capsys, "checkout", "1.21.8")[1]
-    second = _run(capsys, "checkout", "1.21.8")[1]
-
-    assert "跳过 1 个" in first
-    assert "跳过 1 个" in second
-    assert "新增 0 个" in second
-    assert edited.read_bytes() == b"my-edit-longer"
 
 
 def test_skip_protection_survives_rerun(

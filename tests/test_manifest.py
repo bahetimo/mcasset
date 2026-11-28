@@ -242,13 +242,3 @@ def test_scope_matches_full_manifest_path() -> None:
     assert scope.unmatched({"assets/minecraft/sounds/a.ogg": manifest.Entry("h", 1, "jar")}) == [
         "textures"
     ]
-
-
-def test_scope_matches_full_manifest_path() -> None:
-    """范围前缀以 assets/minecraft/ 为基准，清单路径是完整路径。"""
-    scope = manifest.Scope(only=["textures"])
-    assert scope.matches("assets/minecraft/textures/block/a.png")
-    assert not scope.matches("assets/minecraft/sounds/a.ogg")
-    assert scope.unmatched({"assets/minecraft/sounds/a.ogg": manifest.Entry("h", 1, "jar")}) == [
-        "textures"
-    ]
