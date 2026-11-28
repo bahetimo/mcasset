@@ -2,7 +2,6 @@
 
 > 行为契约以 [`docs/contract/`](contract/README.md) 为准，验收以 [`docs/requirement.md`](requirement.md) 为准。
 > 本文解释模块划分、数据流与数据落点，不重复定义命令行为。
-> 当前仓库只有骨架：分层与落点已固定，调用链随实现补全。
 
 ## 1. 分层
 
@@ -80,7 +79,6 @@ tests/
 docs/
   requirement.md  decisions.md  architecture.md  STATUS.md
   contract/  spec/  note/
-  spec/  note/
 ```
 
 ## 5. 扩展点
@@ -107,4 +105,4 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 | `cfg`：结构校验、版本号来源、索引回退、实例排序与一致性 | 已实现 |
 | `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
-| 测试 | 189 项；合成仓库工厂覆盖两种来源 |
+| 测试 | 197 项；合成仓库工厂覆盖两种来源 |

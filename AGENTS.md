@@ -143,3 +143,9 @@ docs/
 - 必须覆盖：版本号优先级、索引四级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（含「范围外不删」）、目录冲突、`stat` 短路的三种分支、清单失效重建。
 - 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。
+
+结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `tests/test_architecture.py` 检查，该文件尚未落地时按本节人工核对）：
+
+- **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`。逐条见 `docs/spec/module-layout.md` 的「目标结构与依赖方向」。
+- **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。
+- **变更局部性**：新增一条命令只新增文件（`app/<命令>.py`、`cli/render/<命令>.py`，parser 注册一处），不修改既有命令的 `app/` 与 `render/` 文件。
