@@ -201,6 +201,14 @@ def test_version_json_missing_falls_back_with_warning(tmp_path: Path) -> None:
     assert any("缺少" in warning for warning in result.warnings)
 
 
+def test_version_json_unparsable_falls_back_with_warning(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "Custom", "write_json": False}], indexes=())
+    (root / "versions" / "Custom" / "Custom.json").write_text("{ 不是 json", encoding="utf-8")
+    result = _scan(root)
+    assert "Custom" in result.versions
+    assert any("无法解析" in warning for warning in result.warnings)
+
+
 def test_non_directory_entries_are_skipped(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "A", "client_version": "1.20.1"}])
     (root / "versions" / "stray.txt").write_text("x", encoding="utf-8")
@@ -316,6 +324,15 @@ def test_resolve_index_of_missing_json_exits_4(tmp_path: Path) -> None:
         repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Vanilla"))
     assert excinfo.value.exit_code == 4
     assert "可能已过期" in excinfo.value.hint
+
+
+def test_resolve_index_of_unparsable_json_exits_4(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "Vanilla"}])
+    (root / "versions" / "Vanilla" / "Vanilla.json").write_text("{ 不是 json", encoding="utf-8")
+    with pytest.raises(McassetError) as excinfo:
+        repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Vanilla"))
+    assert excinfo.value.exit_code == 4
+    assert "无法解析" in excinfo.value.message
 
 
 def test_iter_index_entries_prefixes_and_filters(tmp_path: Path) -> None:

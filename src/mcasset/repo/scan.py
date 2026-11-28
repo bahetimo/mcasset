@@ -1,0 +1,148 @@
+"""扫描 `versions/`：校验结构、按版本号聚合实例、判定多实例一致性。"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+from .. import paths
+from ..errors import EXIT_BAD_REPO, EXIT_NOT_CONFIGURED, McassetError
+from .index import _resolve_index, _version_of
+from .layout import INDEXES_DIR, VERSIONS_DIR, instance_jar_rel
+from .model import VersionRecord
+
+
+def validate(repo: str) -> None:
+    if not paths.exists(repo) or not paths.is_dir(repo):
+        raise McassetError(
+            EXIT_NOT_CONFIGURED,
+            f"路径不存在或不是目录：{paths.display(repo)}。",
+            "请确认传入的是 .minecraft 根目录。",
+        )
+
+    versions = paths.join(repo, VERSIONS_DIR)
+    if not paths.is_dir(versions):
+        raise McassetError(
+            EXIT_BAD_REPO,
+            f"仓库缺少 {VERSIONS_DIR} 目录：{paths.display(versions)}。",
+            "请确认路径指向 .minecraft 根目录，而非其子目录。",
+        )
+
+    indexes = paths.join(repo, INDEXES_DIR)
+    if not paths.is_dir(indexes):
+        raise McassetError(
+            EXIT_BAD_REPO,
+            f"仓库缺少 {INDEXES_DIR} 目录：{paths.display(indexes)}。",
+            "请确认路径指向 .minecraft 根目录，而非其子目录。",
+        )
+    if not any(name.endswith(".json") for name in paths.listdir(indexes)):
+        raise McassetError(
+            EXIT_BAD_REPO,
+            f"{INDEXES_DIR} 下没有任何索引文件。",
+            "请在启动器中启动一次游戏以补全资源索引，然后重试。",
+        )
+
+
+@dataclass
+class _Instance:
+    name: str
+    index: str | None
+    tried: list[str]
+    jar_rel: str
+    jar_abs: str
+    jar_exists: bool
+    jar_size: int
+
+
+@dataclass
+class ScanResult:
+    versions: dict[str, VersionRecord] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+    # 仅用于 `cfg` 的多实例明细展示；`repo-scan.json` 只保存默认实例的体积
+    instance_sizes: dict[str, dict[str, int | None]] = field(default_factory=dict)
+
+
+def scan(repo: str) -> ScanResult:
+    """扫描 `versions/`，按版本号聚合实例。"""
+    result = ScanResult()
+    groups: dict[str, list[_Instance]] = {}
+
+    versions_root = paths.join(repo, VERSIONS_DIR)
+    for name in paths.listdir(versions_root):
+        instance_dir = paths.join(versions_root, name)
+        if not paths.is_dir(instance_dir):
+            continue
+
+        data, warning = _read_version_json(paths.join(instance_dir, f"{name}.json"), name)
+        if warning:
+            result.warnings.append(warning)
+
+        version = _version_of(data, name)
+        index, tried = _resolve_index(repo, data, version)
+        jar_rel = instance_jar_rel(name)
+        jar_abs = paths.join(repo, jar_rel)
+        jar_exists = paths.is_file(jar_abs)
+
+        groups.setdefault(version, []).append(
+            _Instance(
+                name=name,
+                index=index,
+                tried=tried,
+                jar_rel=jar_rel,
+                jar_abs=jar_abs,
+                jar_exists=jar_exists,
+                jar_size=paths.size(jar_abs) if jar_exists else 0,
+            )
+        )
+
+    for version in sorted(groups):
+        instances = sorted(groups[version], key=lambda item: _instance_order(item.name, version))
+        consistent, reason = _consistency(instances)
+        selected = instances[0]  # 5.4 排序后的第一个即为默认实例
+        result.versions[version] = VersionRecord(
+            index=selected.index,
+            index_error=selected.tried if selected.index is None else None,
+            instances=[item.name for item in instances],
+            consistent=consistent,
+            reason=reason,
+            selected=selected.name,
+            jar_path=selected.jar_rel,
+            jar_size=selected.jar_size,
+        )
+        result.instance_sizes[version] = {
+            item.name: (item.jar_size if item.jar_exists else None) for item in instances
+        }
+
+    return result
+
+
+def _read_version_json(path: str, name: str) -> tuple[dict[str, object], str | None]:
+    if not paths.is_file(path):
+        return {}, f"版本目录 {name} 缺少 {name}.json，已按目录名推断版本号。"
+    try:
+        data = paths.read_json(path)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        return {}, f"版本 json 无法解析：{paths.display(path)}，已按目录名推断版本号。"
+    if not isinstance(data, dict):
+        return {}, f"版本 json 顶层不是对象：{paths.display(path)}，已按目录名推断版本号。"
+    return data, None
+
+
+def _instance_order(name: str, version: str) -> tuple[int, int, str]:
+    """实例排序：与版本号同名者优先，其次名字短者，最后字典序。"""
+    return (0 if name == version else 1, len(name), name)
+
+
+def _consistency(instances: list[_Instance]) -> tuple[bool, str | None]:
+    """按索引 → 缺 jar → 体积 → 内容的顺序判定，命中即短路。"""
+    if len(instances) == 1:
+        return True, None
+    if len({item.index for item in instances}) > 1:
+        return False, "索引不同"
+    if any(not item.jar_exists for item in instances):
+        return False, "缺 jar"
+    if len({item.jar_size for item in instances}) > 1:
+        return False, "体积不同"
+    if len({paths.sha1_file(item.jar_abs) for item in instances}) > 1:
+        return False, "内容不同"
+    return True, None
