@@ -55,6 +55,14 @@ class Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         self.print_usage(sys.stderr)
         print(f"错误：{_translate(message)}。", file=sys.stderr)
+        if message.startswith("unrecognized arguments"):
+            extras = message.partition(":")[2].split()
+            if any(not item.startswith("-") for item in extras):
+                print(
+                    "如果这是 --only / --exclude 的取值：逗号后不要留空格，"
+                    "也可以重复给出（--only textures --only lang）。",
+                    file=sys.stderr,
+                )
         print(f"请运行 {self.prog} --help 查看用法。", file=sys.stderr)
         raise SystemExit(EXIT_USAGE)
 
@@ -98,8 +106,18 @@ def build_parser() -> Parser:
     )
     checkout.add_argument("version", metavar="版本", help="版本号，或唯一对应某版本的索引 id")
     checkout.add_argument("--instance", metavar="名称", help="指定实例目录名，多实例不一致时必需")
-    checkout.add_argument("--only", metavar="列表", help="只处理指定范围，逗号分隔，如 textures,sounds")
-    checkout.add_argument("--exclude", metavar="列表", help="排除指定范围")
+    checkout.add_argument(
+        "--only",
+        action="append",
+        metavar="列表",
+        help="只保留指定范围，英文逗号分隔；可重复给出",
+    )
+    checkout.add_argument(
+        "--exclude",
+        action="append",
+        metavar="列表",
+        help="排除指定范围，英文逗号分隔；可重复给出",
+    )
     checkout.add_argument("--force", action="store_true", help="覆盖被改动过的文件")
     checkout.add_argument("--adopt", action="store_true", help="接管已有内容的目录")
     checkout.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
@@ -422,17 +440,34 @@ def _cmd_checkout(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _scope_arg(text: str | None, flag: str) -> list[str]:
-    """解析范围参数；给了但解析为空属参数错误，不能当成「不过滤」。"""
-    if text is None:
+def _scope_arg(values: list[str] | None, flag: str) -> list[str]:
+    """解析范围参数。
+
+    只认英文逗号：cmd 与 PowerShell 会把英文逗号当参数分隔符，全角逗号虽然能
+    原样到达，却不会被切分——静默变成一个匹配不到任何文件的前缀，反而更危险。
+    因此遇到全角逗号直接报错，并给出两种可用写法。
+    """
+    if not values:
         return []
-    parsed = manifest.parse_scope(text)
-    if not parsed:
-        raise McassetError(
-            EXIT_USAGE,
-            f"{flag} 的取值为空。",
-            "请给出范围前缀，如 textures 或 textures,sounds。",
-        )
+
+    parsed: list[str] = []
+    for text in values:
+        if "，" in text or "、" in text:
+            raise McassetError(
+                EXIT_USAGE,
+                f'{flag} 的取值含全角逗号或顿号："{text}"。',
+                f"请改用英文逗号（{flag} textures,lang），或重复给出（{flag} textures {flag} lang）。",
+            )
+        items = manifest.parse_scope(text)
+        if not items:
+            raise McassetError(
+                EXIT_USAGE,
+                f"{flag} 的取值为空。",
+                "请给出范围前缀，如 textures 或 textures,sounds。",
+            )
+        for item in items:
+            if item not in parsed:
+                parsed.append(item)
     return parsed
 
 

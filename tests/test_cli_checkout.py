@@ -569,3 +569,81 @@ def test_skip_protection_survives_rerun(
     assert "跳过 1 个" in second
     assert "新增 0 个" in second
     assert edited.read_bytes() == b"my-edit-longer"
+
+
+def test_repeated_scope_flags(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """重复给出的范围等价于逗号列表，且不受 shell 分词影响。"""
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--only", "lang")
+
+    assert code == EXIT_OK
+    assert "已检出 2 个文件" in out
+    assert "工作区只保留 textures、lang 内的文件" in out
+
+
+def test_fullwidth_comma_is_usage_error(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """全角逗号不会被切分，静默成空范围比报错更危险，这里直接拒绝。"""
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1", "--only", "textures，lang")
+
+    assert code == EXIT_USAGE
+    assert "全角逗号" in err
+    assert not (workspace_dir / "assets").exists()
+
+
+def test_extra_positional_gives_hint(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run(capsys, "checkout", "1.20.1", "--only", "textures", "lang")
+
+    assert excinfo.value.code == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "逗号后不要留空格" in err
+
+
+def test_repeated_scope_flags(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """重复给出的范围等价于逗号列表，且不受 shell 分词影响。"""
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--only", "lang")
+
+    assert code == EXIT_OK
+    assert "已检出 2 个文件" in out
+    assert "工作区只保留 textures、lang 内的文件" in out
+
+
+def test_fullwidth_comma_is_usage_error(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """全角逗号不会被切分，静默成空范围比报错更危险，这里直接拒绝。"""
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1", "--only", "textures，lang")
+
+    assert code == EXIT_USAGE
+    assert "全角逗号" in err
+    assert not (workspace_dir / "assets").exists()
+
+
+def test_extra_positional_gives_hint(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run(capsys, "checkout", "1.20.1", "--only", "textures", "lang")
+
+    assert excinfo.value.code == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "逗号后不要留空格" in err
