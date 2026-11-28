@@ -11,15 +11,25 @@ from __future__ import annotations
 
 import json
 import re
+import zipfile
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from . import paths
 from .config import VersionRecord
-from .errors import EXIT_BAD_REPO, EXIT_NOT_CONFIGURED, McassetError
+from .errors import (
+    EXIT_BAD_REPO,
+    EXIT_NOT_CONFIGURED,
+    EXIT_PARTIAL,
+    EXIT_VERSION_NOT_FOUND,
+    McassetError,
+)
 
 VERSIONS_DIR = "versions"
 INDEXES_DIR = "assets/indexes"
+OBJECTS_DIR = "assets/objects"
+ASSETS_PREFIX = "assets/minecraft/"
 
 
 # --- 结构校验 -------------------------------------------------
@@ -214,3 +224,143 @@ def _consistency(instances: list[_Instance]) -> tuple[bool, str | None]:
     if len({paths.sha1_file(item.jar_abs) for item in instances}) > 1:
         return False, "内容不同"
     return True, None
+
+
+# --- 读取：版本 json、索引、objects、jar ---------------------------------------
+
+
+def instance_paths(repo: str, instance: str) -> tuple[str, str]:
+    """返回该实例的 `(jar 绝对路径, 版本 json 绝对路径)`。
+
+    目录名与 jar 名相同是本工具与启动器共同依赖的约定，扫描阶段同样如此。
+    """
+    base = f"{VERSIONS_DIR}/{instance}/{instance}"
+    return paths.join(repo, base + ".jar"), paths.join(repo, base + ".json")
+
+
+def load_version_json(path: str) -> dict[str, object]:
+    """读取版本 json。文件消失或无法解析时按「版本未找到」处理，并提示重扫。"""
+    hint = "扫描结果可能已过期，请重新执行 mcasset cfg。"
+    if not paths.is_file(path):
+        raise McassetError(
+            EXIT_VERSION_NOT_FOUND,
+            f"版本 json 不存在：{paths.display(path)}。",
+            hint,
+        )
+    try:
+        data = paths.read_json(path)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
+        raise McassetError(
+            EXIT_VERSION_NOT_FOUND,
+            f"版本 json 无法解析：{paths.display(path)}。",
+            hint,
+        ) from exc
+    if not isinstance(data, dict):
+        raise McassetError(
+            EXIT_VERSION_NOT_FOUND,
+            f"版本 json 顶层不是对象：{paths.display(path)}。",
+            hint,
+        )
+    return data
+
+
+def resolve_index_of(repo: str, instance: str) -> tuple[str | None, list[str]]:
+    """重新解析该实例的索引，返回 `(索引 id, 尝试过的文件名)`。
+
+    与 `cfg` 的扫描走同一套回退规则，但不复用扫描结果：仓库可能已补全索引文件。
+    """
+    _, json_path = instance_paths(repo, instance)
+    data = load_version_json(json_path)
+    return _resolve_index(repo, data, _version_of(data, instance))
+
+
+def object_path(repo: str, digest: str) -> str:
+    return paths.join(repo, OBJECTS_DIR, digest[:2], digest)
+
+
+def _assets_path(key: str) -> str | None:
+    """把索引键补成 `assets/` 前缀的完整路径；不属于本产品范围的返回 `None`。"""
+    name = key.replace("\\", "/").strip().lstrip("/")
+    if not name:
+        return None
+    if not name.startswith("assets/"):
+        name = "assets/" + name
+    if not name.startswith(ASSETS_PREFIX) or name == ASSETS_PREFIX:
+        return None
+    return name
+
+
+def iter_index_entries(repo: str, index: str) -> Iterator[tuple[str, str, int]]:
+    """产出索引里的 `(完整路径, 哈希, 体积)`，路径空间为 `assets/minecraft/`。
+
+    索引文件存在但无法解析或条目字段缺失时按「部分失败」处理：索引是外部数据，
+    损坏会静默产出缺文件的检出结果，宁可中止。
+    """
+    path = paths.join(repo, INDEXES_DIR, f"{index}.json")
+    name = f"{index}.json"
+    try:
+        data = paths.read_json(path)
+    except json.JSONDecodeError as exc:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"索引 {name} 无法解析：第 {exc.lineno} 行第 {exc.colno} 列。",
+            "请确认仓库完整；该索引文件可能已损坏，可在启动器中重新补全。",
+        ) from exc
+    except (UnicodeDecodeError, OSError) as exc:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"索引 {name} 无法读取：{paths.display(path)}。",
+            "请确认仓库完整；该索引文件可能已损坏，可在启动器中重新补全。",
+        ) from exc
+
+    raw_objects = data.get("objects") if isinstance(data, dict) else None
+    if not isinstance(raw_objects, dict):
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"索引 {name} 缺少 objects 字段。",
+            "请确认仓库完整；该索引文件可能已损坏，可在启动器中重新补全。",
+        )
+
+    for key, raw in raw_objects.items():
+        full = _assets_path(str(key))
+        if full is None:
+            continue
+        digest = raw.get("hash") if isinstance(raw, dict) else None
+        size = raw.get("size") if isinstance(raw, dict) else None
+        if not isinstance(digest, str) or isinstance(size, bool) or not isinstance(size, int):
+            raise McassetError(
+                EXIT_PARTIAL,
+                f"索引 {name} 的条目 {key} 缺少 hash 或 size。",
+                "请确认仓库完整；该索引文件可能已损坏，可在启动器中重新补全。",
+            )
+        yield full, digest, size
+
+
+@contextmanager
+def open_jar(jar_abs: str) -> Iterator[zipfile.ZipFile]:
+    if not paths.is_file(jar_abs):
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"版本 jar 不存在：{paths.display(jar_abs)}。",
+            "请重新执行 mcasset cfg 确认实例完整，或在启动器中补全该版本。",
+        )
+    try:
+        archive = zipfile.ZipFile(paths.fs(jar_abs))
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"版本 jar 无法打开：{paths.display(jar_abs)}。",
+            "该文件可能已损坏，请重新下载该版本后重试。",
+        ) from exc
+    try:
+        yield archive
+    finally:
+        archive.close()
+
+
+def member_name(raw: str) -> str:
+    """jar 条目名归一：反斜杠视为分隔符，去掉前导斜杠。
+
+    少数第三方 jar 用反斜杠写条目名，不归一会让同一资源在清单里出现两份。
+    """
+    return raw.replace("\\", "/").lstrip("/")

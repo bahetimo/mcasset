@@ -285,3 +285,92 @@ def test_index_file_content_is_not_parsed(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "A", "client_version": "1.20.1", "index": "5"}])
     (root / "assets" / "indexes" / "5.json").write_text("{ 不是 json", encoding="utf-8")
     assert _scan(root).versions["1.20.1"].index == "5"
+
+
+# --- 读取：版本 json、索引、objects、jar ---------------------------------------
+
+
+def test_instance_paths_follow_naming_convention(tmp_path: Path) -> None:
+    jar, meta = repo_mod.instance_paths(str(tmp_path), "Modpack-A")
+    assert jar.endswith("versions/Modpack-A/Modpack-A.jar")
+    assert meta.endswith("versions/Modpack-A/Modpack-A.json")
+
+
+def test_resolve_index_of_reads_version_json(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "Vanilla", "client_version": "1.20.1", "index": "5"}])
+    index, tried = repo_mod.resolve_index_of(str(root), "Vanilla")
+    assert (index, tried) == ("5", [])
+
+
+def test_resolve_index_of_falls_back_to_major_minor(tmp_path: Path) -> None:
+    root = RepoFactory(tmp_path / "repo").add_index("1.7").add_instance(
+        "Legacy", client_version="1.7.10", index="9.9.9"
+    ).build()
+    index, tried = repo_mod.resolve_index_of(str(root), "Legacy")
+    assert index == "1.7"
+    assert index is not None and tried == []
+
+
+def test_resolve_index_of_missing_json_exits_4(tmp_path: Path) -> None:
+    root = _repo(tmp_path, [{"name": "Vanilla"}])
+    (root / "versions" / "Vanilla" / "Vanilla.json").unlink()
+    with pytest.raises(McassetError) as excinfo:
+        repo_mod.resolve_index_of(str(root), "Vanilla")
+    assert excinfo.value.exit_code == 4
+    assert "可能已过期" in excinfo.value.hint
+
+
+def test_iter_index_entries_prefixes_and_filters(tmp_path: Path) -> None:
+    objects = {
+        "minecraft/textures/block/stone.png": b"stone",
+        "realms/textures/x.png": b"x",
+    }
+    root = RepoFactory(tmp_path / "repo").add_index("5", objects).build()
+
+    entries = sorted(repo_mod.iter_index_entries(str(root), "5"))
+
+    assert [item[0] for item in entries] == ["assets/minecraft/textures/block/stone.png"]
+    assert entries[0][2] == 5
+
+
+def test_iter_index_entries_corrupt_index_exits_8(tmp_path: Path) -> None:
+    root = RepoFactory(tmp_path / "repo").add_index("5").build()
+    (root / "assets" / "indexes" / "5.json").write_text("{oops", encoding="utf-8")
+    with pytest.raises(McassetError) as excinfo:
+        list(repo_mod.iter_index_entries(str(root), "5"))
+    assert excinfo.value.exit_code == 8
+
+
+def test_iter_index_entries_bad_entry_exits_8(tmp_path: Path) -> None:
+    root = RepoFactory(tmp_path / "repo").add_index("5").build()
+    (root / "assets" / "indexes" / "5.json").write_text(
+        '{"objects": {"minecraft/a.png": {"hash": "x"}}}', encoding="utf-8"
+    )
+    with pytest.raises(McassetError) as excinfo:
+        list(repo_mod.iter_index_entries(str(root), "5"))
+    assert excinfo.value.exit_code == 8
+
+
+def test_object_path_uses_two_char_shard(tmp_path: Path) -> None:
+    assert repo_mod.object_path(str(tmp_path), "abcdef").endswith("assets/objects/ab/abcdef")
+
+
+def test_open_jar_missing_exits_8(tmp_path: Path) -> None:
+    with pytest.raises(McassetError) as excinfo:
+        with repo_mod.open_jar(str(tmp_path / "nope.jar")):
+            pass
+    assert excinfo.value.exit_code == 8
+
+
+def test_open_jar_broken_exits_8(tmp_path: Path) -> None:
+    target = tmp_path / "broken.jar"
+    target.write_bytes(b"not a zip")
+    with pytest.raises(McassetError) as excinfo:
+        with repo_mod.open_jar(str(target)):
+            pass
+    assert excinfo.value.exit_code == 8
+
+
+def test_member_name_normalizes_separators() -> None:
+    assert repo_mod.member_name("assets\\minecraft\\a.png") == "assets/minecraft/a.png"
+    assert repo_mod.member_name("/assets/minecraft/a.png") == "assets/minecraft/a.png"
