@@ -1,0 +1,59 @@
+# mcasset 行为契约（MVP）
+
+> 本目录是 mcasset 的**行为契约**：实现必须与这里的每一条一致，验收以
+> [`docs/requirement.md`](../requirement.md) 的验收标准为准。
+> 本文件是契约的总览与清单——新增或删除契约文件时，必须同步更新下面的清单。
+
+## 契约管什么
+
+| 契约覆盖 | 契约不管 |
+|---|---|
+| 输入、输出、判定规则、数据格式、错误与消息 | 内部结构、函数划分、执行顺序、并发模型 |
+
+只约束**外部可观察的行为**。任何符合契约的实现都应通过验收，实现方式不受限制。
+
+## 命令与需求
+
+| 文件 | 覆盖需求 | 用途 |
+|---|---|---|
+| [`commands/cfg.md`](commands/cfg.md) | FR-01、FR-02 | 配置仓库路径，扫描版本，检查实例一致性 |
+| [`commands/list.md`](commands/list.md) | FR-03 | 列出可检出的游戏版本 |
+| [`commands/checkout.md`](commands/checkout.md) | FR-04、FR-05 | 检出版本资源到当前目录（全量 / 增量） |
+
+`export`（FR-06）、`diff`（FR-07）、`verify`（FR-08）、`status`（FR-09）、`clean`（FR-10）属后续版本。契约不定义其行为，实现时也不预留半成品接口。
+
+## 通用约定
+
+| 项 | 约定 |
+|---|---|
+| 帮助 | 所有命令支持 `--help` |
+| 输出流 | 正常输出走 stdout，错误与警告走 stderr |
+| 路径参数 | 支持正反斜杠，内部统一为正斜杠 |
+| 编码 | 配置文件、扫描结果、清单、状态文件一律 UTF-8 无 BOM；控制台输出跟随终端编码，不做强制转换，文案只用中文与 ASCII，不依赖扩展字符 |
+| 退出码 | 见 [`errors.md`](errors.md) 的「错误码」 |
+| 消息格式 | 见 [`errors.md`](errors.md) 的「消息规范」 |
+| 输出截断 | 任何列表超过 20 行时，显示前 20 行并追加 `…（共 N 项，用 --all 显示全部）`。`--all` 对所有命令通用；`--json` 下不截断，`--all` 被忽略且不报错 |
+| 冲突参数 | `--only` 与 `--exclude` 同时给出时，先按 `--only` 取，再按 `--exclude` 剔除 |
+| 排序 | 见 [`resolution.md`](resolution.md) 的「展示排序」。任何「列出」类输出都按该规则，不随文件系统枚举顺序变化 |
+| 参数错误 | 未知参数、缺必需参数、参数取值非法 → 退出码 **1**，消息走 stderr 并带 `错误：` 前缀。**不得**沿用命令行框架的默认退出码 2，因为 2 在本工具中表示「未配置 / 路径无效」，二者混淆会让脚本无法区分 |
+
+## 契约文件清单
+
+| 文件 | 内容 |
+|---|---|
+| [`concepts.md`](concepts.md) | 契约层术语、模块职责、边界 |
+| [`resolution.md`](resolution.md) | 版本号来源、索引回退、输入歧义、实例一致性、展示排序 |
+| [`commands/cfg.md`](commands/cfg.md) | `cfg` 的参数、输出、退出码 |
+| [`commands/list.md`](commands/list.md) | `list` 的参数、输出、退出码 |
+| [`commands/checkout.md`](commands/checkout.md) | `checkout` 的参数、目录判定、输出、退出码 |
+| [`data-model.md`](data-model.md) | 四个文件（配置 / 扫描 / 清单 / 状态）、schema 兼容、损坏处理、目录布局 |
+| [`checkout-model.md`](checkout-model.md) | 范围限定、八类计划、目录状态、写入顺序、清单生成 |
+| [`errors.md`](errors.md) | 退出码表与优先级、错误/警告/提示的措辞规范 |
+| [`compatibility.md`](compatibility.md) | 平台、长路径、大小写、符号链接、接口预留 |
+
+## 维护规则
+
+- **清单即契约范围**：`docs/contract/` 下的文件都是契约；本文件未列出的文件不属于契约。
+- **不引用章节号**：契约内部互引用「文件名 + 小节标题」，不用 `6.3` 这类编号——文件拆开后编号会漂。需求与验收侧的引用用文件路径。
+- **改行为先改契约**：行为变化先改这里的对应文件，再改代码；验收标准的变化改 `docs/requirement.md`。
+- **说明性内容不进契约**：为什么这么设计进 [`docs/decisions.md`](../decisions.md)，分层与数据流进 [`docs/architecture.md`](../architecture.md)。
