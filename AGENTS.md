@@ -108,20 +108,38 @@ fix(cli): 修复命令带参数执行错误
 
 ```
 src/mcasset/
-  __init__.py   版本号镜像
-  __main__.py   python -m mcasset
-  cli.py        命令层：参数解析、输出组织、退出码
-  paths.py      路径与基础 IO：长路径前缀、原子写、流式哈希
-  order.py      展示排序：自然序键（纯函数）
-  config.py     全局文件：config.json、repo-scan.json
-  manifest.py   清单层：生成与缓存清单，解析版本
-  repo.py       仓库访问层：扫描版本、读索引、读 jar 与 objects
-  workspace.py  工作区层：状态读写、差异比对
-  sync.py       执行层：空间检查、写入与删除
-  errors.py     退出码常量与错误类型
+  __init__.py    版本号镜像
+  __main__.py    python -m mcasset
+  errors.py      退出码常量与错误类型
+  paths.py       路径与基础 IO：长路径前缀、原子写、流式哈希
+  order.py       展示排序：自然序键（纯函数）
+  text.py        展示文本规则：截断、体积、并列连接
+  clock.py       时间戳
+  jsonfile.py    JSON 读取、schema 拒绝、字段断言
+  settings.py    全局配置：位置与 config.json
+  cli/           命令层：参数解析、渲染、退出码
+    __init__.py  main 与异常边界
+    parser.py    子命令定义与中文报错
+    dispatch.py  命令名 → 用例
+    console.py   stdout / stderr 两条出口与事件重放
+    commands/    cfg.py list.py checkout.py（参数 → 请求）
+    render/      cfg.py list.py checkout.py（结果 → 文本）
+  app/           用例层：编排与判定顺序
+    __init__.py  Event、Aborted
+    cfg.py       list.py       checkout.py
+    steps.py     版本、实例、目录、索引漂移四步判定
+  repo/          仓库访问层：扫描版本、读索引、读 jar 与 objects
+    model.py     layout.py    index.py   scan.py
+    read.py      resolve.py   store.py
+  manifest/      清单层：生成、缓存与范围裁剪
+    model.py     build.py     store.py   scope.py
+  workspace/     工作区层：状态读写、目录判定、差异比对
+    model.py     store.py     judge.py   plan.py
+  materialize.py 执行层：空间检查、写入与删除
 tests/
   conftest.py   公共夹具：把 MCASSET_HOME 指向临时目录
-  helpers/      合成仓库工厂
+  helpers/      合成仓库工厂、快照工具
+  golden/       12 份命令输出快照
   test_*.py     按模块划分的测试
 docs/
   README.md      文档地图与权威层级
@@ -132,9 +150,14 @@ docs/
 
 ### 简短说明
 
-分四层：命令层只做解析与渲染；仓库访问层是唯一接触仓库的模块且只读；清单层把版本变成「路径 → 哈希」的映射；工作区层负责状态与差异比对；执行层是唯一同时读仓库、写工作区的模块。所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。当前进度：三条命令均已可用。
+分四层：命令层只做解析与渲染；用例层承载编排与判定顺序（检出那条十一阶流水线在 `app/checkout.py`）；领域层里仓库访问层是唯一接触仓库的模块且只读，清单层把版本变成「路径 → 哈希」的映射，工作区层负责状态与差异比对，执行层是唯一同时读仓库、写工作区的模块；基础层提供 IO 原语与展示规则，不导入任何上层。
+
+所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
+
+分层是硬约束，不是描述：`tests/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「结构约束」。当前进度：三条命令均已可用。
 
 完整架构说明见 `docs/architecture.md`。
+
 
 ## 约束
 
@@ -144,7 +167,7 @@ docs/
 - 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。
 
-结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `tests/test_architecture.py` 检查，该文件尚未落地时按本节人工核对）：
+结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `tests/test_architecture.py` 检查）：
 
 - **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`。逐条见 `docs/spec/module-layout.md` 的「目标结构与依赖方向」。
 - **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。

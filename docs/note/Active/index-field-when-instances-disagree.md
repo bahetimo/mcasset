@@ -2,7 +2,7 @@
 
 - 状态：Active
 - 提出：2026-11-27
-- 关联：规格 4.2、5.5；代码 `src/mcasset/repo.py::scan`
+- 关联：规格 4.2、5.5；代码 `src/mcasset/repo/scan.py::scan`
 
 ## 已知事实
 

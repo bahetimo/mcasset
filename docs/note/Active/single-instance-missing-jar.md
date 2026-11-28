@@ -2,7 +2,7 @@
 
 - 状态：Active
 - 提出：2026-11-28
-- 关联：FR-03 / 规格 5.5 / 代码 `src/mcasset/repo.py::_consistency`、`src/mcasset/config.py::VersionRecord`
+- 关联：FR-03 / 规格 5.5 / 代码 `src/mcasset/repo/scan.py::_consistency`、`src/mcasset/repo/model.py::VersionRecord`
 
 ## 已知事实
 

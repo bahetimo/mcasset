@@ -6,52 +6,54 @@
 
 ## 任务
 
-- 目标：把 841 行的 `specification.md` 拆成按主题组织的契约目录，建立文档地图；把设计取舍从需求文档移出
-- 附带：新增 `docs/spec/README.md`；需求文档收窄并重编号；全仓引用从章节号改为文件路径
+- 目标：把扁平的 9 个模块按「命令层 / 用例层 / 领域层 / 基础层」重新划分，只搬不改
+- 判据：重构前后外部行为逐字相同——12 份命令输出快照 + 原有 197 条语义断言
+- 规格：`docs/spec/module-layout.md`（五个阶段、8 条决策、7 条行为约束）
 - 分支：`main`
-- 时间：2026-11-28 20:14 → 20:56
+- 时间：2026-11-28 21:40 → 23:20
 
 ## 开始前
 
-- HEAD：`076b3c5 docs: 记录范围参数的任务状态`
+- HEAD：`3f6b2e9 docs: 记录文档重构的任务状态`
 - 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 197 passed
-- 文档现状：`specification.md` 841 行 / 12 章 / 39 节；全仓 218 处章节号引用
+- 测试：`uv run pytest -q` → 197 passed（实际 200 个 `def test`，3 个被同名覆盖，从未运行）
+- 代码现状：`src/` 2494 行 / 9 个模块；`cli.py` 716 行、32 个顶层定义，checkout 一段 353 行；`config`／`manifest`／`workspace` 各自掺 3–4 种职责
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `docs: 新增契约目录、决策记录与文档地图` | 新增 `docs/contract/` 9 个契约文件 + 总览、`docs/decisions.md`（D-01..D-12、X-01..X-04）、`docs/README.md`（地图与权威层级）、`docs/spec/README.md`（任务规格写法）；本提交只新增，不删旧文件 |
-| `docs: 删除旧规格并改写引用` | 删除 `specification.md`；`requirement.md` 移出两章并重编号、假设与风险加状态列、规格列与追溯矩阵改文件路径；`architecture.md`／`AGENTS.md`／`README.md`／`note/README.md` 改链接；两份任务规格加章节说明；`workspace.py` 的 docstring 去掉编号引用 |
-| 本次提交 `docs: 记录文档重构的任务状态` | 重写本文件 |
-
-拆分结果：
-
-```
-docs/
-  README.md      地图、权威层级、阅读路径、变更影响表
-  requirement.md 322 行（原 360），12 章
-  decisions.md   35 行
-  architecture.md
-  contract/      10 个文件，1038 行
-  spec/          README.md + list.md + checkout.md
-  note/          README.md + Active/
-```
-
-契约内部的引用规则：不再出现 `6.3` 一类编号，一律「文件名 + 小节标题」；需求与验收侧用文件路径。
+| `docs: 新增模块分层重构规格` | 五阶段、目标目录树、依赖规则表、8 条决策、7 条行为约束、7 项测试清单 |
+| `docs: 追加结构约束并修正文档漂移` | AGENTS.md 补三条结构约束；README 两处仍指向已删除的 `specification.md`；`architecture.md` 的「骨架」「189 项」与重复行 |
+| `chore(test): 新增命令输出快照与归一化` | 12 个场景，按渲染分支选；归一化只替换耗时、时间戳、绝对路径、行尾四类 |
+| `test(cli): 补目录冲突与实例选择的断言` | 「目录冲突先于清单生成」与 `--instance` 成功路径此前都只有半个断言 |
+| `refactor(cli): 命令层拆为 parser、dispatch、用例与渲染` | 716 → 5 个模块；截断规则收敛进 `text.py`；同时落实 D-08（按 `jar_path` 定位版本 json） |
+| `refactor: 三份 JSON 校验合并为 jsonfile` | 约 109 行同构代码归一，并修掉配置侧漏捕 `OSError` 的漂移 |
+| `refactor(config): 全局配置改为 settings，扫描结果随仓库域走` | `repo` 不再从 `config` 导入领域模型；时间戳独立成 `clock.py` |
+| `refactor(repo): 拆为布局、模型、索引、扫描、读取、存储六块` | 502 → 6 个文件，最大 148 行 |
+| `refactor(manifest): 拆为模型、生成、存储、范围四块，版本解析移入仓库域` | `resolve` 移到 `repo/resolve.py` |
+| `refactor(workspace): 拆为模型、存储、判定、计划四块，物化层更名 materialize` | 顺带删掉仅测试使用的 `dir_status` |
+| `test: 新增结构约束检查` | 依赖方向与单文件规模转成 AST 检查；未登记依赖规则的模块直接失败 |
+| `refactor: 抽出用例层，命令层只解析与渲染` | `app/` 承载编排；进度与警告变成有序事件，失败时由入口统一重放；结构检查加上「`cli` 不导入领域包」「`app` 不认 argparse」 |
+| 本次提交 `docs: 重画架构分层并收口任务状态` | 重写 `architecture.md` 分层与目录树、`AGENTS.md` 目录树、本文件；规格状态改「已实现」 |
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
-- 测试：`uv run pytest -q` → 197 passed（只改了 `workspace.py` 的一句 docstring）
+- 测试：`uv run pytest -q` → 306 passed（197 条原有断言 + 12 份快照 + 结构检查等新增项）
 - 核对：
-  - 标题覆盖：旧文件 41 个小节全部落在新契约内（4 个包装层标题合并、3 个命令标题改为文件名、1.x 并入契约总览）
-  - 示例完整：5 个 JSON 代码块、各命令的输出示例均原样保留
-  - 引用清零：`docs/contract/` 内已无章节号互引；除两份任务规格外，全仓无 `specification` 引用
-- 遗留：
-  - `docs/spec/list.md`、`docs/spec/checkout.md` 正文里的 181 处章节号保留为历史记录，已在文件头加说明；不改写。
-  - 本地草稿 `ignore/` 仍引用旧文件名，不进 git，未处理。
-  - `docs/README.md` 的「变更影响表」需要随契约文件增减维护，新增契约时同时更新 `contract/README.md` 的清单。
-  - 版本：`0.1.0` 未变（按约定只在发布节点升）。
+  - 12 份快照在每一次结构性提交后都逐字相等；过程中两次拦下真实回归（`cfg` 补充说明被加上「警告：」前缀、范围参数报错提前到清单生成之前）
+  - `src/mcasset/` 无文件超过 250 行，最大为 `app/checkout.py`
+  - `tests/test_architecture.py` 覆盖依赖方向、单文件规模、`app` 不认 argparse
+  - 收尾复核补掉三处拆分遗漏：`repo/index.py` 与 `repo/scan.py` 漏 `json` 导入（版本 json 损坏时抛 `NameError`，两条降级路径各补一条回归测试）、`scope.py` 漏 `Entry`、`build.py` 重复定义 `ASSETS_PREFIX`
+
+## 与规格的偏差
+
+实现中发现规格有几处不成立，按「契约优先、其次一致的工程判断」处理，并记在这里：
+
+- **`repo-scan.json` 的读写没留在 `settings`**：规格把它划给 `settings`，但那份文件的字段由仓库域定义，`settings` 要写它就得导入 `repo/model`，形成基础层反向依赖领域层。改为放在 `repo/store.py`，读写跟着数据走。
+- **时间戳没进 `text.py`**：规格把 `now_iso` 划给展示文本层，但它是写入用的时间戳，不是展示规则。独立成 `clock.py`。
+- **提交数 12 个，不是 9 个**：`repo`／`manifest`／`workspace` 三次拆包各自独立可验证，合并提交会失去「单次可回滚」的性质；`jar_path` 修正与 `cli` 拆包合并提交，因为签名变更与文件搬迁互相依赖，拆开会产生一个测试无法通过的中间提交。
+- **用例层多了一个事件机制**：规格只说「进度与警告记成有序事件」，没写失败时怎么办。实现里 `Aborted` 把失败前的事件随错误带到命令层入口，入口先重放事件、再按退出码结束——否则「警告出现在错误之前」这条顺序保不住。
+- **`manifest` 的缺文件列表截断未并入 `text.py`**：那不是 `--all` 规则，格式与措辞都不同，强行合并会把两条规则搅在一起。

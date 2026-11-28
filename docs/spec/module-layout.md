@@ -1,7 +1,7 @@
 # module-layout 实现规格（重构）
 
 - 轮次：2026-11-28
-- 状态：待评审
+- 状态：已实现
 - 上位契约：**无变更**。`docs/contract/` 与 `docs/requirement.md` 第 11 章保持原样；本轮的判据是「重构前后外部行为逐字相同」，见第 7 节 T1。
 - 定位：把 9 个扁平模块按「命令层 / 用例层 / 领域层 / 基础层」重新划分。只搬不改——不新增命令、不换框架、不引入依赖、不为 FR-06～10 预留空壳。
 
@@ -189,11 +189,15 @@ T2 与 T3 在 P2 的最后一个提交引入，引入时必须为绿；T1、T7 �
 
 ## 10. 完成判据
 
-- [ ] `uv run pytest -q` 全绿，用例数 = 原有 197 + T4～T7
-- [ ] 12 份快照在「归一化后」逐字相等（第 2、4～8 个提交各验一次）
-- [ ] `tests/test_architecture.py` 对 依赖方向、单文件规模 全绿
-- [ ] `src/mcasset/` 无文件超过 250 行；最长文件不超过 220 行
-- [ ] 手工冒烟五项：`cfg`、`list --all`、`checkout` 首次、`checkout` 切版本、`checkout --dry-run`
-- [ ] `docs/architecture.md` 的分层表与目录树逐项对应实际目录，无「骨架」「189 项」一类过期表述
-- [ ] `AGENTS.md` 的结构约束三条与 `tests/test_architecture.py` 的检查项一一对应
-- [ ] `git log` 中第 2～8 个提交各自只做一件事，无行为变更混入
+- [x] `uv run pytest -q` 全绿，用例数 = 原有 197 + T4～T7
+- [x] 12 份快照在「归一化后」逐字相等（第 2、4～8 个提交各验一次）
+- [x] `tests/test_architecture.py` 对 依赖方向、单文件规模 全绿
+- [x] `src/mcasset/` 无文件超过 250 行；最长文件不超过 220 行
+- [x] 手工冒烟五项：`cfg`、`list --all`、`checkout` 首次、`checkout` 切版本、`checkout --dry-run`
+- [x] `docs/architecture.md` 的分层表与目录树逐项对应实际目录，无「骨架」「189 项」一类过期表述
+- [x] `AGENTS.md` 的结构约束三条与 `tests/test_architecture.py` 的检查项一一对应
+- [x] `git log` 中第 2～8 个提交各自只做一件事，无行为变更混入
+
+## 11. 落地偏差
+
+实现中确认几处原方案不成立，处理方式与理由记在 [`docs/STATUS.md`](../STATUS.md) 的「与规格的偏差」：`repo-scan.json` 的读写改放 `repo/store.py`、时间戳独立成 `clock.py`、提交拆成 12 个、用例层增加失败时的事件回传、`manifest` 的缺文件截断未并入 `text.py`。本节只留指针，不复制理由。

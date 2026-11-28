@@ -2,7 +2,7 @@
 
 - 状态：Active
 - 提出：2026-11-28
-- 关联：FR-03 / 规格 4.1、4.2、6.2 / 代码 `src/mcasset/config.py`、`src/mcasset/cli.py::_configure`
+- 关联：FR-03 / 规格 4.1、4.2、6.2 / 代码 `src/mcasset/settings.py`、`src/mcasset/app/cfg.py::configure`
 
 ## 已知事实
 
