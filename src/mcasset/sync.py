@@ -1,0 +1,121 @@
+"""执行层：空间检查与「写入 → 删除」两阶段物化。
+
+唯一同时依赖 `repo`（读源）与 `workspace`（读计划）的模块：命令层只做解析与
+渲染、工作区层不接触仓库、仓库层只读仓库，三者之间没有别的落点。
+
+写入顺序固定为「文件 → 删除」，状态由命令层在最后一步写，任何阶段失败都不
+更新状态——中断后重跑会按差异补齐。
+"""
+
+from __future__ import annotations
+
+import zipfile
+from contextlib import ExitStack
+from typing import BinaryIO, Iterable, Mapping
+
+from . import paths, repo
+from .errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
+from .workspace import STATE_DIR, Plan, TargetEntry
+
+CHUNK_SIZE = 1 << 18
+
+_STATE_HINT = "已写入的文件保留，状态记录未更新；处理后重新执行会补齐差异。"
+
+
+def check_space(plan: Plan, root: str) -> None:
+    """写入前核对剩余空间。不足则一个文件都不写，`.mcasset/` 也不创建。
+
+    删除释放的空间不计入可用量：删除可能失败，按可用算会高估。
+    """
+    need = plan.required_bytes
+    free = paths.free_bytes(root)
+    if need > free:
+        raise McassetError(
+            EXIT_NO_SPACE,
+            "目标卷剩余空间不足。",
+            f"需要 {need} 字节，可用 {free} 字节；请清理磁盘，或加 --only 缩小范围后重试。",
+        )
+
+
+def _chunks(handle: BinaryIO) -> Iterable[bytes]:
+    return iter(lambda: handle.read(CHUNK_SIZE), b"")
+
+
+def _reason(exc: BaseException) -> str:
+    return getattr(exc, "strerror", None) or str(exc) or type(exc).__name__
+
+
+def _write_one(
+    write_path: str,
+    entry: TargetEntry,
+    members: Mapping[str, zipfile.ZipInfo],
+    archive: zipfile.ZipFile | None,
+    repo_root: str,
+    root: str,
+) -> tuple[int, int]:
+    target = paths.join(root, write_path)
+    try:
+        if entry.source == "jar":
+            info = members.get(write_path)
+            if info is None or archive is None:
+                raise McassetError(
+                    EXIT_PARTIAL,
+                    f"jar 中找不到条目 {write_path}。",
+                    "清单可能与仓库不一致，请加 --rebuild 重新生成后重试。",
+                )
+            with archive.open(info) as source:
+                return paths.write_stream(target, _chunks(source))
+        with paths.open_binary(repo.object_path(repo_root, entry.hash)) as source:
+            return paths.write_stream(target, _chunks(source))
+    except McassetError:
+        raise
+    except (OSError, zipfile.BadZipFile, EOFError) as exc:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"写入 {write_path} 时失败：{_reason(exc)}。",
+            _STATE_HINT,
+        ) from exc
+
+
+def apply(plan: Plan, repo_root: str, jar_abs: str, root: str) -> dict[str, tuple[int, int]]:
+    """按计划写入与删除，返回每个写入文件的 `(size, mtime_ns)`。
+
+    返回值必须是写入并关闭后取得的元数据：状态记录依赖它判断「未改动」。
+    """
+    stats: dict[str, tuple[int, int]] = {}
+    archive: zipfile.ZipFile | None = None
+    members: dict[str, zipfile.ZipInfo] = {}
+
+    with ExitStack() as stack:
+        if any(write.entry.source == "jar" for write in plan.writes):
+            archive = stack.enter_context(repo.open_jar(jar_abs))
+            members = {
+                repo.member_name(info.filename): info
+                for info in archive.infolist()
+                if not info.is_dir()
+            }
+        for write in plan.writes:
+            stats[write.path] = _write_one(
+                write.path, write.entry, members, archive, repo_root, root
+            )
+
+    for path in plan.removes:
+        try:
+            paths.remove(paths.join(root, path))
+        except OSError as exc:
+            raise McassetError(
+                EXIT_PARTIAL,
+                f"删除 {path} 时失败：{_reason(exc)}。",
+                _STATE_HINT,
+            ) from exc
+
+    return stats
+
+
+def touch_marker(root: str) -> None:
+    """创建 `.mcasset/` 占用标记。
+
+    它让被终止的首次检出在重跑时不被判为陌生目录：有标记即视为本工具占用，
+    按全量重跑，既有同路径文件归「新增」被覆盖，其余文件不动。
+    """
+    paths.makedirs(paths.join(root, STATE_DIR))
