@@ -6,49 +6,52 @@
 
 ## 任务
 
-- 目标：修 `--only` / `--exclude` 的多值写法在 Windows shell 下的分词问题；`dev.cmd` 不再重建参数
-- 附带：支持重复传参、全角逗号与顿号改为参数错误、多余位置参数补提示
+- 目标：把 841 行的 `specification.md` 拆成按主题组织的契约目录，建立文档地图；把设计取舍从需求文档移出
+- 附带：新增 `docs/spec/README.md`；需求文档收窄并重编号；全仓引用从章节号改为文件路径
 - 分支：`main`
-- 时间：2026-11-28 19:46 → 20:02
+- 时间：2026-11-28 20:14 → 20:56
 
 ## 开始前
 
-- HEAD：`80afa34 docs: 记录声明式范围的任务状态`
+- HEAD：`076b3c5 docs: 记录范围参数的任务状态`
 - 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 194 passed
-- 开发期配置：`MCASSET_HOME=.var/mcasset`；仓库 `D:/BHTM/game/SCC/.minecraft`
+- 测试：`uv run pytest -q` → 197 passed
+- 文档现状：`specification.md` 841 行 / 12 章 / 39 节；全仓 218 处章节号引用
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `docs: 明确范围参数的分隔符与重复给出` | 6.3 参数表标注「英文逗号、可重复」；4.1 / 4.6 补分隔符与合并语义；决策 12 记录只认英文逗号的理由；4.12 补两种参数错误；T55–T57 |
-| `fix(deps): dev.cmd 按原始参数转发` | 改用 `%*`，只在 `-at` 前缀处做剥离；根因是 cmd 对批处理把 `,`、`;`、`=` 都当分隔符，原来用 `%~1` 重建参数时逗号已丢失 |
-| `feat(cli): 范围参数可重复给出，全角逗号报错` | `--only` / `--exclude` 改为 `append`，按序合并去重；全角 `，` 与顿号 `、` 退出 1；「无法识别的参数」补一句提示；T55–T57 三项测试；README 同步 |
-| 本次提交 `docs: 记录范围参数的任务状态` | 重写本文件 |
+| `docs: 新增契约目录、决策记录与文档地图` | 新增 `docs/contract/` 9 个契约文件 + 总览、`docs/decisions.md`（D-01..D-12、X-01..X-04）、`docs/README.md`（地图与权威层级）、`docs/spec/README.md`（任务规格写法）；本提交只新增，不删旧文件 |
+| `docs: 删除旧规格并改写引用` | 删除 `specification.md`；`requirement.md` 移出两章并重编号、假设与风险加状态列、规格列与追溯矩阵改文件路径；`architecture.md`／`AGENTS.md`／`README.md`／`note/README.md` 改链接；两份任务规格加章节说明；`workspace.py` 的 docstring 去掉编号引用 |
+| 本次提交 `docs: 记录文档重构的任务状态` | 重写本文件 |
 
-诊断结论（实测六种调用方式）：
+拆分结果：
 
-| 调用方式 | 实际参数 | 结果 |
-|---|---|---|
-| Git Bash + `dev.sh` | `--only` `textures,lang` | 正常 |
-| cmd + `dev.cmd`（修复前） | `--only` `textures` `lang` | 无法识别的参数 |
-| PS + `dev.cmd`（修复前） | 同上 | 同上 |
-| cmd 直接调 exe | `--only` `textures,lang` | 正常 |
-| 全角逗号（任意 shell） | `--only` `textures，lang` | 修复前静默成空范围 |
+```
+docs/
+  README.md      地图、权威层级、阅读路径、变更影响表
+  requirement.md 322 行（原 360），12 章
+  decisions.md   35 行
+  architecture.md
+  contract/      10 个文件，1038 行
+  spec/          README.md + list.md + checkout.md
+  note/          README.md + Active/
+```
+
+契约内部的引用规则：不再出现 `6.3` 一类编号，一律「文件名 + 小节标题」；需求与验收侧用文件路径。
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
-- 测试：`uv run pytest -q` → 197 passed
-- 冒烟：
-  - Git Bash：`--only textures,lang`、`--only textures --only lang` 均正常；`--only textures lang` 报错并附带提示；`--only "textures，lang"` 退出 1
-  - cmd：`dev.cmd checkout 1.20.1 --only textures,lang --dry-run` 正常；`-at default` 前缀也能正确剥离
-  - PS：`dev.cmd checkout 1.20.1 --only "textures，lang"` 退出 1，文案正确
-  - `--dry-run` 复核：不写 `state.json`（前后 mtime 与体积一致）
+- 测试：`uv run pytest -q` → 197 passed（只改了 `workspace.py` 的一句 docstring）
+- 核对：
+  - 标题覆盖：旧文件 41 个小节全部落在新契约内（4 个包装层标题合并、3 个命令标题改为文件名、1.x 并入契约总览）
+  - 示例完整：5 个 JSON 代码块、各命令的输出示例均原样保留
+  - 引用清零：`docs/contract/` 内已无章节号互引；除两份任务规格外，全仓无 `specification` 引用
 - 遗留：
-  - **全角逗号仍不支持**：按决策 12 只认英文逗号，但已从「静默空范围」改为显式报错。
-  - 声明式范围的遗留不变：空目录不清理；空间检查偏保守、清单按版本不按实例缓存、无并发锁（见 `docs/spec/checkout.md` 第 9 节）。
-  - 三份 Active note 仍在。
+  - `docs/spec/list.md`、`docs/spec/checkout.md` 正文里的 181 处章节号保留为历史记录，已在文件头加说明；不改写。
+  - 本地草稿 `ignore/` 仍引用旧文件名，不进 git，未处理。
+  - `docs/README.md` 的「变更影响表」需要随契约文件增减维护，新增契约时同时更新 `contract/README.md` 的清单。
   - 版本：`0.1.0` 未变（按约定只在发布节点升）。
