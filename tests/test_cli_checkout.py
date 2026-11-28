@@ -193,6 +193,19 @@ def test_non_empty_directory_exits_7(
     assert not (workspace_dir / "assets").exists()
 
 
+def test_dir_conflict_precedes_manifest_build(
+    repo: Path, workspace_dir: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """目录冲突判在清单生成之前：清单要读整份 jar，先判目录可省掉白算。"""
+    _run(capsys, "cfg", str(repo))
+    (workspace_dir / "notes.txt").write_text("x", encoding="utf-8")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_DIR_CONFLICT
+    assert not (home / "manifests").exists()
+
+
 def test_adopt_keeps_foreign_files(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -435,6 +448,29 @@ def test_unknown_instance_exits_9(
     assert "没有名为 Nope 的实例" in err
 
 
+def test_named_instance_is_read_instead_of_default(
+    tmp_path: Path, home: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """指定非默认实例时，读的是该实例自己的 jar 与版本 json。"""
+    repo = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5", {"minecraft/sounds/b.ogg": b"object-b"})
+        .add_instance("Copy", client_version="1.20.1", index="5", jar_files=JAR_V1)
+        .add_instance("Vanilla", client_version="1.20.1", index="5", jar_files=JAR_V1)
+        .build()
+    )
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--instance", "Vanilla")
+
+    assert code == EXIT_OK
+    assert "已检出 4 个文件" in out
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None
+    assert state.version == "1.20.1"
+    assert state.index == "5"
+
+
 def test_missing_manifest_flag_triggers_rebuild(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -610,40 +646,3 @@ def test_extra_positional_gives_hint(
     assert "逗号后不要留空格" in err
 
 
-def test_repeated_scope_flags(
-    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """重复给出的范围等价于逗号列表，且不受 shell 分词影响。"""
-    _run(capsys, "cfg", str(repo))
-
-    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--only", "lang")
-
-    assert code == EXIT_OK
-    assert "已检出 2 个文件" in out
-    assert "工作区只保留 textures、lang 内的文件" in out
-
-
-def test_fullwidth_comma_is_usage_error(
-    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """全角逗号不会被切分，静默成空范围比报错更危险，这里直接拒绝。"""
-    _run(capsys, "cfg", str(repo))
-
-    code, _, err = _run(capsys, "checkout", "1.20.1", "--only", "textures，lang")
-
-    assert code == EXIT_USAGE
-    assert "全角逗号" in err
-    assert not (workspace_dir / "assets").exists()
-
-
-def test_extra_positional_gives_hint(
-    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _run(capsys, "cfg", str(repo))
-
-    with pytest.raises(SystemExit) as excinfo:
-        _run(capsys, "checkout", "1.20.1", "--only", "textures", "lang")
-
-    assert excinfo.value.code == EXIT_USAGE
-    err = capsys.readouterr().err
-    assert "逗号后不要留空格" in err
