@@ -105,7 +105,7 @@ def scan(repo: str) -> ScanResult:
 
         version = _version_of(data, name)
         index, tried = _resolve_index(repo, data, version)
-        jar_rel = f"{VERSIONS_DIR}/{name}/{name}.jar"
+        jar_rel = instance_jar_rel(name)
         jar_abs = paths.join(repo, jar_rel)
         jar_exists = paths.is_file(jar_abs)
 
@@ -229,13 +229,25 @@ def _consistency(instances: list[_Instance]) -> tuple[bool, str | None]:
 # --- 读取：版本 json、索引、objects、jar ---------------------------------------
 
 
-def instance_paths(repo: str, instance: str) -> tuple[str, str]:
-    """返回该实例的 `(jar 绝对路径, 版本 json 绝对路径)`。
+def instance_jar_rel(instance: str) -> str:
+    """该实例的 jar 相对路径，形如 `versions/<实例>/<实例>.jar`。
 
     目录名与 jar 名相同是本工具与启动器共同依赖的约定，扫描阶段同样如此。
     """
-    base = f"{VERSIONS_DIR}/{instance}/{instance}"
-    return paths.join(repo, base + ".jar"), paths.join(repo, base + ".json")
+    return f"{VERSIONS_DIR}/{instance}/{instance}.jar"
+
+
+def _version_json_rel(jar_rel: str) -> str:
+    """由 jar 的相对路径推出同名版本 json 的相对路径。"""
+    base, dot, _ = jar_rel.rpartition(".")
+    return f"{base}.json" if dot else f"{jar_rel}.json"
+
+
+def _instance_of(jar_rel: str) -> str:
+    """从 `versions/<实例>/<实例>.jar` 取实例名，用作版本号的兜底来源。"""
+    name = jar_rel.replace("\\", "/").rpartition("/")[2]
+    stem, dot, _ = name.rpartition(".")
+    return stem if dot else name
 
 
 def load_version_json(path: str) -> dict[str, object]:
@@ -264,14 +276,15 @@ def load_version_json(path: str) -> dict[str, object]:
     return data
 
 
-def resolve_index_of(repo: str, instance: str) -> tuple[str | None, list[str]]:
-    """重新解析该实例的索引，返回 `(索引 id, 尝试过的文件名)`。
+def resolve_index_of(repo: str, jar_rel: str) -> tuple[str | None, list[str]]:
+    """按该 jar 指向的版本 json 重新解析索引，返回 `(索引 id, 尝试过的文件名)`。
 
-    与 `cfg` 的扫描走同一套回退规则，但不复用扫描结果：仓库可能已补全索引文件。
+    路径取自扫描记录的 `jar_path`，而不是按实例名重新拼：检出读的必须是扫描时
+    认定的那个版本 json。与 `cfg` 的扫描走同一套回退规则，但不复用扫描结果——
+    仓库可能已补全索引文件。
     """
-    _, json_path = instance_paths(repo, instance)
-    data = load_version_json(json_path)
-    return _resolve_index(repo, data, _version_of(data, instance))
+    data = load_version_json(paths.join(repo, _version_json_rel(jar_rel)))
+    return _resolve_index(repo, data, _version_of(data, _instance_of(jar_rel)))
 
 
 def object_path(repo: str, digest: str) -> str:

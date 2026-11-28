@@ -1,0 +1,106 @@
+"""`list` 的输出：表格、分组、JSON 与注意行。"""
+
+from __future__ import annotations
+
+import json
+
+from ... import config, order
+from ...config import RepoScan, VersionRecord
+from ...text import PAGE_SIZE, omit_note, page
+
+
+def json_view(scan: RepoScan, entries: list[tuple[str, VersionRecord]]) -> None:
+    versions: list[dict[str, object]] = []
+    for version, record in entries:
+        item: dict[str, object] = {
+            "version": version,
+            "index": record.index,
+            "instances": len(record.instances),
+            "consistent": record.consistent,
+        }
+        if not record.consistent:
+            item["reason"] = record.reason
+        if record.index is None:
+            item["index_error"] = list(record.index_error or [])
+        versions.append(item)
+
+    payload = {
+        "schema": config.SCHEMA,
+        "repo": scan.repo,
+        "scanned_at": scan.scanned_at,
+        "count": len(versions),
+        "versions": versions,
+    }
+    print(json.dumps(payload, ensure_ascii=True, indent=2))
+
+
+def table(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+    version_width = max([len("VERSION")] + [len(version) for version, _ in entries])
+    index_width = max([len("INDEX")] + [len(index_cell(record)) for _, record in entries])
+    instances_width = max(
+        [len("INSTANCES")] + [len(str(len(record.instances))) for _, record in entries]
+    )
+    print(
+        f"{'VERSION':<{version_width}}  {'INDEX':<{index_width}}  "
+        f"{'INSTANCES':<{instances_width}}".rstrip()
+    )
+
+    visible, truncated = page(entries, show_all)
+    for version, record in visible:
+        print(
+            f"{version:<{version_width}}  {index_cell(record):<{index_width}}  "
+            f"{len(record.instances)}".rstrip()
+        )
+    if truncated:
+        print(omit_note(len(entries)))
+
+
+def by_index(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+    version_width = max(len(version) for version, _ in entries)
+    count_width = max(len(str(len(record.instances))) for _, record in entries)
+
+    groups: dict[str | None, list[tuple[str, VersionRecord]]] = {}
+    for version, record in entries:
+        groups.setdefault(record.index, []).append((version, record))
+
+    remaining = len(entries) if show_all else PAGE_SIZE
+    shown = 0
+    for index, group in groups.items():
+        if shown >= remaining:
+            break
+        label = "索引 -" if index is None else f"索引 {index}"
+        suffix = "，不可检出" if index is None else ""
+        print(f"{label}（{len(group)} 个版本{suffix}）")
+        for version, record in group:
+            if shown >= remaining:
+                break
+            print(f"  {version:<{version_width}}  {len(record.instances):>{count_width}} 个实例")
+            shown += 1
+    if shown < len(entries):
+        print(omit_note(len(entries)))
+
+
+def notes(entries: list[tuple[str, VersionRecord]]) -> None:
+    missing = sum(1 for _, record in entries if record.index is None)
+    if missing:
+        print(f"注意：{missing} 个版本缺少资源索引，不可检出。")
+
+    inconsistent = sum(
+        1 for _, record in entries if len(record.instances) > 1 and not record.consistent
+    )
+    if inconsistent:
+        print(f"注意：{inconsistent} 个版本有多个实例且不一致，检出时需用 --instance 指定。")
+
+    shared: dict[str, int] = {}
+    for _, record in entries:
+        if record.index is not None:
+            shared[record.index] = shared.get(record.index, 0) + 1
+    for index in sorted(
+        (item for item, count in shared.items() if count > 1),
+        key=lambda item: (order.natural_key(item), item),
+    ):
+        print(f"注意：索引 {index} 被 {shared[index]} 个版本共用，产出完全相同。")
+
+
+def index_cell(record: VersionRecord) -> str:
+    return record.index if record.index is not None else "-"

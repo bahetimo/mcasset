@@ -1,0 +1,23 @@
+"""子命令分发：命令名 → 用例。"""
+
+from __future__ import annotations
+
+from ..errors import EXIT_OK
+from .commands import cfg as cfg_command
+from .commands import checkout as checkout_command
+from .commands import list as list_command
+from .parser import Parser
+
+
+def run(parser: Parser, argv: list[str] | None) -> int:
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return EXIT_OK
+    if args.command == "cfg":
+        return cfg_command.run(args)
+    if args.command == "list":
+        return list_command.run(args)
+    if args.command == "checkout":
+        return checkout_command.run(args)
+    parser.error(f"未知命令：{args.command}")

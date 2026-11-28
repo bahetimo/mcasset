@@ -290,15 +290,13 @@ def test_index_file_content_is_not_parsed(tmp_path: Path) -> None:
 # --- 读取：版本 json、索引、objects、jar ---------------------------------------
 
 
-def test_instance_paths_follow_naming_convention(tmp_path: Path) -> None:
-    jar, meta = repo_mod.instance_paths(str(tmp_path), "Modpack-A")
-    assert jar.endswith("versions/Modpack-A/Modpack-A.jar")
-    assert meta.endswith("versions/Modpack-A/Modpack-A.json")
+def test_instance_jar_rel_follows_naming_convention() -> None:
+    assert repo_mod.instance_jar_rel("Modpack-A") == "versions/Modpack-A/Modpack-A.jar"
 
 
 def test_resolve_index_of_reads_version_json(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "Vanilla", "client_version": "1.20.1", "index": "5"}])
-    index, tried = repo_mod.resolve_index_of(str(root), "Vanilla")
+    index, tried = repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Vanilla"))
     assert (index, tried) == ("5", [])
 
 
@@ -306,7 +304,7 @@ def test_resolve_index_of_falls_back_to_major_minor(tmp_path: Path) -> None:
     root = RepoFactory(tmp_path / "repo").add_index("1.7").add_instance(
         "Legacy", client_version="1.7.10", index="9.9.9"
     ).build()
-    index, tried = repo_mod.resolve_index_of(str(root), "Legacy")
+    index, tried = repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Legacy"))
     assert index == "1.7"
     assert index is not None and tried == []
 
@@ -315,7 +313,7 @@ def test_resolve_index_of_missing_json_exits_4(tmp_path: Path) -> None:
     root = _repo(tmp_path, [{"name": "Vanilla"}])
     (root / "versions" / "Vanilla" / "Vanilla.json").unlink()
     with pytest.raises(McassetError) as excinfo:
-        repo_mod.resolve_index_of(str(root), "Vanilla")
+        repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Vanilla"))
     assert excinfo.value.exit_code == 4
     assert "可能已过期" in excinfo.value.hint
 

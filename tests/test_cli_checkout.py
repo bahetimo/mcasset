@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import cli, paths, workspace
+from mcasset import cli, config, paths, workspace
 from mcasset.errors import (
     EXIT_DIR_CONFLICT,
     EXIT_INSTANCE_REQUIRED,
@@ -471,6 +471,32 @@ def test_named_instance_is_read_instead_of_default(
     assert state.index == "5"
 
 
+def test_checkout_follows_scanned_jar_path(
+    tmp_path: Path, home: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """索引从扫描记录的 `jar_path` 指向的版本 json 解析，而不是按实例名重拼。"""
+    repo = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5", {"minecraft/sounds/b.ogg": b"object-b"})
+        .add_index("26", {})
+        .add_instance("A", client_version="1.20.1", index="5", jar_files=JAR_V1)
+        .add_instance("B", client_version="1.21.8", index="26", jar_files=JAR_V2)
+        .build()
+    )
+    _run(capsys, "cfg", str(repo))
+    scan_file = home / "repo-scan.json"
+    data = json.loads(scan_file.read_text(encoding="utf-8"))
+    data["versions"]["1.20.1"]["jar_path"] = "versions/B/B.jar"
+    scan_file.write_text(json.dumps(data), encoding="utf-8")
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "扫描为 5，当前为 26" in err
+    assert (workspace_dir / "assets/minecraft/textures/item/stick.png").exists()
+    assert not (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
+
+
 def test_missing_manifest_flag_triggers_rebuild(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -577,7 +603,7 @@ def test_index_drift_warns(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _run(capsys, "cfg", str(repo))
-    scan_path = Path(cli.config.scan_file())
+    scan_path = Path(config.scan_file())
     payload = json.loads(scan_path.read_text(encoding="utf-8"))
     payload["versions"]["1.20.1"]["index"] = None
     payload["versions"]["1.20.1"]["index_error"] = ["5.json"]

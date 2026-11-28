@@ -1,0 +1,108 @@
+"""参数解析：子命令定义与报错文案。"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+
+from ..errors import EXIT_USAGE
+
+PROG = "mcasset"
+
+# argparse 的原生报错是英文，这里翻译成与错误消息规范一致的文案；未覆盖的保持原文
+_TRANSLATIONS = (
+    (re.compile(r"^unrecognized arguments: (.+)$"), "无法识别的参数：{0}"),
+    (re.compile(r"^the following arguments are required: (.+)$"), "缺少必需参数：{0}"),
+    (re.compile(r"^invalid choice: (.+?) \(choose from (.+)\)$"), "无效的选项 {0}，可选值：{1}"),
+    (re.compile(r"^argument (.+?): expected one argument$"), "参数 {0} 缺少取值"),
+)
+
+
+def _translate(message: str) -> str:
+    for pattern, template in _TRANSLATIONS:
+        matched = pattern.match(message)
+        if matched:
+            return template.format(*matched.groups())
+    return message
+
+
+class Parser(argparse.ArgumentParser):
+    """参数错误一律以退出码 1 结束。
+
+    argparse 默认以 2 退出，但 2 在本工具中表示「未配置 / 路径无效」。沿用默认值会让
+    脚本无法把「用户打错命令」与「还没配置仓库」区分开，因此覆盖 error()。
+    """
+
+    def error(self, message: str) -> None:
+        self.print_usage(sys.stderr)
+        print(f"错误：{_translate(message)}。", file=sys.stderr)
+        if message.startswith("unrecognized arguments"):
+            extras = message.partition(":")[2].split()
+            if any(not item.startswith("-") for item in extras):
+                print(
+                    "如果这是 --only / --exclude 的取值：逗号后不要留空格，"
+                    "也可以重复给出（--only textures --only lang）。",
+                    file=sys.stderr,
+                )
+        print(f"请运行 {self.prog} --help 查看用法。", file=sys.stderr)
+        raise SystemExit(EXIT_USAGE)
+
+
+def build_parser() -> Parser:
+    parser = Parser(
+        prog=PROG,
+        description="从本地已安装的 Minecraft 版本中提取资源。",
+        epilog="MVP 命令：cfg / list / checkout。",
+    )
+    subparsers = parser.add_subparsers(dest="command", metavar="命令")
+
+    cfg = subparsers.add_parser(
+        "cfg",
+        help="配置仓库并扫描版本",
+        description="配置 Minecraft 仓库：校验结构、扫描版本与索引、检查实例一致性。",
+        epilog="省略路径时显示当前配置。",
+    )
+    cfg.add_argument(
+        "path",
+        nargs="?",
+        metavar="路径",
+        help="仓库根目录（.minecraft）；省略时显示当前配置",
+    )
+
+    listing = subparsers.add_parser(
+        "list",
+        help="列出可检出的版本",
+        description="按索引与版本的自然序列出已保存扫描结果中的游戏版本。",
+        epilog="默认最多显示 20 行；用 --all 显示全部。",
+    )
+    listing.add_argument("--by-index", action="store_true", help="按索引分组显示")
+    listing.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+    listing.add_argument("--all", action="store_true", help="显示全部版本，不截断")
+
+    checkout = subparsers.add_parser(
+        "checkout",
+        help="检出版本资源到当前目录",
+        description="把指定版本的资源写入当前目录；目录已有本工具的快照时只处理差异。",
+        epilog="默认检出完整资源；用 --only / --exclude 裁剪范围。",
+    )
+    checkout.add_argument("version", metavar="版本", help="版本号，或唯一对应某版本的索引 id")
+    checkout.add_argument("--instance", metavar="名称", help="指定实例目录名，多实例不一致时必需")
+    checkout.add_argument(
+        "--only",
+        action="append",
+        metavar="列表",
+        help="只保留指定范围，英文逗号分隔；可重复给出",
+    )
+    checkout.add_argument(
+        "--exclude",
+        action="append",
+        metavar="列表",
+        help="排除指定范围，英文逗号分隔；可重复给出",
+    )
+    checkout.add_argument("--force", action="store_true", help="覆盖被改动过的文件")
+    checkout.add_argument("--adopt", action="store_true", help="接管已有内容的目录")
+    checkout.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
+    checkout.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
+    checkout.add_argument("--all", action="store_true", help="列表不截断")
+    return parser
