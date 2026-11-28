@@ -6,47 +6,49 @@
 
 ## 任务
 
-- 目标：把范围限定（`--only` / `--exclude`）从加法视角改为声明式——目标集合 = 版本 ∩ 范围，范围外的未改动文件随之移除
-- 附带：AC-06 判据反转、决策 D-12、一行范围提示、清掉三个测试文件里重复的函数定义
+- 目标：修 `--only` / `--exclude` 的多值写法在 Windows shell 下的分词问题；`dev.cmd` 不再重建参数
+- 附带：支持重复传参、全角逗号与顿号改为参数错误、多余位置参数补提示
 - 分支：`main`
-- 时间：2026-11-28 19:06 → 19:52
+- 时间：2026-11-28 19:46 → 20:02
 
 ## 开始前
 
-- HEAD：`1eecdf9 docs: 记录 checkout 任务状态`
+- HEAD：`80afa34 docs: 记录声明式范围的任务状态`
 - 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 189 passed
-- 开发期配置：`MCASSET_HOME=.var/mcasset`；仓库 `D:/BHTM/game/SCC/.minecraft`（15 个版本、12 个索引）
+- 测试：`uv run pytest -q` → 194 passed
+- 开发期配置：`MCASSET_HOME=.var/mcasset`；仓库 `D:/BHTM/game/SCC/.minecraft`
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `docs: 范围限定改为声明式` | `requirement.md` AC-06 判据反转 + 决策 D-12；`specification.md` 2 的范围定义、6.3 范围提示、7.4 移除判定与状态影响；`docs/spec/checkout.md` 决策 11、4.6 / 4.8 / 4.11、T30 反转 + T52–T54，划掉「范围限定下的 version 语义」 |
-| `feat(workspace): 范围限定改为声明式` | `plan` 的移除循环取消范围过滤；`next_state` 去掉 `in_scope`；`cli` 增加 `_scope_note`；反转 2 项测试、新增 4 项；顺带删除三处重复的测试定义 |
-| 本次提交 `docs: 记录声明式范围的任务状态` | 重写本文件 |
+| `docs: 明确范围参数的分隔符与重复给出` | 6.3 参数表标注「英文逗号、可重复」；4.1 / 4.6 补分隔符与合并语义；决策 12 记录只认英文逗号的理由；4.12 补两种参数错误；T55–T57 |
+| `fix(deps): dev.cmd 按原始参数转发` | 改用 `%*`，只在 `-at` 前缀处做剥离；根因是 cmd 对批处理把 `,`、`;`、`=` 都当分隔符，原来用 `%~1` 重建参数时逗号已丢失 |
+| `feat(cli): 范围参数可重复给出，全角逗号报错` | `--only` / `--exclude` 改为 `append`，按序合并去重；全角 `，` 与顿号 `、` 退出 1；「无法识别的参数」补一句提示；T55–T57 三项测试；README 同步 |
+| 本次提交 `docs: 记录范围参数的任务状态` | 重写本文件 |
 
-行为结果：
+诊断结论（实测六种调用方式）：
 
-- 全量检出后执行 `--only textures`：textures 保持不动，其余未改动文件全部移除，并输出一行范围提示。
-- 同版本也裁剪——`checkout 1.20.1 --only textures` 在已全量检出 1.20.1 的目录里同样移除范围外文件。
-- 范围外被改动过的文件不删，计入跳过，记录保留；`--adopt` 接管来的文件没有记录，归忽略，不会被范围检出清空。
-- 状态文件与新目录内容一致：范围裁剪后只保留范围内的条目。
+| 调用方式 | 实际参数 | 结果 |
+|---|---|---|
+| Git Bash + `dev.sh` | `--only` `textures,lang` | 正常 |
+| cmd + `dev.cmd`（修复前） | `--only` `textures` `lang` | 无法识别的参数 |
+| PS + `dev.cmd`（修复前） | 同上 | 同上 |
+| cmd 直接调 exe | `--only` `textures,lang` | 正常 |
+| 全角逗号（任意 shell） | `--only` `textures，lang` | 修复前静默成空范围 |
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
-- 测试：`uv run pytest -q` → 194 passed
-- 冒烟（真实仓库，工作区在 C: 临时目录，避免 E: 卷的删除开销）：
-  - 全量检出 `1.20.1`：11154 个文件 / 616.3 MB / 49.1 秒
-  - 同版本 `--only textures`：新增 0、更新 0、**移除 8650**、跳过 0，耗时 21.9 秒
-  - 残留 2504 个文件，与 `--only textures` 的目标集合数量一致；`state.json` 的 2504 条全部在 `assets/minecraft/textures/` 下
-  - 再次执行同一命令：四类计数全 0，输出「没有需要处理的文件」
-  - 范围提示行按三种参数组合各输出一次
-- 环境观察（沿用）：E: 卷删除「刚写完的文件」约 180–500 ms/个，删除密集的操作必须换卷测时。
+- 测试：`uv run pytest -q` → 197 passed
+- 冒烟：
+  - Git Bash：`--only textures,lang`、`--only textures --only lang` 均正常；`--only textures lang` 报错并附带提示；`--only "textures，lang"` 退出 1
+  - cmd：`dev.cmd checkout 1.20.1 --only textures,lang --dry-run` 正常；`-at default` 前缀也能正确剥离
+  - PS：`dev.cmd checkout 1.20.1 --only "textures，lang"` 退出 1，文案正确
+  - `--dry-run` 复核：不写 `state.json`（前后 mtime 与体积一致）
 - 遗留：
-  - **空目录不清理**：裁剪后 `blockstates/`、`lang/`、`models/` 等目录会留下空壳。这是 7.1「空目录保留，避免误删用户自建目录」的直接结果，不影响状态正确性。
-  - `docs/spec/checkout.md` 第 9 节其余三条：空间检查偏保守、清单按版本不按实例缓存、无并发锁。
-  - 三份 Active note 仍在：`single-instance-missing-jar.md`、`scan-repo-mismatch.md`、`index-field-when-instances-disagree.md`
-  - 版本：`0.1.0` 未变（按约定只在发布节点升）
+  - **全角逗号仍不支持**：按决策 12 只认英文逗号，但已从「静默空范围」改为显式报错。
+  - 声明式范围的遗留不变：空目录不清理；空间检查偏保守、清单按版本不按实例缓存、无并发锁（见 `docs/spec/checkout.md` 第 9 节）。
+  - 三份 Active note 仍在。
+  - 版本：`0.1.0` 未变（按约定只在发布节点升）。
