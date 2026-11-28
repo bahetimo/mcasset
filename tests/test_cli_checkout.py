@@ -1,0 +1,528 @@
+"""`checkout` 端到端行为：全量、增量、保护、接管与各类退出码。"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from helpers.repo_factory import RepoFactory
+from mcasset import cli, paths, workspace
+from mcasset.errors import (
+    EXIT_DIR_CONFLICT,
+    EXIT_INSTANCE_REQUIRED,
+    EXIT_NO_SPACE,
+    EXIT_OK,
+    EXIT_USAGE,
+    EXIT_VERSION_NOT_FOUND,
+)
+
+JAR_V1 = {
+    "assets/minecraft/textures/block/stone.png": b"stone-1",
+    "assets/minecraft/sounds/a.ogg": b"sound-a",
+    "assets/minecraft/lang/en_us.json": b'{"a":1}',
+}
+JAR_V2 = {
+    "assets/minecraft/textures/block/stone.png": b"stone-2",
+    "assets/minecraft/textures/item/stick.png": b"stick",
+    "assets/minecraft/lang/en_us.json": b'{"a":1}',
+}
+
+
+def _build_repo(tmp_path: Path) -> Path:
+    return (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5", {"minecraft/sounds/b.ogg": b"object-b"})
+        .add_index("26", {})
+        .add_instance("Vanilla", client_version="1.20.1", index="5", jar_files=JAR_V1)
+        .add_instance("Modern", client_version="1.21.8", index="26", jar_files=JAR_V2)
+        .build()
+    )
+
+
+def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
+    code = cli.main(list(argv))
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+@pytest.fixture
+def repo(tmp_path: Path, home: Path) -> Path:
+    return _build_repo(tmp_path)
+
+
+@pytest.fixture
+def workspace_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    target = tmp_path / "ws"
+    target.mkdir()
+    monkeypatch.chdir(target)
+    return target
+
+
+# --- 全量与增量 ---------------------------------------------------------------
+
+
+def test_first_checkout_writes_everything(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run(capsys, "cfg", str(repo))[0] == EXIT_OK
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "正在生成清单" in out
+    assert "已检出 4 个文件" in out
+    assert (workspace_dir / "assets/minecraft/textures/block/stone.png").read_bytes() == b"stone-1"
+    assert (workspace_dir / "assets/minecraft/sounds/b.ogg").read_bytes() == b"object-b"
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None
+    assert len(state.files) == 4
+    assert state.version == "1.20.1"
+
+
+def test_second_checkout_is_idempotent(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    before = os.stat(workspace.state_path(str(workspace_dir)))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "复用清单" in out
+    assert "新增 0 个，更新 0 个，移除 0 个，跳过 0 个" in out
+    assert "没有需要处理的文件。" in out
+    after = os.stat(workspace.state_path(str(workspace_dir)))
+    assert (before.st_mtime_ns, before.st_size) == (after.st_mtime_ns, after.st_size)
+
+
+def test_incremental_switch_counts_and_content(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, out, _ = _run(capsys, "checkout", "1.21.8")
+
+    assert code == EXIT_OK
+    assert "当前版本：1.20.1 → 1.21.8" in out
+    assert "新增 1 个，更新 1 个，移除 2 个，跳过 0 个" in out
+    assert not (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
+    assert not (workspace_dir / "assets/minecraft/sounds/b.ogg").exists()
+    assert (workspace_dir / "assets/minecraft/textures/item/stick.png").read_bytes() == b"stick"
+    assert (workspace_dir / "assets/minecraft/textures/block/stone.png").read_bytes() == b"stone-2"
+
+
+def test_incremental_matches_fresh_checkout(
+    repo: Path, workspace_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    _run(capsys, "checkout", "1.21.8")
+
+    fresh = tmp_path / "fresh"
+    fresh.mkdir()
+    os.chdir(fresh)
+    _run(capsys, "checkout", "1.21.8")
+
+    def snapshot(root: Path) -> dict[str, str]:
+        return {
+            path: paths.sha1_file(root / path)
+            for path in workspace.load_state(str(root)).files  # type: ignore[union-attr]
+        }
+
+    assert snapshot(workspace_dir) == snapshot(fresh)
+
+
+# --- 用户改动保护 -------------------------------------------------------------
+
+
+def test_modified_files_are_skipped_then_forced(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/textures/block/stone.png"
+    edited.write_bytes(b"my-edit-longer")
+
+    code, out, err = _run(capsys, "checkout", "1.21.8")
+
+    assert code == EXIT_OK
+    assert "跳过 1 个" in out
+    assert "1 个文件已被修改，未覆盖" in err
+    assert edited.read_bytes() == b"my-edit-longer"
+
+    code, out, _ = _run(capsys, "checkout", "1.21.8", "--force")
+
+    assert code == EXIT_OK
+    assert "跳过 0 个" in out
+    assert edited.read_bytes() == b"stone-2"
+
+
+def test_modified_file_is_not_deleted(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/sounds/a.ogg"
+    edited.write_bytes(b"my-edit-longer")
+
+    code, _, err = _run(capsys, "checkout", "1.21.8")
+
+    assert code == EXIT_OK
+    assert "未删除" in err
+    assert edited.exists()
+
+
+# --- 目录状态 -----------------------------------------------------------------
+
+
+def test_non_empty_directory_exits_7(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    (workspace_dir / "notes.txt").write_text("x", encoding="utf-8")
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_DIR_CONFLICT
+    assert "错误：" in err
+    assert not (workspace_dir / "assets").exists()
+
+
+def test_adopt_keeps_foreign_files(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    keep = workspace_dir / "notes.txt"
+    keep.write_text("x", encoding="utf-8")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--adopt")
+
+    assert code == EXIT_OK
+    assert keep.exists()
+    assert (workspace_dir / "assets/minecraft/textures/block/stone.png").exists()
+
+
+def test_adopt_overwrites_same_path(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    target = workspace_dir / "assets/minecraft/textures/block/stone.png"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"old")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--adopt")
+
+    assert code == EXIT_OK
+    assert target.read_bytes() == b"stone-1"
+    assert "接管目录，1 个既有文件" in out
+
+
+def test_interrupted_first_checkout_reruns(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    (workspace_dir / ".mcasset").mkdir()
+    partial = workspace_dir / "assets/minecraft/textures/block/stone.png"
+    partial.parent.mkdir(parents=True)
+    partial.write_bytes(b"half")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "已检出 4 个文件" in out
+    assert partial.read_bytes() == b"stone-1"
+
+
+def test_state_from_other_repo_exits_7(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    workspace.save_state(
+        str(workspace_dir),
+        workspace.State(repo="D:/Other/.minecraft", version="1.0", index="1", checked_out_at="t"),
+    )
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_DIR_CONFLICT
+    assert "另一个仓库" in err
+
+
+# --- 范围限定 -----------------------------------------------------------------
+
+
+def test_only_textures_limits_target(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert "已检出 1 个文件" in out
+    assert (workspace_dir / "assets/minecraft/textures/block/stone.png").exists()
+    assert not (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None and list(state.files) == ["assets/minecraft/textures/block/stone.png"]
+
+
+def test_scoped_switch_keeps_out_of_scope_files(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, out, _ = _run(capsys, "checkout", "1.21.8", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert (workspace_dir / "assets/minecraft/sounds/a.ogg").exists()
+    assert (workspace_dir / "assets/minecraft/textures/item/stick.png").exists()
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None
+    assert "assets/minecraft/sounds/a.ogg" in state.files
+
+
+def test_unknown_scope_warns(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1", "--only", "texture")
+
+    assert code == EXIT_OK
+    assert "未匹配任何文件" in err
+
+
+def test_empty_scope_is_usage_error(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1", "--only", "")
+
+    assert code == EXIT_USAGE
+    assert "取值为空" in err
+
+
+# --- 解析与退出码 -------------------------------------------------------------
+
+
+def test_unknown_version_exits_4(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "9.9.9")
+
+    assert code == EXIT_VERSION_NOT_FOUND
+    assert "未找到" in err
+    assert "1.20.1" in err
+
+
+def test_ambiguous_prefix_exits_4(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.2")
+
+    assert code == EXIT_VERSION_NOT_FOUND
+    assert "候选" in err
+
+
+def test_index_id_resolves_version(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "26")
+
+    assert code == EXIT_OK
+    assert "已检出 3 个文件" in out
+
+
+def test_inconsistent_version_requires_instance(
+    tmp_path: Path, home: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5")
+        .add_instance("A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"})
+        .add_instance("B", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"2222"})
+        .build()
+    )
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_INSTANCE_REQUIRED
+    assert "--instance" in err
+
+
+def test_unknown_instance_exits_9(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, err = _run(capsys, "checkout", "1.20.1", "--instance", "Nope")
+
+    assert code == EXIT_INSTANCE_REQUIRED
+    assert "没有名为 Nope 的实例" in err
+
+
+def test_missing_manifest_flag_triggers_rebuild(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--rebuild")
+
+    assert code == EXIT_OK
+    assert "清单已过期，正在重建" in out
+
+
+def test_stale_manifest_detected(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    jar = repo / "versions" / "Vanilla" / "Vanilla.jar"
+    os.utime(jar, ns=(jar.stat().st_mtime_ns + 10_000_000_000,) * 2)
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "清单已过期，正在重建" in out
+
+
+# --- 空间与预演 ---------------------------------------------------------------
+
+
+def test_no_space_exits_6_without_writing(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    monkeypatch.setattr(paths, "free_bytes", lambda _path: 1)
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_NO_SPACE
+    assert "剩余空间不足" in err
+    assert not (workspace_dir / ".mcasset").exists()
+    assert not (workspace_dir / "assets").exists()
+
+
+def test_dry_run_writes_nothing(
+    repo: Path, workspace_dir: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--dry-run")
+
+    assert code == EXIT_OK
+    assert "已检出 4 个文件" in out
+    assert "（预演，未写入任何文件）" in out
+    assert not (workspace_dir / ".mcasset").exists()
+    assert not (workspace_dir / "assets").exists()
+    assert not (home / "manifests").exists()
+
+
+# --- 参数与提示 ---------------------------------------------------------------
+
+
+def test_unknown_flag_exits_1(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run(capsys, "checkout", "--not-a-flag")
+
+    assert excinfo.value.code == EXIT_USAGE
+    assert "错误：" in capsys.readouterr().err
+
+
+def test_missing_version_argument_exits_1(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run(capsys, "checkout")
+
+    assert excinfo.value.code == EXIT_USAGE
+    assert "错误：" in capsys.readouterr().err
+
+
+def test_shared_index_note(
+    tmp_path: Path, home: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5")
+        .add_instance("A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"})
+        .add_instance("B", client_version="1.20.2", index="5", jar_files={"assets/minecraft/a.png": b"1"})
+        .build()
+    )
+    _run(capsys, "cfg", str(repo))
+
+    _, out, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert "注意：1.20.1 与 1.20.2 使用同一资源索引（5）" in out
+
+
+def test_index_drift_warns(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    scan_path = Path(cli.config.scan_file())
+    payload = json.loads(scan_path.read_text(encoding="utf-8"))
+    payload["versions"]["1.20.1"]["index"] = None
+    payload["versions"]["1.20.1"]["index_error"] = ["5.json"]
+    scan_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert "缺少资源索引" in err
+    assert "当前解析结果（5）" in err
+
+
+def test_skip_protection_survives_rerun(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/textures/block/stone.png"
+    edited.write_bytes(b"my-edit-longer")
+
+    first = _run(capsys, "checkout", "1.21.8")[1]
+    second = _run(capsys, "checkout", "1.21.8")[1]
+
+    assert "跳过 1 个" in first
+    assert "跳过 1 个" in second
+    assert "新增 0 个" in second
+    assert edited.read_bytes() == b"my-edit-longer"
+
+
+def test_skip_protection_survives_rerun(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/textures/block/stone.png"
+    edited.write_bytes(b"my-edit-longer")
+
+    first = _run(capsys, "checkout", "1.21.8")[1]
+    second = _run(capsys, "checkout", "1.21.8")[1]
+
+    assert "跳过 1 个" in first
+    assert "跳过 1 个" in second
+    assert "新增 0 个" in second
+    assert edited.read_bytes() == b"my-edit-longer"

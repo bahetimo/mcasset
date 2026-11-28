@@ -1,7 +1,7 @@
 # checkout 实现规格（FR-04、FR-05）
 
 - 轮次：2026-11-28
-- 状态：待实现
+- 状态：已实现（2026-11-28）
 - 上位契约：`docs/specification.md` 4.3、4.4、4.4.1、5.2–5.6、6.3、7.1–7.5、11；`docs/requirement.md` FR-04、FR-05、NFR-03、NFR-04、NFR-05、NFR-06
 - 定位：把 6.3 与 7.1–7.5 细化到可实现、可测试的粒度，并记录本轮拍板的修订与新增的判定顺序。**不替代上位契约**：第 5 节回写完成后，以 `docs/specification.md` 与 `docs/requirement.md` 为准。
 
@@ -183,8 +183,8 @@ mcasset checkout <版本> [--instance 名称] [--only 列表] [--exclude 列表]
 | 前缀剥离 | 条目若以 `assets/minecraft/` 开头则剥掉该前缀；结尾的 `/` 去掉；`\` 归一为 `/` |
 | 匹配 | 整段前缀：`path == 范围` 或 `path.startswith(范围 + "/")`，大小写敏感 |
 | 顺序 | 先 `--only` 取交集，再 `--exclude` 剔除 |
-| 空 `--only` | 视为不过滤；`--only ""` 视为空范围，目标集合为空 |
-| 零匹配 | 每个未匹配的范围输出一条 `警告：范围 "<输入原串>" 未匹配任何文件。` |
+| 空 `--only` | 不传即不过滤；传了但解析为空（如 `--only ""`）属参数取值非法，退出 1 |
+| 零匹配 | 每个未匹配的范围输出一条 `警告：范围 "<规范化后的前缀>" 未匹配任何文件。` |
 
 裁剪只作用于**目标集合**与**移除候选**，不影响清单缓存的内容（缓存永远是全量）。
 
@@ -292,13 +292,19 @@ mcasset checkout <版本> [--instance 名称] [--only 列表] [--exclude 列表]
 没有需要处理的文件。
 ```
 
-跳过非空时在结果之后追加（stderr，路径列表按 6.0 截断，`--all` 放开）：
+跳过非空时在结果之后追加（stderr，路径列表按 6.0 截断，`--all` 放开）。按「本来要覆盖」与「本来要删除」分成两条，两种处置方式不同：
 
 ```
 警告：2 个文件已被修改，未覆盖：
   assets/minecraft/textures/block/stone.png
   assets/minecraft/sounds/mob/creeper/death.ogg
 如需覆盖，加 --force 重新执行。
+```
+
+```
+警告：1 个文件已被修改，未删除：
+  assets/minecraft/sounds/a.ogg
+如需删除，加 --force 重新执行。
 ```
 
 **共用索引提示**（AC-08）：取自 `repo-scan.json` 中与本次索引相同的版本（含本次），按 5.6 排序：
@@ -460,9 +466,10 @@ mcasset checkout <版本> [--instance 名称] [--only 列表] [--exclude 列表]
 
 ## 10. 完成判据
 
-- [ ] 第 5 节的权威文档回写完成，且与本文无矛盾。
-- [ ] `uv run pytest -q` 全绿，第 7 节 T1–T50 覆盖到位。
-- [ ] AC-02、AC-03、AC-06、AC-09、AC-10、AC-11、AC-12、AC-13 手工验收通过。
-- [ ] NFR-01 复核：执行全部命令后仓库的文件数与 mtime 不变。
-- [ ] `repo.py` 不含任何写操作；`workspace.py` 不导入 `repo`。
-- [ ] README、AGENTS、architecture、STATUS 与实现一致。
+- [x] 第 5 节的权威文档回写完成，且与本文无矛盾。
+- [x] `uv run pytest -q` 全绿，第 7 节 T1–T51 覆盖到位。
+- [x] 真实仓库手工验收：AC-02（40/40 抽样哈希一致）、AC-03（13959 条路径集合与 200 条抽样哈希一致）、AC-11（工作区 219 字符 + 最长资源路径 97 字符，抽查哈希一致）。
+- [x] NFR-01 复核：执行检出后，本次读取过的 23 个仓库文件（两个实例的 jar 与版本 json、全部索引）大小与 mtime 不变。
+- [ ] AC-04 的「全部 MVP 命令」清单式复核、AC-12 / AC-13 的手工复核——目前由测试覆盖，未在真实仓库上单独执行。
+- [x] `repo.py` 不含任何写操作；`workspace.py` 不导入 `repo`。
+- [x] README、AGENTS、architecture、STATUS 与实现一致。

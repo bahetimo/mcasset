@@ -116,9 +116,10 @@ src/mcasset/
   paths.py      路径与基础 IO：长路径前缀、原子写、流式哈希
   order.py      展示排序：自然序键（纯函数）
   config.py     全局文件：config.json、repo-scan.json
-  manifest.py   清单层：生成与缓存清单，解析版本与索引
+  manifest.py   清单层：生成与缓存清单，解析版本
   repo.py       仓库访问层：扫描版本、读索引、读 jar 与 objects
   workspace.py  工作区层：状态读写、差异比对
+  sync.py       执行层：空间检查、写入与删除
   errors.py     退出码常量与错误类型
 tests/
   conftest.py   公共夹具：把 MCASSET_HOME 指向临时目录
@@ -131,7 +132,7 @@ docs/
 
 ### 简短说明
 
-分四层：命令层只做解析与渲染；仓库访问层是唯一接触仓库的模块且只读；清单层把版本变成「路径 → 哈希」的映射；工作区层负责状态与差异比对。所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。当前进度：`cfg` 与 `list` 可用（索引按三级候选回退），`checkout` 未实现。
+分四层：命令层只做解析与渲染；仓库访问层是唯一接触仓库的模块且只读；清单层把版本变成「路径 → 哈希」的映射；工作区层负责状态与差异比对；执行层是唯一同时读仓库、写工作区的模块。所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。当前进度：三条命令均已可用。
 
 完整架构说明见 `docs/architecture.md`。
 

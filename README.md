@@ -12,7 +12,10 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
 ./dev.sh cfg                           # 查看当前配置
 ./dev.sh list                          # 列出可检出的版本
+cd D:/assets && /path/to/dev.sh checkout 1.20.1   # 检出到「当前目录」
 ```
+
+`checkout` 写入的是**执行时所在的目录**，`dev.sh` 不会替你切换目录。
 
 Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
@@ -20,7 +23,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前 `cfg` 与 `list` 可用，`checkout` 尚未实现。
+当前 `cfg`、`list`、`checkout` 三条命令可用。
 
 `cfg` 的输出示例：
 
@@ -39,6 +42,21 @@ VERSION  INDEX  INSTANCES
 1.21     17     2
 1.21.1   17     6
 注意：索引 17 被 2 个版本共用，产出完全相同。
+```
+
+`checkout` 把资源写到当前目录，默认全量；已有快照时只处理差异，被改动过的文件默认跳过。`--only` / `--exclude` 裁剪范围，`--dry-run` 只报告不写盘。
+
+```
+$ mcasset checkout 1.20.1
+正在生成清单：1.20.1（索引 5，来源 落幕曲）
+已检出 11154 个文件，共 616.3 MB，耗时 48.4 秒
+
+$ mcasset checkout 1.21.8
+复用清单：1.21.8（索引 26，来源 FO-1.21.8，13959 条）
+当前版本：1.20.1 → 1.21.8
+新增 3937 个，更新 5901 个，移除 1132 个，跳过 0 个
+共 403.5 MB，耗时 48.2 秒
+注意：1.21.7 与 1.21.8 使用同一资源索引（26），产出完全相同。
 ```
 
 ## 文档

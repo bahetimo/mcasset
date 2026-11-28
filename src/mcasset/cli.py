@@ -7,12 +7,24 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime
 
-from . import config, order, paths, repo as repo_mod
+from . import config, manifest, order, paths, repo as repo_mod, sync, workspace
 from .config import RepoScan, VersionRecord
-from .errors import EXIT_INDEX_MISSING, EXIT_OK, EXIT_USAGE, McassetError
+from .errors import (
+    EXIT_DIR_CONFLICT,
+    EXIT_INDEX_MISSING,
+    EXIT_INSTANCE_REQUIRED,
+    EXIT_OK,
+    EXIT_USAGE,
+    EXIT_VERSION_NOT_FOUND,
+    McassetError,
+)
 
 PROG = "mcasset"
 
@@ -51,7 +63,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="MVP 命令：cfg / list / checkout（checkout 尚未实现）。",
+        epilog="MVP 命令：cfg / list / checkout。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -77,6 +89,22 @@ def build_parser() -> Parser:
     listing.add_argument("--by-index", action="store_true", help="按索引分组显示")
     listing.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
     listing.add_argument("--all", action="store_true", help="显示全部版本，不截断")
+
+    checkout = subparsers.add_parser(
+        "checkout",
+        help="检出版本资源到当前目录",
+        description="把指定版本的资源写入当前目录；目录已有本工具的快照时只处理差异。",
+        epilog="默认检出完整资源；用 --only / --exclude 裁剪范围。",
+    )
+    checkout.add_argument("version", metavar="版本", help="版本号，或唯一对应某版本的索引 id")
+    checkout.add_argument("--instance", metavar="名称", help="指定实例目录名，多实例不一致时必需")
+    checkout.add_argument("--only", metavar="列表", help="只处理指定范围，逗号分隔，如 textures,sounds")
+    checkout.add_argument("--exclude", metavar="列表", help="排除指定范围")
+    checkout.add_argument("--force", action="store_true", help="覆盖被改动过的文件")
+    checkout.add_argument("--adopt", action="store_true", help="接管已有内容的目录")
+    checkout.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
+    checkout.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
+    checkout.add_argument("--all", action="store_true", help="列表不截断")
     return parser
 
 
@@ -89,6 +117,8 @@ def run(parser: Parser, argv: list[str] | None) -> int:
         return _cmd_cfg(args)
     if args.command == "list":
         return _cmd_list(args)
+    if args.command == "checkout":
+        return _cmd_checkout(args)
     parser.error(f"未知命令：{args.command}")
 
 
@@ -311,6 +341,322 @@ def _print_notes(entries: list[tuple[str, VersionRecord]]) -> None:
 
 def _index_cell(record: VersionRecord) -> str:
     return record.index if record.index is not None else "-"
+
+
+# --- checkout -----------------------------------------------------------------
+
+
+@dataclass
+class _Run:
+    """一次 checkout 的上下文，供渲染阶段使用。"""
+
+    args: argparse.Namespace
+    state: workspace.State | None
+    version: str
+    index: str
+    scan: RepoScan
+    target: dict[str, manifest.Entry]
+    plan: workspace.Plan
+    started: float
+    covered: int = 0
+
+
+def _cmd_checkout(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    cfg = config.load_config()
+    scan = config.load_scan()
+    root = paths.normalize(os.getcwd())
+
+    version = _resolve_version(args, scan)
+    record = scan.versions[version]
+    instance = _pick_instance(args, version, record)
+    jar_abs, _ = repo_mod.instance_paths(cfg.repo, instance)
+
+    state = workspace.load_state(root)
+    _guard_dir(args, workspace.classify(root, cfg.repo, state), state, root)
+
+    index, tried = repo_mod.resolve_index_of(cfg.repo, instance)
+    if index is None:
+        raise McassetError(
+            EXIT_INDEX_MISSING,
+            f"版本 {version} 找不到资源索引，已尝试 {'、'.join(tried) or '（无候选）'}。",
+            "请确认仓库完整，或在启动器中启动一次游戏补全索引。",
+        )
+    _warn_index_drift(record, version, index)
+
+    jar_size, jar_mtime_ns = paths.stat_ns(jar_abs) or (0, 0)
+    cached = _obtain_manifest(args, version, index, instance, jar_abs, cfg.repo, jar_size, jar_mtime_ns)
+
+    only = _scope_arg(args.only, "--only")
+    exclude = _scope_arg(args.exclude, "--exclude")
+    scope = manifest.Scope(only, exclude)
+    target = scope.select(cached.files)
+    for pattern in scope.unmatched(cached.files):
+        _warn(f'范围 "{pattern}" 未匹配任何文件。')
+
+    plan = workspace.plan(target, state, root, force=args.force, in_scope=scope.matches)
+    sync.check_space(plan, root)
+
+    covered = 0
+    if args.adopt and state is None:
+        covered = sum(1 for write in plan.writes if paths.is_file(paths.join(root, write.path)))
+
+    if not args.dry_run:
+        sync.touch_marker(root)
+        stats = sync.apply(plan, cfg.repo, jar_abs, root)
+        fresh = workspace.next_state(
+            state,
+            plan,
+            stats,
+            repo=cfg.repo,
+            version=version,
+            index=index,
+            checked_out_at=workspace.clock(),
+            in_scope=scope.matches,
+        )
+        if workspace.differs(state, fresh):
+            workspace.save_state(root, fresh)
+
+    run = _Run(args, state, version, index, scan, target, plan, started, covered)
+    _render_checkout(run)
+    return EXIT_OK
+
+
+def _scope_arg(text: str | None, flag: str) -> list[str]:
+    """解析范围参数；给了但解析为空属参数错误，不能当成「不过滤」。"""
+    if text is None:
+        return []
+    parsed = manifest.parse_scope(text)
+    if not parsed:
+        raise McassetError(
+            EXIT_USAGE,
+            f"{flag} 的取值为空。",
+            "请给出范围前缀，如 textures 或 textures,sounds。",
+        )
+    return parsed
+
+
+def _resolve_version(args: argparse.Namespace, scan: RepoScan) -> str:
+    if not scan.versions:
+        raise McassetError(
+            EXIT_VERSION_NOT_FOUND,
+            "扫描结果里没有任何版本。",
+            "请先执行 mcasset cfg <仓库路径> 扫描仓库。",
+        )
+
+    match = manifest.resolve(args.version, {name: record.index for name, record in scan.versions.items()})
+    if match.kind == "found" and match.version is not None:
+        return match.version
+
+    if match.kind == "ambiguous":
+        raise McassetError(
+            EXIT_VERSION_NOT_FOUND,
+            f'版本 "{args.version}" 匹配到 {len(match.candidates)} 个候选，无法确定。',
+            "请写出完整版本号：\n" + _candidate_text(match.candidates, args.all),
+        )
+
+    hint = "可用版本：\n" + _candidate_text(match.candidates, args.all)
+    if _scan_expired(scan):
+        hint += "\n扫描结果可能已过期，可重新执行 mcasset cfg 刷新。"
+    raise McassetError(
+        EXIT_VERSION_NOT_FOUND,
+        f'版本 "{args.version}" 未找到。',
+        hint,
+    )
+
+
+def _candidate_text(items: list[str], show_all: bool) -> str:
+    ordered = sorted(items, key=lambda item: (order.natural_key(item), item))
+    limit = len(ordered) if show_all else _PAGE_SIZE
+    lines = [f"  {item}" for item in ordered[:limit]]
+    if len(ordered) > limit:
+        lines.append(f"  …（共 {len(ordered)} 项，用 --all 显示全部）")
+    return "\n".join(lines)
+
+
+def _scan_expired(scan: RepoScan) -> bool:
+    try:
+        moment = datetime.fromisoformat(scan.scanned_at)
+    except (TypeError, ValueError):
+        return False
+    now = datetime.now(moment.tzinfo) if moment.tzinfo else datetime.now()
+    return (now - moment).total_seconds() > 7 * 24 * 3600
+
+
+def _pick_instance(args: argparse.Namespace, version: str, record: VersionRecord) -> str:
+    if args.instance is not None:
+        if args.instance not in record.instances:
+            raise McassetError(
+                EXIT_INSTANCE_REQUIRED,
+                f"版本 {version} 没有名为 {args.instance} 的实例。",
+                "可用实例：" + "、".join(record.instances) + "。",
+            )
+        return args.instance
+
+    if not record.consistent:
+        raise McassetError(
+            EXIT_INSTANCE_REQUIRED,
+            f"版本 {version} 有 {len(record.instances)} 个实例且不一致（{record.reason or '原因未知'}），"
+            "无法确定使用哪个。",
+            "请用 --instance 指定：" + "、".join(record.instances) + "。",
+        )
+    return record.selected
+
+
+def _guard_dir(
+    args: argparse.Namespace,
+    status: workspace.DirStatus,
+    state: workspace.State | None,
+    root: str,
+) -> None:
+    if status is workspace.DirStatus.REPO_MISMATCH:
+        where = state.repo if state is not None else "（未知）"
+        raise McassetError(
+            EXIT_DIR_CONFLICT,
+            f"该目录的快照属于另一个仓库：{paths.display(where)}。",
+            "请换一个空目录，或删除 .mcasset/ 后重新检出。",
+        )
+    if status is workspace.DirStatus.FOREIGN and not args.adopt:
+        raise McassetError(
+            EXIT_DIR_CONFLICT,
+            f"当前目录已有 {workspace.content_count(root)} 项内容，且没有本工具的快照记录。",
+            "请换一个空目录，或加 --adopt 接管该目录（既有文件不会被删除）。",
+        )
+
+
+def _warn_index_drift(record: VersionRecord, version: str, index: str) -> None:
+    """扫描缓存的索引与实际解析不一致时提示，但始终用当前解析结果。"""
+    if record.index == index:
+        return
+    if record.index is None:
+        first = f"扫描结果中版本 {version} 缺少资源索引，本次按当前解析结果（{index}）检出。"
+    else:
+        first = (
+            f"版本 {version} 的索引与扫描结果不一致"
+            f"（扫描为 {record.index}，当前为 {index}），按当前结果检出。"
+        )
+    _warn(first + "\n扫描结果可能已过期，可重新执行 mcasset cfg 刷新。")
+
+
+def _obtain_manifest(
+    args: argparse.Namespace,
+    version: str,
+    index: str,
+    instance: str,
+    jar_abs: str,
+    repo_root: str,
+    jar_size: int,
+    jar_mtime_ns: int,
+) -> manifest.Manifest:
+    path = manifest.cache_path(version)
+    exists = paths.is_file(path)
+    cached = manifest.load(path) if exists and not args.rebuild else None
+
+    if cached is not None and not manifest.is_stale(
+        cached, version, index, instance, jar_size, jar_mtime_ns
+    ):
+        print(f"复用清单：{version}（索引 {index}，来源 {instance}，{len(cached.files)} 条）")
+        return cached
+
+    label = f"{version}（索引 {index}，来源 {instance}）"
+    print(f"清单已过期，正在重建：{label}" if exists else f"正在生成清单：{label}")
+    built, warnings = manifest.build(repo_root, version, index, instance, jar_abs)
+    for item in warnings:
+        _warn(item)
+    if not args.dry_run:
+        manifest.save(path, built)
+    return built
+
+
+def _render_checkout(run: _Run) -> None:
+    elapsed = time.perf_counter() - run.started
+    plan = run.plan
+
+    if run.state is None:
+        print(
+            f"已检出 {len(plan.writes)} 个文件，"
+            f"共 {_size_text(plan.required_bytes)}，耗时 {elapsed:.1f} 秒"
+        )
+    else:
+        print(f"当前版本：{run.state.version} → {run.version}")
+        print(
+            f"新增 {plan.added} 个，更新 {plan.updated} 个，"
+            f"移除 {plan.removed} 个，跳过 {plan.skipped} 个"
+        )
+        if plan.empty:
+            print("没有需要处理的文件。")
+        else:
+            print(f"共 {_size_text(plan.required_bytes)}，耗时 {elapsed:.1f} 秒")
+
+    if run.covered:
+        print(f"注意：接管目录，{run.covered} 个既有文件已被目标内容覆盖。")
+
+    _warn_skips(run.args, plan, run.target)
+
+    line = _shared_index_line(run.scan, run.index)
+    if line:
+        print(line)
+
+    if run.args.dry_run:
+        print("（预演，未写入任何文件）")
+
+
+def _warn_skips(
+    args: argparse.Namespace,
+    plan: workspace.Plan,
+    target: dict[str, manifest.Entry],
+) -> None:
+    """按「本来要覆盖」与「本来要删除」分开报告，两种处置方式不同。"""
+    if not plan.skips:
+        return
+
+    kept = [path for path in plan.skips if path in target]
+    dropped = [path for path in plan.skips if path not in target]
+    for paths_, verb, action in (
+        (kept, "未覆盖", "如需覆盖"),
+        (dropped, "未删除", "如需删除"),
+    ):
+        if not paths_:
+            continue
+        limit = len(paths_) if args.all else _PAGE_SIZE
+        lines = [f"{len(paths_)} 个文件已被修改，{verb}："]
+        lines.extend(f"  {path}" for path in paths_[:limit])
+        if len(paths_) > limit:
+            lines.append(f"…（共 {len(paths_)} 项，用 --all 显示全部）")
+        lines.append(f"{action}，加 --force 重新执行。")
+        _warn("\n".join(lines))
+
+
+def _shared_index_line(scan: RepoScan, index: str) -> str | None:
+    peers = sorted(
+        (name for name, record in scan.versions.items() if record.index == index),
+        key=lambda item: (order.natural_key(item), item),
+    )
+    if len(peers) < 2:
+        return None
+    if len(peers) <= 5:
+        return f"注意：{_join_versions(peers)} 使用同一资源索引（{index}），产出完全相同。"
+    return f"注意：索引 {index} 被 {len(peers)} 个版本共用（{'、'.join(peers[:3])} 等），产出完全相同。"
+
+
+def _join_versions(names: list[str]) -> str:
+    if len(names) == 1:
+        return names[0]
+    return "、".join(names[:-1]) + " 与 " + names[-1]
+
+
+def _size_text(total: int) -> str:
+    if total < 1024:
+        return f"{total} B"
+    if total < 1024**2:
+        return f"{total / 1024:.1f} KB"
+    if total < 1024**3:
+        return f"{total / 1024**2:.1f} MB"
+    return f"{total / 1024**3:.1f} GB"
+
+
+def _warn(message: str) -> None:
+    print(f"警告：{message}", file=sys.stderr)
 
 
 if __name__ == "__main__":
