@@ -118,6 +118,13 @@ def _hit(path: str, pattern: str) -> bool:
     return path == pattern or path.startswith(pattern + "/")
 
 
+def _relative(path: str) -> str:
+    """范围前缀以 `assets/minecraft/` 为基准，清单路径是完整路径。"""
+    if path.startswith(_ASSETS_PREFIX):
+        return path[len(_ASSETS_PREFIX) :]
+    return path
+
+
 @dataclass
 class Scope:
     """目标集合的裁剪规则。`only` 先取，`exclude` 后剔。"""
@@ -126,9 +133,10 @@ class Scope:
     exclude: list[str] = field(default_factory=list)
 
     def matches(self, path: str) -> bool:
-        if self.only and not any(_hit(path, item) for item in self.only):
+        relative = _relative(path)
+        if self.only and not any(_hit(relative, item) for item in self.only):
             return False
-        if any(_hit(path, item) for item in self.exclude):
+        if any(_hit(relative, item) for item in self.exclude):
             return False
         return True
 
@@ -140,7 +148,8 @@ class Scope:
     def unmatched(self, files: dict[str, Entry]) -> list[str]:
         """返回没有命中任何条目的范围前缀，用于提示用户写错了。"""
         patterns = [*self.only, *self.exclude]
-        return [item for item in patterns if not any(_hit(path, item) for path in files)]
+        relative = [_relative(path) for path in files]
+        return [item for item in patterns if not any(_hit(path, item) for path in relative)]
 
 
 # --- 缓存位置 -----------------------------------------------------------------

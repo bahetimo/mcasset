@@ -232,3 +232,23 @@ def test_is_stale_tolerates_two_seconds(tmp_path: Path) -> None:
 def test_cache_name_sanitizes_version() -> None:
     assert manifest.cache_name("1.20.1") == "1.20.1.json"
     assert "/" not in manifest.cache_name("a/b")
+
+
+def test_scope_matches_full_manifest_path() -> None:
+    """范围前缀以 assets/minecraft/ 为基准，清单路径是完整路径。"""
+    scope = manifest.Scope(only=["textures"])
+    assert scope.matches("assets/minecraft/textures/block/a.png")
+    assert not scope.matches("assets/minecraft/sounds/a.ogg")
+    assert scope.unmatched({"assets/minecraft/sounds/a.ogg": manifest.Entry("h", 1, "jar")}) == [
+        "textures"
+    ]
+
+
+def test_scope_matches_full_manifest_path() -> None:
+    """范围前缀以 assets/minecraft/ 为基准，清单路径是完整路径。"""
+    scope = manifest.Scope(only=["textures"])
+    assert scope.matches("assets/minecraft/textures/block/a.png")
+    assert not scope.matches("assets/minecraft/sounds/a.ogg")
+    assert scope.unmatched({"assets/minecraft/sounds/a.ogg": manifest.Entry("h", 1, "jar")}) == [
+        "textures"
+    ]
