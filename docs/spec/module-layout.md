@@ -200,4 +200,4 @@ T2 与 T3 在 P2 的最后一个提交引入，引入时必须为绿；T1、T7 �
 
 ## 11. 落地偏差
 
-实现中确认几处原方案不成立，处理方式与理由记在 [`docs/STATUS.md`](../STATUS.md) 的「与规格的偏差」：`repo-scan.json` 的读写改放 `repo/store.py`、时间戳独立成 `clock.py`、提交拆成 12 个、用例层增加失败时的事件回传、`manifest` 的缺文件截断未并入 `text.py`。本节只留指针，不复制理由。
+实现中确认几处原方案不成立，处理方式与理由记在 [`docs/STATUS.md`](../STATUS.md) 的「与规格的偏差」：`repo-scan.json` 的读写改放 `repo/store.py`、时间戳独立成 `clock.py`、提交拆得比第 8 节列的更细、用例层增加失败时的事件回传、`manifest` 的缺文件截断未并入 `text.py`。本节只留指针，不复制理由。
