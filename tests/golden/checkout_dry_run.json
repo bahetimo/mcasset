@@ -1,0 +1,25 @@
+{
+  "steps": [
+    {
+      "code": 0,
+      "err": "",
+      "out": "配置已保存：<repo>\n扫描完成：2 个游戏版本，2 个资源索引\n实例一致性检查：\n  无多实例版本。\n"
+    },
+    {
+      "code": 0,
+      "err": "",
+      "out": "正在生成清单：1.20.1（索引 5，来源 Vanilla）\n已检出 4 个文件，共 29 B，耗时 <elapsed> 秒\n"
+    },
+    {
+      "code": 0,
+      "err": "",
+      "out": "正在生成清单：1.21.8（索引 26，来源 Modern）\n当前版本：1.20.1 → 1.21.8\n新增 1 个，更新 1 个，移除 2 个，跳过 0 个\n共 12 B，耗时 <elapsed> 秒\n（预演，未写入任何文件）\n"
+    }
+  ],
+  "tree": {
+    "assets/minecraft/lang/en_us.json": "9f89c740ceb46d7418c924a78ac57941d5e96520",
+    "assets/minecraft/sounds/a.ogg": "b8f9251dbbd2206e74a5cf31dfa1d4208f1f7ab0",
+    "assets/minecraft/sounds/b.ogg": "28a971af27dc62af8acf879d3ebb294645acb197",
+    "assets/minecraft/textures/block/stone.png": "579cebe61f729bfd156fdeff668f5c25191704d3"
+  }
+}

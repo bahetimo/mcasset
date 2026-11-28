@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {
+      "code": 0,
+      "err": "",
+      "out": "配置已保存：<repo>\n扫描完成：2 个游戏版本，2 个资源索引\n实例一致性检查：\n  无多实例版本。\n"
+    },
+    {
+      "code": 0,
+      "err": "",
+      "out": "正在生成清单：1.20.1（索引 5，来源 Vanilla）\n已检出 4 个文件，共 29 B，耗时 <elapsed> 秒\n"
+    },
+    {
+      "code": 0,
+      "err": "警告：1 个文件已被修改，未覆盖：\n  assets/minecraft/textures/block/stone.png\n如需覆盖，加 --force 重新执行。\n",
+      "out": "正在生成清单：1.21.8（索引 26，来源 Modern）\n当前版本：1.20.1 → 1.21.8\n新增 1 个，更新 0 个，移除 3 个，跳过 1 个\n共 5 B，耗时 <elapsed> 秒\n注意：范围限定生效，工作区只保留 textures 内的文件。\n"
+    }
+  ],
+  "tree": {
+    "assets/minecraft/textures/block/stone.png": "f397b8f91559ad6fa18c513be3ec848dc11443f9",
+    "assets/minecraft/textures/item/stick.png": "946466f6c96345a802bdf91c92a4c2067be4a5a0"
+  }
+}
