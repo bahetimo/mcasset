@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory, minimal_repo
-from mcasset import config, paths
+from mcasset import paths, settings
+from mcasset import repo as repo_mod
 from mcasset.cli import main
-from mcasset.config import RepoScan, VersionRecord
+from mcasset.repo import RepoScan, VersionRecord
 
 
 def _record(
@@ -43,8 +44,8 @@ def _save_scan(
     repo: str | None = None,
 ) -> str:
     target = repo or (tmp_path / "repo").as_posix()
-    config.save_config(target)
-    config.save_scan(
+    settings.save_config(target)
+    repo_mod.save_scan(
         RepoScan(
             repo=target,
             scanned_at="2026-11-28T00:00:00+08:00",
@@ -266,14 +267,14 @@ def test_list_without_config_exits_2(home: Path, capsys: pytest.CaptureFixture[s
 
 
 def test_list_without_scan_exits_2(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    config.save_config((tmp_path / "repo").as_posix())
+    settings.save_config((tmp_path / "repo").as_posix())
     assert main(["list"]) == 2
     assert "错误：" in capsys.readouterr().err
 
 
 def test_list_corrupt_scan_exits_11(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    config.save_config((tmp_path / "repo").as_posix())
-    path = Path(config.scan_file())
+    settings.save_config((tmp_path / "repo").as_posix())
+    path = Path(repo_mod.scan_file())
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{ 不是 json", encoding="utf-8")
 
@@ -282,8 +283,8 @@ def test_list_corrupt_scan_exits_11(home: Path, tmp_path: Path, capsys: pytest.C
 
 
 def test_list_schema_too_new_exits_10(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    config.save_config((tmp_path / "repo").as_posix())
-    path = Path(config.scan_file())
+    settings.save_config((tmp_path / "repo").as_posix())
+    path = Path(repo_mod.scan_file())
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"schema": 2}), encoding="utf-8")
 

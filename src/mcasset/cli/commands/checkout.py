@@ -7,9 +7,9 @@ import os
 import time
 from datetime import datetime
 
-from ... import config, manifest, paths, sync, workspace
+from ... import manifest, paths, settings, sync, workspace
 from ... import repo as repo_mod
-from ...config import RepoScan, VersionRecord
+from ...repo import RepoScan, VersionRecord
 from ...errors import (
     EXIT_DIR_CONFLICT,
     EXIT_INDEX_MISSING,
@@ -25,8 +25,8 @@ from ..render import checkout as render
 
 def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
-    cfg = config.load_config()
-    scan = config.load_scan()
+    cfg = settings.load_config()
+    scan = repo_mod.load_scan()
     root = paths.normalize(os.getcwd())
 
     version = _resolve_version(args, scan)

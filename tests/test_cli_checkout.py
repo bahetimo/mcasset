@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import cli, config, paths, workspace
+from mcasset import cli, paths, workspace
+from mcasset import repo as repo_mod
 from mcasset.errors import (
     EXIT_DIR_CONFLICT,
     EXIT_INSTANCE_REQUIRED,
@@ -603,7 +604,7 @@ def test_index_drift_warns(
     repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _run(capsys, "cfg", str(repo))
-    scan_path = Path(config.scan_file())
+    scan_path = Path(repo_mod.scan_file())
     payload = json.loads(scan_path.read_text(encoding="utf-8"))
     payload["versions"]["1.20.1"]["index"] = None
     payload["versions"]["1.20.1"]["index_error"] = ["5.json"]

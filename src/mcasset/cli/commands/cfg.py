@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from ... import config, paths
+from ... import clock, paths, settings
 from ... import repo as repo_mod
-from ...config import RepoScan
 from ...errors import EXIT_INDEX_MISSING, EXIT_OK, McassetError
 from .. import console
 from ..render import cfg as render
@@ -41,9 +40,9 @@ def configure(raw_path: str) -> int:
             "请确认该目录是完整的 .minecraft 仓库，或在启动器中启动一次游戏后重试。",
         )
 
-    scan = RepoScan(repo=target, scanned_at=config.now_iso(), versions=records)
-    config.save_config(target)
-    config.save_scan(scan)
+    scan = repo_mod.RepoScan(repo=target, scanned_at=clock.now_iso(), versions=records)
+    settings.save_config(target)
+    repo_mod.save_scan(scan)
 
     render.saved(target, scan)
     render.consistency(records, result.instance_sizes)
@@ -51,7 +50,7 @@ def configure(raw_path: str) -> int:
 
 
 def show() -> int:
-    cfg = config.load_config()
-    scan = config.load_scan()
+    cfg = settings.load_config()
+    scan = repo_mod.load_scan()
     render.show(cfg, scan)
     return EXIT_OK

@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Mapping, Protocol
 
-from . import config, jsonfile, paths
+from . import jsonfile, paths
+from .clock import now_iso
 from .errors import EXIT_PARTIAL, McassetError
 
 STATE_DIR = ".mcasset"
@@ -337,4 +338,4 @@ def next_state(
 
 
 def clock() -> str:
-    return config.now_iso()
+    return now_iso()

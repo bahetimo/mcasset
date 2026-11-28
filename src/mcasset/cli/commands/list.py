@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ... import config
+from ... import repo, settings
 from ...errors import EXIT_OK
 from ...order import version_order
 from .. import console
@@ -12,8 +12,8 @@ from ..render import list as render
 
 
 def run(args: argparse.Namespace) -> int:
-    config.load_config()  # 只用于判定「已配置」；展示数据全部来自扫描结果
-    scan = config.load_scan()
+    settings.load_config()  # 只用于判定「已配置」；展示数据全部来自扫描结果
+    scan = repo.load_scan()
     entries = sorted(
         scan.versions.items(),
         key=lambda item: version_order(item[1].index, item[0]),

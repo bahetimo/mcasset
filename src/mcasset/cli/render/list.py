@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from ... import config, order
-from ...config import RepoScan, VersionRecord
+from ... import order, settings
+from ...repo import RepoScan, VersionRecord
 from ...text import PAGE_SIZE, omit_note, page
 
 
@@ -25,7 +25,7 @@ def json_view(scan: RepoScan, entries: list[tuple[str, VersionRecord]]) -> None:
         versions.append(item)
 
     payload = {
-        "schema": config.SCHEMA,
+        "schema": settings.SCHEMA,
         "repo": scan.repo,
         "scanned_at": scan.scanned_at,
         "count": len(versions),

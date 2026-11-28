@@ -7,8 +7,8 @@ import time
 from dataclasses import dataclass
 
 from ... import manifest, workspace
-from ...config import RepoScan
 from ...order import natural_key
+from ...repo import RepoScan
 from ...text import join_names, omit_note, page, size_text
 from .. import console
 

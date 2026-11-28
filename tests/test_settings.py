@@ -1,4 +1,4 @@
-"""`config.py` 的读写、schema 与损坏处理。"""
+"""全局文件：`config.json` 与 `repo-scan.json` 的读写、schema 与损坏处理。"""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from mcasset import config
-from mcasset.config import RepoScan, VersionRecord
+from mcasset import settings
+from mcasset import repo as repo_mod
+from mcasset.repo import RepoScan, VersionRecord
 from mcasset.errors import EXIT_CORRUPT, EXIT_NOT_CONFIGURED, EXIT_SCHEMA_TOO_NEW, McassetError
 
 
@@ -18,51 +19,51 @@ def _write(path: Path, payload: object) -> None:
 
 
 def test_home_follows_env(home: Path) -> None:
-    assert config.home() == home.as_posix()
+    assert settings.home() == home.as_posix()
 
 
 def test_config_roundtrip(home: Path, tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    config.save_config(str(repo))
-    assert config.load_config().repo == repo.as_posix()
+    settings.save_config(str(repo))
+    assert settings.load_config().repo == repo.as_posix()
 
 
 def test_missing_config(home: Path) -> None:
     with pytest.raises(McassetError) as excinfo:
-        config.load_config()
+        settings.load_config()
     assert excinfo.value.exit_code == EXIT_NOT_CONFIGURED
 
 
 def test_schema_too_new(home: Path) -> None:
-    _write(Path(config.config_file()), {"schema": 2, "repo": "D:/repo"})
+    _write(Path(settings.config_file()), {"schema": 2, "repo": "D:/repo"})
     with pytest.raises(McassetError) as excinfo:
-        config.load_config()
+        settings.load_config()
     assert excinfo.value.exit_code == EXIT_SCHEMA_TOO_NEW
 
 
 def test_corrupt_json(home: Path) -> None:
-    path = Path(config.config_file())
+    path = Path(settings.config_file())
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{ 不是 json", encoding="utf-8")
     with pytest.raises(McassetError) as excinfo:
-        config.load_config()
+        settings.load_config()
     assert excinfo.value.exit_code == EXIT_CORRUPT
 
 
 def test_missing_field(home: Path) -> None:
-    _write(Path(config.config_file()), {"schema": 1})
+    _write(Path(settings.config_file()), {"schema": 1})
     with pytest.raises(McassetError) as excinfo:
-        config.load_config()
+        settings.load_config()
     assert excinfo.value.exit_code == EXIT_CORRUPT
 
 
 def test_missing_scan(home: Path, tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    config.save_config(str(repo))
+    settings.save_config(str(repo))
     with pytest.raises(McassetError) as excinfo:
-        config.load_scan()
+        repo_mod.load_scan()
     assert excinfo.value.exit_code == EXIT_NOT_CONFIGURED
 
 
@@ -82,9 +83,9 @@ def test_scan_roundtrip(home: Path, tmp_path: Path) -> None:
         scanned_at="2026-11-27T13:00:00+08:00",
         versions={"1.20.1": record},
     )
-    config.save_scan(scan)
+    repo_mod.save_scan(scan)
 
-    loaded = config.load_scan()
+    loaded = repo_mod.load_scan()
     assert loaded.scanned_at == scan.scanned_at
     assert loaded.versions["1.20.1"].reason == "体积不同"
     assert loaded.versions["1.20.1"].instances == ["A", "B"]
@@ -102,9 +103,9 @@ def test_scan_omits_absent_optional_fields(home: Path, tmp_path: Path) -> None:
         jar_path="versions/A/A.jar",
         jar_size=10,
     )
-    config.save_scan(RepoScan(repo="D:/repo", scanned_at="2026-11-27T13:00:00+08:00", versions={"1.20.1": record}))
+    repo_mod.save_scan(RepoScan(repo="D:/repo", scanned_at="2026-11-27T13:00:00+08:00", versions={"1.20.1": record}))
 
-    payload = json.loads(Path(config.scan_file()).read_text(encoding="utf-8"))
+    payload = json.loads(Path(repo_mod.scan_file()).read_text(encoding="utf-8"))
     raw = payload["versions"]["1.20.1"]
     assert "reason" not in raw
     assert "index_error" not in raw
@@ -129,31 +130,31 @@ def _scan_payload(**overrides: object) -> dict[str, object]:
 
 
 def test_scan_requires_reason_when_inconsistent(home: Path) -> None:
-    _write(Path(config.scan_file()), _scan_payload(consistent=False))
+    _write(Path(repo_mod.scan_file()), _scan_payload(consistent=False))
     with pytest.raises(McassetError) as excinfo:
-        config.load_scan()
+        repo_mod.load_scan()
     assert excinfo.value.exit_code == EXIT_CORRUPT
 
 
 def test_scan_requires_non_empty_reason_when_inconsistent(home: Path) -> None:
-    _write(Path(config.scan_file()), _scan_payload(consistent=False, reason=""))
+    _write(Path(repo_mod.scan_file()), _scan_payload(consistent=False, reason=""))
     with pytest.raises(McassetError) as excinfo:
-        config.load_scan()
+        repo_mod.load_scan()
     assert excinfo.value.exit_code == EXIT_CORRUPT
 
 
 def test_scan_requires_index_error_when_index_is_null(home: Path) -> None:
-    _write(Path(config.scan_file()), _scan_payload(index=None))
+    _write(Path(repo_mod.scan_file()), _scan_payload(index=None))
     with pytest.raises(McassetError) as excinfo:
-        config.load_scan()
+        repo_mod.load_scan()
     assert excinfo.value.exit_code == EXIT_CORRUPT
 
 
 def test_scan_accepts_empty_index_error_and_extra_conditional_fields(home: Path) -> None:
     _write(
-        Path(config.scan_file()),
+        Path(repo_mod.scan_file()),
         _scan_payload(index=None, index_error=[], reason="体积不同"),
     )
-    loaded = config.load_scan()
+    loaded = repo_mod.load_scan()
     assert loaded.versions["1.20.1"].index_error == []
     assert loaded.versions["1.20.1"].reason == "体积不同"

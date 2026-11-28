@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from . import config, jsonfile, paths, repo
+from . import jsonfile, paths, repo, settings
 
 SCHEMA = 1
 _SPEC = jsonfile.Spec("清单文件", SCHEMA, "加 --rebuild 重新生成，或删除该清单文件后重试。")
@@ -159,8 +159,13 @@ def cache_name(version: str) -> str:
     return _UNSAFE_NAME.sub("_", version) + ".json"
 
 
+def manifest_dir() -> str:
+    """清单缓存目录。"""
+    return paths.join(settings.home(), "manifests")
+
+
 def cache_path(version: str) -> str:
-    return paths.join(config.manifest_dir(), cache_name(version))
+    return paths.join(manifest_dir(), cache_name(version))
 
 
 # --- 生成 ---------------------------------------------------------------------

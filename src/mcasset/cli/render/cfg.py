@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from ... import config, paths
-from ...config import Config, RepoScan, VersionRecord
+from ... import paths, settings
 from ...order import natural_key
+from ...repo import RepoScan, VersionRecord
+from ...settings import Config
 
 
 def saved(target: str, scan: RepoScan) -> None:
@@ -43,7 +44,7 @@ def consistency(
 
 def show(cfg: Config, scan: RepoScan) -> None:
     print(f"仓库：{paths.display(cfg.repo)}")
-    print(f"配置：{paths.display(config.config_file())}")
+    print(f"配置：{paths.display(settings.config_file())}")
     print(f"扫描：{scan.scanned_at}")
     print(f"版本：{len(scan.versions)} 个")
     print(f"索引：{scan.index_count()} 个")
