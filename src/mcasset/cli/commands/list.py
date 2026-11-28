@@ -1,35 +1,29 @@
-"""`list`：读扫描结果，按自然序排序后交给渲染。"""
+"""`list` 命令：读用例整理好的列表并按开关渲染。"""
 
 from __future__ import annotations
 
 import argparse
 
-from ... import repo, settings
+from ...app import list as use_case
 from ...errors import EXIT_OK
-from ...order import version_order
 from .. import console
 from ..render import list as render
 
 
 def run(args: argparse.Namespace) -> int:
-    settings.load_config()  # 只用于判定「已配置」；展示数据全部来自扫描结果
-    scan = repo.load_scan()
-    entries = sorted(
-        scan.versions.items(),
-        key=lambda item: version_order(item[1].index, item[0]),
-    )
+    listing = use_case.collect()
 
     if args.json:
-        render.json_view(scan, entries)
+        render.json_view(listing)
         return EXIT_OK
 
-    if not entries:
+    if not listing.entries:
         console.info("注意：没有可列出的版本，请确认仓库内容后重新执行 mcasset cfg。")
         return EXIT_OK
 
     if args.by_index:
-        render.by_index(entries, args.all)
+        render.by_index(listing, args.all)
     else:
-        render.table(entries, args.all)
-    render.notes(entries)
+        render.table(listing, args.all)
+    render.notes(listing)
     return EXIT_OK

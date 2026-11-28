@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TypeVar
 
+from .order import natural_key
+
 PAGE_SIZE = 20
 
 T = TypeVar("T")
@@ -34,6 +36,16 @@ def size_text(total: int) -> str:
     if total < 1024**3:
         return f"{total / 1024**2:.1f} MB"
     return f"{total / 1024**3:.1f} GB"
+
+
+def candidates_text(items: Sequence[str], show_all: bool) -> str:
+    """错误提示里列举候选版本，与列表输出共用同一截断规则。"""
+    ordered = sorted(items, key=lambda item: (natural_key(item), item))
+    visible, truncated = page(ordered, show_all)
+    lines = [f"  {item}" for item in visible]
+    if truncated:
+        lines.append(f"  {omit_note(len(ordered))}")
+    return "\n".join(lines)
 
 
 def join_names(names: Sequence[str]) -> str:

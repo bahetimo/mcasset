@@ -3,8 +3,7 @@
 只写在文档里的分层会腐化——「新命令图省事直接 import repo」这类捷径靠人工 review
 挡不住。这里按 AST 扫导入，违反即失败。
 
-命令层的规则（`cli/` 不导入领域包、`app/` 不认 argparse）随用例层抽取一并加入，
-在那之前本文件只检查领域层与基础层之间的方向。
+命令层只能看见用例层：它把参数变成请求、把结果渲染成文本，不需要知道仓库怎么读。
 """
 
 from __future__ import annotations
@@ -21,6 +20,9 @@ BASE = {"paths", "errors", "order", "text", "clock", "jsonfile", "settings"}
 
 # 领域层内部允许的方向：manifest 生成清单要读仓库，物化要同时读仓库与写工作区
 ALLOWED = {
+    "cli": {"cli", "app"} | BASE,
+    "app": {"app", "repo", "manifest", "workspace", "materialize"} | BASE,
+    "__main__": {"cli"},
     "repo": {"repo"} | BASE,
     "manifest": {"manifest", "repo"} | BASE,
     "workspace": {"workspace"} | BASE,
@@ -77,7 +79,6 @@ PENDING = {"cli", "__main__", "__init__"}
 
 
 def _checked_modules() -> list[Path]:
-    """命令层与入口暂不参与：`cli/` 仍在直接调用领域包，规则随用例层抽取一并加入。"""
     return [path for path in _modules() if _layer(path) in CHECKED]
 
 
@@ -96,3 +97,18 @@ def test_dependency_direction(path: Path) -> None:
         f"{path.relative_to(SRC)}（{layer} 层）导入了 {sorted(illegal)}；"
         f"允许的范围是 {sorted(allowed)}"
     )
+
+
+def test_app_does_not_know_argparse() -> None:
+    """用例层不写屏、不认识命令行：它收请求、吐结果。"""
+    offenders = []
+    for path in _modules():
+        if _layer(path) != "app":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import) and any(a.name == "argparse" for a in node.names):
+                offenders.append(path.name)
+            if isinstance(node, ast.ImportFrom) and node.module == "argparse":
+                offenders.append(path.name)
+    assert not offenders, f"用例层导入了 argparse：{offenders}"

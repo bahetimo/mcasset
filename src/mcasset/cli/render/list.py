@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 
 from ... import order, settings
-from ...repo import RepoScan, VersionRecord
+from ...app.list import Listing, VersionRecord
 from ...text import PAGE_SIZE, omit_note, page
 
 
-def json_view(scan: RepoScan, entries: list[tuple[str, VersionRecord]]) -> None:
+def json_view(listing: Listing) -> None:
     versions: list[dict[str, object]] = []
-    for version, record in entries:
+    for version, record in listing.entries:
         item: dict[str, object] = {
             "version": version,
             "index": record.index,
@@ -26,15 +26,16 @@ def json_view(scan: RepoScan, entries: list[tuple[str, VersionRecord]]) -> None:
 
     payload = {
         "schema": settings.SCHEMA,
-        "repo": scan.repo,
-        "scanned_at": scan.scanned_at,
+        "repo": listing.scan.repo,
+        "scanned_at": listing.scan.scanned_at,
         "count": len(versions),
         "versions": versions,
     }
     print(json.dumps(payload, ensure_ascii=True, indent=2))
 
 
-def table(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+def table(listing: Listing, show_all: bool) -> None:
+    entries = listing.entries
     version_width = max([len("VERSION")] + [len(version) for version, _ in entries])
     index_width = max([len("INDEX")] + [len(index_cell(record)) for _, record in entries])
     instances_width = max(
@@ -55,7 +56,8 @@ def table(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
         print(omit_note(len(entries)))
 
 
-def by_index(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
+def by_index(listing: Listing, show_all: bool) -> None:
+    entries = listing.entries
     version_width = max(len(version) for version, _ in entries)
     count_width = max(len(str(len(record.instances))) for _, record in entries)
 
@@ -80,7 +82,8 @@ def by_index(entries: list[tuple[str, VersionRecord]], show_all: bool) -> None:
         print(omit_note(len(entries)))
 
 
-def notes(entries: list[tuple[str, VersionRecord]]) -> None:
+def notes(listing: Listing) -> None:
+    entries = listing.entries
     missing = sum(1 for _, record in entries if record.index is None)
     if missing:
         print(f"注意：{missing} 个版本缺少资源索引，不可检出。")

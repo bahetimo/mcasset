@@ -3,20 +3,19 @@
 from __future__ import annotations
 
 from ... import paths, settings
+from ...app.cfg import Current, Outcome
 from ...order import natural_key
-from ...repo import RepoScan, VersionRecord
-from ...settings import Config
 
 
-def saved(target: str, scan: RepoScan) -> None:
-    print(f"配置已保存：{paths.display(target)}")
+def saved(outcome: Outcome) -> None:
+    scan = outcome.scan
+    print(f"配置已保存：{paths.display(outcome.target)}")
     print(f"扫描完成：{len(scan.versions)} 个游戏版本，{scan.index_count()} 个资源索引")
+    consistency(outcome)
 
 
-def consistency(
-    records: dict[str, VersionRecord],
-    instance_sizes: dict[str, dict[str, int | None]],
-) -> None:
+def consistency(outcome: Outcome) -> None:
+    records = outcome.records
     multi = [
         version
         for version in sorted(records, key=lambda item: (natural_key(item), item))
@@ -33,7 +32,7 @@ def consistency(
         verdict = "全部一致" if record.consistent else (record.reason or "不一致")
         print(f"  {version:<{width}}{len(record.instances)} 个实例，{verdict}")
         if not record.consistent:
-            sizes = instance_sizes.get(version, {})
+            sizes = outcome.instance_sizes.get(version, {})
             name_width = max(len(name) for name in record.instances) + 2
             for name in record.instances:
                 jar_size = sizes.get(name)
@@ -42,8 +41,9 @@ def consistency(
             print("  该版本检出时需用 --instance 指定实例。")
 
 
-def show(cfg: Config, scan: RepoScan) -> None:
-    print(f"仓库：{paths.display(cfg.repo)}")
+def show(current: Current) -> None:
+    scan = current.scan
+    print(f"仓库：{paths.display(current.repo)}")
     print(f"配置：{paths.display(settings.config_file())}")
     print(f"扫描：{scan.scanned_at}")
     print(f"版本：{len(scan.versions)} 个")
