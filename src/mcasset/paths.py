@@ -15,8 +15,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import tempfile
-from typing import Any
+from typing import Any, BinaryIO, Iterable
 
 WINDOWS = os.name == "nt"
 
@@ -117,8 +118,66 @@ def write_json(path: str | os.PathLike[str], data: Any) -> None:
 
 def sha1_file(path: str | os.PathLike[str], chunk_size: int = 1 << 18) -> str:
     """流式计算文件 SHA-1，内存占用不随文件体积增长。"""
-    digest = hashlib.sha1()
     with open(fs(path), "rb") as handle:
-        for chunk in iter(lambda: handle.read(chunk_size), b""):
-            digest.update(chunk)
+        return sha1_stream(handle, chunk_size)
+
+
+def sha1_stream(handle: BinaryIO, chunk_size: int = 1 << 18) -> str:
+    """流式计算已打开句柄的 SHA-1，用于 jar 内条目等没有独立路径的内容。"""
+    digest = hashlib.sha1()
+    for chunk in iter(lambda: handle.read(chunk_size), b""):
+        digest.update(chunk)
     return digest.hexdigest()
+
+
+# --- 写入与查询原语 -----------------------------------------------------------
+
+
+def makedirs(path: str | os.PathLike[str]) -> None:
+    os.makedirs(fs(path), exist_ok=True)
+
+
+def remove(path: str | os.PathLike[str]) -> None:
+    """删除单个文件。只用于本工具写过的路径，不做递归。"""
+    os.remove(fs(path))
+
+
+def stat_ns(path: str | os.PathLike[str]) -> tuple[int, int] | None:
+    """返回 `(size, mtime_ns)`；文件不存在或不可访问时返回 `None`。
+
+    不跟随符号链接的额外处理：清单路径指向的若是符号链接，`stat` 会穿透到目标，
+    与写入时的行为一致。
+    """
+    try:
+        info = os.stat(fs(path))
+    except OSError:
+        return None
+    return info.st_size, info.st_mtime_ns
+
+
+def free_bytes(path: str | os.PathLike[str]) -> int:
+    """目标路径所在卷的剩余字节数。"""
+    return shutil.disk_usage(fs(path)).free
+
+
+def open_binary(path: str | os.PathLike[str]) -> BinaryIO:
+    return open(fs(path), "rb")
+
+
+def write_stream(
+    path: str | os.PathLike[str],
+    chunks: Iterable[bytes],
+) -> tuple[int, int]:
+    """把块序列流式写入目标文件，返回写入并关闭后的 `(size, mtime_ns)`。
+
+    单文件不做临时文件 + 替换：写一半被终止时状态未更新，下次执行会重新判类并重写。
+    """
+    target = fs(path)
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(target, "wb") as handle:
+        for chunk in chunks:
+            handle.write(chunk)
+    info = os.stat(target)
+    return info.st_size, info.st_mtime_ns
