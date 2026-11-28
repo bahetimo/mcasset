@@ -17,6 +17,7 @@ from .layout import (
 )
 from .model import RepoScan, VersionRecord
 from .read import iter_index_entries, open_jar
+from .resolve import Match, normalize_version, resolve
 from .scan import ScanResult, scan, validate
 from .store import SCAN_NAME, SCAN_SCHEMA, load_scan, save_scan, scan_file
 
@@ -26,6 +27,7 @@ __all__ = [
     "OBJECTS_DIR",
     "SCAN_NAME",
     "SCAN_SCHEMA",
+    "Match",
     "RepoScan",
     "ScanResult",
     "VERSIONS_DIR",
@@ -35,8 +37,10 @@ __all__ = [
     "load_scan",
     "load_version_json",
     "member_name",
+    "normalize_version",
     "object_path",
     "open_jar",
+    "resolve",
     "resolve_index_of",
     "save_scan",
     "scan",

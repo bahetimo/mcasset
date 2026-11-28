@@ -9,6 +9,7 @@ import pytest
 
 from helpers.repo_factory import RepoFactory
 from mcasset import manifest
+from mcasset import repo as repo_mod
 from mcasset.errors import EXIT_CORRUPT, EXIT_SCHEMA_TOO_NEW, McassetError
 
 JAR_FILES = {
@@ -39,35 +40,35 @@ def _build(root: Path) -> tuple[manifest.Manifest, list[str]]:
 
 
 def test_resolve_exact_match() -> None:
-    match = manifest.resolve("1.20.1", {"1.20.1": "5"})
+    match = repo_mod.resolve("1.20.1", {"1.20.1": "5"})
     assert (match.kind, match.version) == ("found", "1.20.1")
 
 
 def test_resolve_strips_prefix_and_space() -> None:
-    assert manifest.resolve(" v1.20.1 ", {"1.20.1": "5"}).version == "1.20.1"
+    assert repo_mod.resolve(" v1.20.1 ", {"1.20.1": "5"}).version == "1.20.1"
 
 
 def test_resolve_by_unique_index() -> None:
-    match = manifest.resolve("26", {"1.21.7": "26", "1.20.1": "5"})
+    match = repo_mod.resolve("26", {"1.21.7": "26", "1.20.1": "5"})
     assert (match.kind, match.version) == ("found", "1.21.7")
 
 
 def test_resolve_ambiguous_index() -> None:
-    match = manifest.resolve("26", {"1.21.7": "26", "1.21.8": "26"})
+    match = repo_mod.resolve("26", {"1.21.7": "26", "1.21.8": "26"})
     assert match.kind == "ambiguous"
     assert sorted(match.candidates) == ["1.21.7", "1.21.8"]
 
 
 def test_resolve_by_prefix() -> None:
-    match = manifest.resolve("1.21", {"1.21.1": "17", "1.21.7": "26"})
+    match = repo_mod.resolve("1.21", {"1.21.1": "17", "1.21.7": "26"})
     assert match.kind == "ambiguous"
 
-    match = manifest.resolve("1.21.1", {"1.21.1": "17", "1.21.7": "26"})
+    match = repo_mod.resolve("1.21.1", {"1.21.1": "17", "1.21.7": "26"})
     assert (match.kind, match.version) == ("found", "1.21.1")
 
 
 def test_resolve_missing_lists_all() -> None:
-    match = manifest.resolve("9.9.9", {"1.20.1": "5", "1.21.7": None})
+    match = repo_mod.resolve("9.9.9", {"1.20.1": "5", "1.21.7": None})
     assert match.kind == "missing"
     assert sorted(match.candidates) == ["1.20.1", "1.21.7"]
 

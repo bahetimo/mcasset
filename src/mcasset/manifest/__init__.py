@@ -1,0 +1,34 @@
+"""清单层：生成、缓存与裁剪。
+
+对外名字与拆分前一致；内部按模型、生成、存储、范围分工。
+"""
+
+from __future__ import annotations
+
+from .build import build
+from .model import Entry, Manifest
+from .scope import Scope, parse_scope
+from .store import (
+    SCHEMA,
+    cache_name,
+    cache_path,
+    is_stale,
+    load,
+    manifest_dir,
+    save,
+)
+
+__all__ = [
+    "Entry",
+    "Manifest",
+    "SCHEMA",
+    "Scope",
+    "build",
+    "cache_name",
+    "cache_path",
+    "is_stale",
+    "load",
+    "manifest_dir",
+    "parse_scope",
+    "save",
+]

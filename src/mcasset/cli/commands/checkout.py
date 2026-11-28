@@ -127,7 +127,7 @@ def _resolve_version(args: argparse.Namespace, scan: RepoScan) -> str:
             "请先执行 mcasset cfg <仓库路径> 扫描仓库。",
         )
 
-    match = manifest.resolve(
+    match = repo_mod.resolve(
         args.version, {name: record.index for name, record in scan.versions.items()}
     )
     if match.kind == "found" and match.version is not None:
