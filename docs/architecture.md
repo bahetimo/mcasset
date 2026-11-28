@@ -1,6 +1,6 @@
 # 架构
 
-> 行为契约以 `docs/specification.md` 为准，验收以 `docs/requirement.md` 为准。
+> 行为契约以 [`docs/contract/`](contract/README.md) 为准，验收以 [`docs/requirement.md`](requirement.md) 为准。
 > 本文解释模块划分、数据流与数据落点，不重复定义命令行为。
 > 当前仓库只有骨架：分层与落点已固定，调用链随实现补全。
 
@@ -42,7 +42,7 @@
 
 索引解析失败不阻断扫描：记 `index: null`，该版本仍入库并输出警告；只有全部版本都解析失败才以退出码 5 结束，且此时不写任何文件。
 
-索引按规格 5.2 的三级候选（`assetIndex.id` → `assets` → 版本号主次段）顺序尝试，命中即止；全部失败时 `index_error` 记录已尝试的文件名，按顺序去重。第 3 级只接受严格的 `X.Y.Z`，快照版本与两段版本号不回退。
+索引按 [`contract/resolution.md`](contract/resolution.md) 的「索引定位与回退」三级候选（`assetIndex.id` → `assets` → 版本号主次段）顺序尝试，命中即止；全部失败时 `index_error` 记录已尝试的文件名，按顺序去重。第 3 级只接受严格的 `X.Y.Z`，快照版本与两段版本号不回退。
 
 ### list
 
@@ -78,7 +78,8 @@ tests/
   helpers/       合成仓库工厂
   test_*.py      按模块划分的测试
 docs/
-  requirement.md   specification.md   architecture.md   STATUS.md
+  requirement.md  decisions.md  architecture.md  STATUS.md
+  contract/  spec/  note/
   spec/  note/
 ```
 
@@ -88,7 +89,7 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 
 | 预留 | 用途 |
 |---|---|
-| 四处 `schema` 字段 | 格式升级；高版本必须拒绝而非降级（规格 4.5） |
+| 四处 `schema` 字段 | 格式升级；高版本必须拒绝而非降级（见 [`contract/data-model.md`](contract/data-model.md) 的「schema 兼容规则」） |
 | 清单条目的 `from` | 后续可扩 `mod`（从 mod jar 取） |
 | 状态记录的 `repo` | 校验快照与仓库的绑定 |
 | 状态记录的 `mtime_ns` | 后续 `status` 可直接统计被修改文件数 |
@@ -103,7 +104,7 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 | `paths.py` 长路径、原子写、流式读写与哈希、卷剩余空间 | 已实现 |
 | `order.py` 自然序键 | 已实现 |
 | `config.py` 读写、schema 10、损坏 11 | 已实现 |
-| `cfg`：结构校验、5.1 版本号、5.2 三级回退、5.4 排序、5.5 一致性 | 已实现 |
+| `cfg`：结构校验、版本号来源、索引回退、实例排序与一致性 | 已实现 |
 | `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
 | 测试 | 189 项；合成仓库工厂覆盖两种来源 |

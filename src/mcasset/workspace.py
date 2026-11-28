@@ -76,7 +76,7 @@ class Write:
 
 @dataclass
 class Plan:
-    """一次检出的完整计划。计数口径见规格 7.1。"""
+    """一次检出的完整计划。计数口径见契约的检出模型。"""
 
     writes: list[Write] = field(default_factory=list)
     removes: list[str] = field(default_factory=list)

@@ -3,7 +3,9 @@
 - 轮次：2026-11-28
 - 状态：已实现（2026-11-28）
 - 上位契约：`docs/specification.md` 6.0、6.2、5.6；`docs/requirement.md` FR-03、AC-01、AC-14
-- 定位：把 6.2 细化到可实现、可测试的粒度，并记录本轮已拍板的修订。**不替代上位契约**：第 5 节回写完成后，以 `docs/specification.md` 与 `docs/requirement.md` 为准。
+- 定位：把 6.2 细化到可实现、可测试的粒度，并记录本轮已拍板的修订。**不替代契约**：第 5 节回写完成后，以 `docs/contract/` 与 `docs/requirement.md` 为准。
+
+- 章节说明：文中的 `4.x` / `5.x` / `6.x` / `7.x` 等编号对应**拆分前**的 `docs/specification.md`（841 行）；现行契约见 [`docs/contract/`](../contract/README.md)。
 
 ---
 

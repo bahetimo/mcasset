@@ -12,26 +12,24 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
-CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退出码契约见 `docs/specification.md`。
+CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退出码契约见 `docs/contract/commands/`。
 
 ## 文档记录规范
 
 | 文件 | 内容 | 地位 |
 |---|---|---|
-| `docs/requirement.md` | 需求、非功能要求、约束、风险、验收标准（AC-01～AC-16）、决策记录（D-01～D-11） | 验收的唯一来源 |
-| `docs/specification.md` | MVP 行为契约：数据模型、解析规则、命令规格、退出码、消息规范 | 实现的唯一来源 |
+| `docs/requirement.md` | 需求、非功能要求、约束、假设与风险、验收标准（AC-01～AC-16） | 验收的唯一来源（第 11 章） |
+| `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
-| `docs/STATUS.md` | 最新一次任务的状态快照：开始前/结束后的工作区状态与本任务变更说明 | 临时快照，不累积历史 |
-| `docs/spec/` | 任务级实现规格：把权威契约细化到可实现、可测试的程度，记录本轮决策与待回写项 | 任务记录，不替代上位契约 |
-| `docs/note/` | 未解决的问题、疑惑、架构猜想、待验证想法 | 过程记录，规则见 `docs/note/README.md` |
-| `ignore/` | 本地草稿与研究笔记 | 不进 git，不得被两份权威文档引用 |
 
-- **改行为先改文档**：验收标准变化写进 `requirement.md`，行为契约变化写进 `specification.md`；代码里不出现文档未定义的行为。
-- **任务规格不替代权威契约**：`docs/spec/` 只细化实现与记录决策；涉及契约变化时，先把改动回写 `requirement.md` / `specification.md`，再按规格实现；两者冲突以权威文档为准。
+其余文档（`docs/decisions.md`、`docs/spec/`、`docs/note/`、`docs/STATUS.md`）的定位与阅读顺序见 [`docs/README.md`](docs/README.md)，不在这里重复。`ignore/` 是本地草稿，不进 git，也不得被契约文件引用。
+
+- **改行为先改文档**：验收标准变化写进 `requirement.md` 第 11 章，行为契约变化写进 `docs/contract/` 的对应文件；代码里不出现契约未定义的行为。
+- **任务规格不替代契约**：`docs/spec/` 只细化实现与记录决策；涉及契约变化时，先把改动回写 `docs/contract/` 或 `requirement.md`，再按规格实现；两者冲突以契约为准。
 - **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A 的编号只增不重排，删除的编号留空。
 - **注释不引用编号**：代码注释与 docstring 只说明这段代码做什么、为什么这样做，不写「见规格 x.y」「AC-xx」「NFR-xx」这类引用——契约一改它们就过期，代码本身不会；编号只出现在 `docs/` 与 `AGENTS.md`。
 - **同步更新**：修改代码时一并更新受影响的 `README.md`、`AGENTS.md` 与对应 `docs/` 文档，不留下与实现矛盾的描述。
-- **分层存放**：产品层面的待拍板项进 `requirement.md` 第 10 章；开发过程中的疑惑与猜想进 `docs/note/Active/`，两者不混。
+- **分层存放**：产品层面的待拍板项进 `requirement.md` 第 9 章；开发过程中的疑惑与猜想进 `docs/note/Active/`，两者不混。
 - **STATUS.md 只留最新一次任务**：**任务以「当前任务的改动全部提交」为结束标志**；结束时整体重写并与任务改动一并提交，覆盖旧内容。固定四节「任务 / 开始前 / 变更说明 / 结束后」，历史交给 `git log` 与 `docs/note/`。
 
 ## 版本管理
@@ -126,7 +124,9 @@ tests/
   helpers/      合成仓库工厂
   test_*.py     按模块划分的测试
 docs/
-  requirement.md  specification.md  architecture.md  STATUS.md
+  README.md      文档地图与权威层级
+  requirement.md  decisions.md  architecture.md  STATUS.md
+  contract/      行为契约（清单见 contract/README.md）
   spec/  note/
 ```
 
@@ -141,5 +141,5 @@ docs/
 - 测试框架 `pytest`。
 - 核心是**合成仓库工厂**：在临时目录造出 `versions/<实例>/<实例>.json`、`versions/<实例>/<实例>.jar`（`zipfile` 写几个小文件）、`assets/indexes/<id>.json`、`assets/objects/<xx>/<hash>`。
 - 必须覆盖：版本号优先级、索引四级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（含「范围外不删」）、目录冲突、`stat` 短路的三种分支、清单失效重建。
-- 真实仓库只用于手工验收（需求 12.1 的 AC），不进测试套件、不进仓库。
+- 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。

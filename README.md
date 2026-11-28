@@ -64,14 +64,15 @@ $ mcasset checkout 1.21.8
 
 ## 文档
 
+完整文档地图与权威层级见 [docs/README.md](docs/README.md)。常用的几份：
+
 | 文件 | 内容 |
 |---|---|
-| [docs/requirement.md](docs/requirement.md) | 需求、约束、风险、验收标准、决策记录 |
-| [docs/specification.md](docs/specification.md) | MVP 行为契约：数据模型、解析规则、命令规格、退出码、消息规范 |
-| [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点与扩展点 |
-| [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照（开始前 / 结束后 / 变更说明） |
-| [docs/spec/](docs/spec/) | 任务级实现规格：按命令/轮次细化权威契约 |
-| [docs/note/](docs/note/README.md) | 未解决问题、疑惑、架构猜想（Active / Archive / Rejected） |
+| [docs/requirement.md](docs/requirement.md) | 需求、约束、风险与验收标准 |
+| [docs/contract/](docs/contract/README.md) | 行为契约：术语、解析、数据模型、检出模型、命令规格、错误码 |
+| [docs/decisions.md](docs/decisions.md) | 设计决策与被否决方案 |
+| [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点 |
+| [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照 |
 
 ## 范围
 
