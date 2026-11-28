@@ -7,7 +7,7 @@ import os
 import time
 from datetime import datetime
 
-from ... import manifest, paths, settings, sync, workspace
+from ... import clock, manifest, materialize, paths, settings, workspace
 from ... import repo as repo_mod
 from ...repo import RepoScan, VersionRecord
 from ...errors import (
@@ -61,15 +61,15 @@ def run(args: argparse.Namespace) -> int:
         console.warn(f'范围 "{pattern}" 未匹配任何文件。')
 
     plan = workspace.plan(target, state, root, force=args.force)
-    sync.check_space(plan, root)
+    materialize.check_space(plan, root)
 
     covered = 0
     if args.adopt and state is None:
         covered = sum(1 for write in plan.writes if paths.is_file(paths.join(root, write.path)))
 
     if not args.dry_run:
-        sync.touch_marker(root)
-        stats = sync.apply(plan, cfg.repo, jar_abs, root)
+        materialize.touch_marker(root)
+        stats = materialize.apply(plan, cfg.repo, jar_abs, root)
         fresh = workspace.next_state(
             state,
             plan,
@@ -77,7 +77,7 @@ def run(args: argparse.Namespace) -> int:
             repo=cfg.repo,
             version=version,
             index=index,
-            checked_out_at=workspace.clock(),
+            checked_out_at=clock.now_iso(),
         )
         if workspace.differs(state, fresh):
             workspace.save_state(root, fresh)

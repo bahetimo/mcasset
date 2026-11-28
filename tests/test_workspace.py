@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 import pytest
 
-from mcasset import workspace
+from mcasset import paths, workspace
 from mcasset.errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
 
 REPO = "D:/Games/.minecraft"
@@ -43,33 +43,33 @@ def _state(records: dict[str, workspace.Record], repo: str = REPO) -> workspace.
 
 
 def test_dir_status_empty_is_full(tmp_path: Path) -> None:
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.FULL
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FULL
 
 
 def test_dir_status_foreign_content(tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("x", encoding="utf-8")
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.FOREIGN
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FOREIGN
 
 
 def test_dir_status_marker_without_state_is_full(tmp_path: Path) -> None:
     (tmp_path / ".mcasset").mkdir()
     (tmp_path / "assets").mkdir()
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.FULL
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FULL
 
 
 def test_dir_status_incremental(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}))
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.INCREMENTAL
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.INCREMENTAL
 
 
 def test_dir_status_repo_mismatch_is_case_insensitive(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}, repo="d:/games/.Minecraft"))
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.INCREMENTAL
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.INCREMENTAL
 
 
 def test_dir_status_other_repo(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}, repo="D:/Other/.minecraft"))
-    assert workspace.dir_status(str(tmp_path), REPO) is workspace.DirStatus.REPO_MISMATCH
+    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.REPO_MISMATCH
 
 
 def test_content_count_ignores_marker(tmp_path: Path) -> None:
@@ -321,7 +321,7 @@ def test_read_failure_exits_8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     def boom(*args: object, **kwargs: object) -> str:
         raise PermissionError(13, "locked")
 
-    monkeypatch.setattr(workspace.paths, "sha1_file", boom)
+    monkeypatch.setattr(paths, "sha1_file", boom)
 
     with pytest.raises(McassetError) as excinfo:
         workspace.plan({PATH: Target("other", 6)}, _state({PATH: record}), str(tmp_path))

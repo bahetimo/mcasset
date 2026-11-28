@@ -1,4 +1,4 @@
-"""`sync.py`：空间检查与两阶段物化。"""
+"""`materialize.py`：空间检查与两阶段物化。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import manifest, paths, sync, workspace
+from mcasset import manifest, materialize, paths, workspace
 from mcasset.errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
 
 JAR_CONTENT = b"jar-stone"
@@ -38,7 +38,7 @@ def _plan(*writes: workspace.Write) -> workspace.Plan:
 
 def test_check_space_ok(repo_root: Path, tmp_path: Path) -> None:
     plan = _plan(workspace.Write("assets/minecraft/a.png", manifest.Entry("h", 1, "jar"), "add"))
-    sync.check_space(plan, str(tmp_path))
+    materialize.check_space(plan, str(tmp_path))
 
 
 def test_check_space_rejects_when_short(
@@ -48,7 +48,7 @@ def test_check_space_rejects_when_short(
     monkeypatch.setattr(paths, "free_bytes", lambda _path: 99)
 
     with pytest.raises(McassetError) as excinfo:
-        sync.check_space(plan, str(tmp_path))
+        materialize.check_space(plan, str(tmp_path))
 
     assert excinfo.value.exit_code == EXIT_NO_SPACE
     assert "100" in excinfo.value.hint and "99" in excinfo.value.hint
@@ -69,7 +69,7 @@ def test_apply_writes_both_sources(repo_root: Path, tmp_path: Path) -> None:
         ),
     )
 
-    stats = sync.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+    stats = materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
 
     assert (tmp_path / "assets/minecraft/textures/a.png").read_bytes() == JAR_CONTENT
     assert (tmp_path / "assets/minecraft/sounds/a.ogg").read_bytes() == OBJECT_CONTENT
@@ -82,7 +82,7 @@ def test_apply_removes_files(repo_root: Path, tmp_path: Path) -> None:
     victim.write_bytes(b"x")
     plan = workspace.Plan(removes=["assets/minecraft/old.png"])
 
-    sync.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+    materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
 
     assert not victim.exists()
 
@@ -93,7 +93,7 @@ def test_apply_missing_object_exits_8(repo_root: Path, tmp_path: Path) -> None:
     )
 
     with pytest.raises(McassetError) as excinfo:
-        sync.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+        materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
 
     assert excinfo.value.exit_code == EXIT_PARTIAL
     assert "assets/minecraft/sounds/x.ogg" in excinfo.value.message
@@ -110,11 +110,11 @@ def test_apply_target_is_directory_exits_8(repo_root: Path, tmp_path: Path) -> N
     )
 
     with pytest.raises(McassetError) as excinfo:
-        sync.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+        materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
 
     assert excinfo.value.exit_code == EXIT_PARTIAL
 
 
 def test_touch_marker_creates_directory(tmp_path: Path) -> None:
-    sync.touch_marker(str(tmp_path))
+    materialize.touch_marker(str(tmp_path))
     assert (tmp_path / ".mcasset").is_dir()
