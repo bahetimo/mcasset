@@ -12,10 +12,13 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
 ./dev.sh cfg                           # 查看当前配置
 ./dev.sh list                          # 列出可检出的版本
-cd D:/assets && /path/to/dev.sh checkout 1.20.1   # 检出到「当前目录」
+./dev.sh checkout 1.20.1               # 检出到 .var/workspace/default
+./dev.sh -at smoke2 checkout 1.20.1    # 检出到 .var/workspace/smoke2（目录需先存在）
 ```
 
-`checkout` 写入的是**执行时所在的目录**，`dev.sh` 不会替你切换目录。
+开发期的配置与冒烟工作区都在 `.var/` 下：配置在 `.var/mcasset`，工作区在 `.var/workspace/<名字>`，不带 `-at` 时用 `default`。`-at` 只接受已存在的目录——冒烟工作区通常保留着上次检出的内容，自动新建会掩盖路径写错。
+
+直接运行 `mcasset checkout` 时资源写到执行时所在的目录；`dev.sh` / `dev.cmd` 只是把工作目录固定到 `.var/workspace/` 下。
 
 Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 

@@ -7,10 +7,10 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | 命令 | 用途 |
 |---|---|
 | `uv sync` | 同步开发环境（Python 3.10，含 pytest） |
-| `./dev.sh <命令>` / `dev.cmd <命令>` | 运行 CLI；内部带 `--env-file .env`，配置落在 `.var/mcasset` |
+| `./dev.sh [-at <名字>] <命令>` / `dev.cmd ...` | 运行 CLI；配置落在 `.var/mcasset`，工作目录切到 `.var/workspace/<名字>`（默认 `default`） |
 | `uv run pytest -q` | 运行测试（夹具自带 `MCASSET_HOME` 隔离，不依赖 `.env`） |
 
-`dev.sh` / `dev.cmd` 只做两件事：`cd` 到仓库根、`uv run --env-file .env mcasset "$@"`；缺 `.env` 时直接报错。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
+`dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
 CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退出码契约见 `docs/specification.md`。
 
