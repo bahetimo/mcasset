@@ -17,7 +17,7 @@ from enum import Enum
 from typing import Callable, Mapping, Protocol
 
 from . import config, paths
-from .errors import EXIT_CORRUPT, EXIT_SCHEMA_TOO_NEW, McassetError
+from .errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
 
 STATE_DIR = ".mcasset"
 STATE_NAME = "state.json"
@@ -115,14 +115,18 @@ def content_count(root: str) -> int:
     return sum(1 for name in paths.listdir(root) if name != STATE_DIR)
 
 
-def dir_status(root: str, repo_root: str) -> DirStatus:
-    """按 6.3 / 7.2 判定。`state.json` 损坏或过新时抛错，由命令层渲染。"""
-    state = load_state(root)
+def classify(root: str, repo_root: str, state: State | None) -> DirStatus:
+    """按 6.3 / 7.2 判定，状态由调用方传入，避免同一次检出读两遍。"""
     if state is not None:
         return DirStatus.INCREMENTAL if same_repo(state.repo, repo_root) else DirStatus.REPO_MISMATCH
     if paths.is_dir(paths.join(root, STATE_DIR)):
         return DirStatus.FULL
     return DirStatus.FOREIGN if content_count(root) else DirStatus.FULL
+
+
+def dir_status(root: str, repo_root: str) -> DirStatus:
+    """读取状态并判定。`state.json` 损坏或过新时抛错，由命令层渲染。"""
+    return classify(root, repo_root, load_state(root))
 
 
 # --- 状态读写 -----------------------------------------------------------------
@@ -238,7 +242,11 @@ def differs(old: State | None, new: State) -> bool:
 
 
 def _physical(root: str, path: str, record: Record) -> tuple[Physical, Record]:
-    """`stat` 短路 + 按需哈希，返回物理现状与（可能被回写的）记录。"""
+    """`stat` 短路 + 按需哈希，返回物理现状与（可能被回写的）记录。
+
+    读取失败不能当成「已改动」：那会让被占用的文件永久跳过，且不给任何提示。
+    这里按部分失败报出，由命令层中止并给出路径。
+    """
     info = paths.stat_ns(paths.join(root, path))
     if info is None:
         return "missing", record
@@ -250,8 +258,13 @@ def _physical(root: str, path: str, record: Record) -> tuple[Physical, Record]:
 
     try:
         digest = paths.sha1_file(paths.join(root, path))
-    except OSError:
-        return "modified", record
+    except OSError as exc:
+        reason = getattr(exc, "strerror", None) or str(exc) or type(exc).__name__
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"读取 {path} 时失败：{reason}。",
+            "该文件可能被其他程序占用；关闭后重新执行即可，状态记录未被修改。",
+        ) from exc
 
     if digest == record.hash:
         # 只改了元数据：就地刷新 size / mtime_ns，不产生文件写入
@@ -339,6 +352,12 @@ def next_state(
     if old is not None:
         files = {path: record for path, record in old.files.items() if not scope(path)}
     files.update(result.kept)
+
+    # 跳过是「不动」：记录必须原样留存，否则下次执行会把它当成初次写入而覆盖
+    for path in result.skips:
+        record = old.files.get(path) if old is not None else None
+        if record is not None:
+            files[path] = record
 
     for write in result.writes:
         size, mtime_ns = stats[write.path]

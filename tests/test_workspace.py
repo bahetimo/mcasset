@@ -11,7 +11,7 @@ from typing import NamedTuple
 import pytest
 
 from mcasset import workspace
-from mcasset.errors import EXIT_CORRUPT, EXIT_SCHEMA_TOO_NEW, McassetError
+from mcasset.errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
 
 REPO = "D:/Games/.minecraft"
 PATH = "assets/minecraft/textures/block/stone.png"
@@ -291,3 +291,65 @@ def test_next_state_merges_scoped_result(tmp_path: Path) -> None:
     assert new.files[sounds] == workspace.Record("old", 1, 1)
     assert new.files[textures] == workspace.Record(record.hash, record.size, record.mtime_ns)
     assert new.version == "1.21.8"
+
+
+def test_next_state_keeps_skipped_records(tmp_path: Path) -> None:
+    record = _put(tmp_path, b"stone")
+    (tmp_path / PATH).write_bytes(b"STONEX")
+    old = _state({PATH: record})
+
+    result = workspace.plan({PATH: Target("other", 6)}, old, str(tmp_path))
+    assert result.skipped == 1
+
+    new = workspace.next_state(
+        old, result, {}, repo=REPO, version="1.21.8", index="26", checked_out_at="now"
+    )
+
+    assert new.files[PATH] == record
+
+
+def test_read_failure_exits_8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    record = _put(tmp_path, b"stone")
+    (tmp_path / PATH).write_bytes(b"STONEX")
+
+    def boom(*args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "locked")
+
+    monkeypatch.setattr(workspace.paths, "sha1_file", boom)
+
+    with pytest.raises(McassetError) as excinfo:
+        workspace.plan({PATH: Target("other", 6)}, _state({PATH: record}), str(tmp_path))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert PATH in excinfo.value.message
+
+
+def test_next_state_keeps_skipped_records(tmp_path: Path) -> None:
+    record = _put(tmp_path, b"stone")
+    (tmp_path / PATH).write_bytes(b"STONEX")
+    old = _state({PATH: record})
+
+    result = workspace.plan({PATH: Target("other", 6)}, old, str(tmp_path))
+    assert result.skipped == 1
+
+    new = workspace.next_state(
+        old, result, {}, repo=REPO, version="1.21.8", index="26", checked_out_at="now"
+    )
+
+    assert new.files[PATH] == record
+
+
+def test_read_failure_exits_8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    record = _put(tmp_path, b"stone")
+    (tmp_path / PATH).write_bytes(b"STONEX")
+
+    def boom(*args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "locked")
+
+    monkeypatch.setattr(workspace.paths, "sha1_file", boom)
+
+    with pytest.raises(McassetError) as excinfo:
+        workspace.plan({PATH: Target("other", 6)}, _state({PATH: record}), str(tmp_path))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert PATH in excinfo.value.message
