@@ -7,14 +7,13 @@
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 
-from . import config, paths, repo
-from .errors import EXIT_CORRUPT, EXIT_SCHEMA_TOO_NEW, McassetError
+from . import config, jsonfile, paths, repo
 
 SCHEMA = 1
+_SPEC = jsonfile.Spec("清单文件", SCHEMA, "加 --rebuild 重新生成，或删除该清单文件后重试。")
 _ASSETS_PREFIX = repo.ASSETS_PREFIX
 _MTIME_TOLERANCE = 2_000_000_000
 _UNSAFE_NAME = re.compile(r'[\\/:*?"<>|]')
@@ -252,86 +251,38 @@ def build(
 # --- 读取与失效 ---------------------------------------------------------------
 
 
-def _corrupt(detail: str) -> McassetError:
-    return McassetError(
-        EXIT_CORRUPT,
-        f"清单文件的内容不符合预期：{detail}。",
-        "加 --rebuild 重新生成，或删除该清单文件后重试。",
-    )
-
-
-def _require_str(data: dict[str, object], key: str) -> str:
-    value = data.get(key)
-    if not isinstance(value, str):
-        raise _corrupt(f"字段 {key} 缺失或不是字符串")
-    return value
-
-
-def _require_int(data: dict[str, object], key: str) -> int:
-    value = data.get(key)
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise _corrupt(f"字段 {key} 缺失或不是整数")
-    return value
-
-
 def load(path: str) -> Manifest | None:
     """读取清单。文件不存在返回 `None`；格式过新退出 10，损坏退出 11。"""
-    if not paths.is_file(path):
+    data = jsonfile.read_object(path, _SPEC)
+    if data is None:
         return None
-
-    try:
-        data = paths.read_json(path)
-    except json.JSONDecodeError as exc:
-        raise McassetError(
-            EXIT_CORRUPT,
-            f"清单文件无法解析：第 {exc.lineno} 行第 {exc.colno} 列：{exc.msg}。",
-            "加 --rebuild 重新生成，或删除该清单文件后重试。",
-        ) from exc
-    except (UnicodeDecodeError, OSError) as exc:
-        raise McassetError(
-            EXIT_CORRUPT,
-            "清单文件无法读取或不是 UTF-8 编码。",
-            "加 --rebuild 重新生成，或删除该清单文件后重试。",
-        ) from exc
-
-    if not isinstance(data, dict):
-        raise _corrupt("顶层应为 JSON 对象")
-
-    schema = data.get("schema", 1)
-    if isinstance(schema, bool) or not isinstance(schema, int):
-        raise _corrupt("字段 schema 应为整数")
-    if schema > SCHEMA:
-        raise McassetError(
-            EXIT_SCHEMA_TOO_NEW,
-            f"清单文件的格式版本为 {schema}，高于本工具支持的 {SCHEMA}。",
-            "请升级 mcasset 后再使用；降级读取会破坏该文件。",
-        )
+    jsonfile.schema_of(data, _SPEC)
 
     raw_files = data.get("files")
     if not isinstance(raw_files, dict):
-        raise _corrupt("字段 files 缺失或不是对象")
+        raise jsonfile.corrupt(_SPEC, "字段 files 缺失或不是对象")
 
     files: dict[str, Entry] = {}
     for path_key, raw in raw_files.items():
         if not isinstance(raw, dict):
-            raise _corrupt(f"条目 {path_key} 不是对象")
+            raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 不是对象")
         digest = raw.get("hash")
         size = raw.get("size")
         source = raw.get("from")
         if not isinstance(digest, str):
-            raise _corrupt(f"条目 {path_key} 的 hash 缺失或不是字符串")
+            raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 hash 缺失或不是字符串")
         if isinstance(size, bool) or not isinstance(size, int):
-            raise _corrupt(f"条目 {path_key} 的 size 缺失或不是整数")
+            raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 size 缺失或不是整数")
         if source not in ("jar", "objects"):
-            raise _corrupt(f"条目 {path_key} 的 from 应为 jar 或 objects")
+            raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 from 应为 jar 或 objects")
         files[str(path_key)] = Entry(digest, size, str(source))
 
     return Manifest(
-        version=_require_str(data, "version"),
-        index=_require_str(data, "index"),
-        jar_source=_require_str(data, "jar_source"),
-        jar_size=_require_int(data, "jar_size"),
-        jar_mtime_ns=_require_int(data, "jar_mtime_ns"),
+        version=jsonfile.require_str(data, "version", _SPEC),
+        index=jsonfile.require_str(data, "index", _SPEC),
+        jar_source=jsonfile.require_str(data, "jar_source", _SPEC),
+        jar_size=jsonfile.require_int(data, "jar_size", _SPEC),
+        jar_mtime_ns=jsonfile.require_int(data, "jar_mtime_ns", _SPEC),
         files=files,
     )
 

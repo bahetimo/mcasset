@@ -10,18 +10,21 @@
 
 from __future__ import annotations
 
-import json
 import os
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Mapping, Protocol
 
-from . import config, paths
-from .errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
+from . import config, jsonfile, paths
+from .errors import EXIT_PARTIAL, McassetError
 
 STATE_DIR = ".mcasset"
 STATE_NAME = "state.json"
 SCHEMA = 1
+
+_SPEC = jsonfile.Spec(
+    "工作区状态文件", SCHEMA, "删除 .mcasset/ 目录后重新检出（已检出的文件不会被删除）。"
+)
 
 # 抵消文件系统时间粒度（FAT/exFAT 为 2 秒）与跨文件系统复制的舍入
 MTIME_TOLERANCE = 2_000_000_000
@@ -132,81 +135,39 @@ def dir_status(root: str, repo_root: str) -> DirStatus:
 # --- 状态读写 -----------------------------------------------------------------
 
 
-def _corrupt(detail: str) -> McassetError:
-    return McassetError(
-        EXIT_CORRUPT,
-        f"工作区状态文件的内容不符合预期：{detail}。",
-        "删除 .mcasset/ 目录后重新检出（已检出的文件不会被删除）。",
-    )
-
-
-def _require_str(data: dict[str, object], key: str) -> str:
-    value = data.get(key)
-    if not isinstance(value, str):
-        raise _corrupt(f"字段 {key} 缺失或不是字符串")
-    return value
-
-
 def _load_record(path_key: str, raw: object) -> Record:
     if isinstance(raw, str):  # 旧格式：只记哈希
         return Record(raw)
     if not isinstance(raw, dict):
-        raise _corrupt(f"条目 {path_key} 不是对象")
+        raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 不是对象")
     digest = raw.get("hash")
     size = raw.get("size")
     mtime_ns = raw.get("mtime_ns")
     if not isinstance(digest, str):
-        raise _corrupt(f"条目 {path_key} 的 hash 缺失或不是字符串")
+        raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 hash 缺失或不是字符串")
     if isinstance(size, bool) or not isinstance(size, int):
-        raise _corrupt(f"条目 {path_key} 的 size 缺失或不是整数")
+        raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 size 缺失或不是整数")
     if isinstance(mtime_ns, bool) or not isinstance(mtime_ns, int):
-        raise _corrupt(f"条目 {path_key} 的 mtime_ns 缺失或不是整数")
+        raise jsonfile.corrupt(_SPEC, f"条目 {path_key} 的 mtime_ns 缺失或不是整数")
     return Record(digest, size, mtime_ns)
 
 
 def load_state(root: str) -> State | None:
     """读取工作区状态。无状态返回 `None`；格式过新退出 10，损坏退出 11。"""
-    path = state_path(root)
-    if not paths.is_file(path):
+    data = jsonfile.read_object(state_path(root), _SPEC)
+    if data is None:
         return None
-
-    try:
-        data = paths.read_json(path)
-    except json.JSONDecodeError as exc:
-        raise McassetError(
-            EXIT_CORRUPT,
-            f"工作区状态文件无法解析：第 {exc.lineno} 行第 {exc.colno} 列：{exc.msg}。",
-            "删除 .mcasset/ 目录后重新检出（已检出的文件不会被删除）。",
-        ) from exc
-    except (UnicodeDecodeError, OSError) as exc:
-        raise McassetError(
-            EXIT_CORRUPT,
-            "工作区状态文件无法读取或不是 UTF-8 编码。",
-            "删除 .mcasset/ 目录后重新检出（已检出的文件不会被删除）。",
-        ) from exc
-
-    if not isinstance(data, dict):
-        raise _corrupt("顶层应为 JSON 对象")
-
-    schema = data.get("schema", 1)
-    if isinstance(schema, bool) or not isinstance(schema, int):
-        raise _corrupt("字段 schema 应为整数")
-    if schema > SCHEMA:
-        raise McassetError(
-            EXIT_SCHEMA_TOO_NEW,
-            f"工作区状态文件的格式版本为 {schema}，高于本工具支持的 {SCHEMA}。",
-            "请升级 mcasset 后再使用；降级读取会破坏该文件。",
-        )
+    jsonfile.schema_of(data, _SPEC)
 
     raw_files = data.get("files")
     if not isinstance(raw_files, dict):
-        raise _corrupt("字段 files 缺失或不是对象")
+        raise jsonfile.corrupt(_SPEC, "字段 files 缺失或不是对象")
 
     return State(
-        repo=_require_str(data, "repo"),
-        version=_require_str(data, "version"),
-        index=_require_str(data, "index"),
-        checked_out_at=_require_str(data, "checked_out_at"),
+        repo=jsonfile.require_str(data, "repo", _SPEC),
+        version=jsonfile.require_str(data, "version", _SPEC),
+        index=jsonfile.require_str(data, "index", _SPEC),
+        checked_out_at=jsonfile.require_str(data, "checked_out_at", _SPEC),
         files={str(key): _load_record(str(key), raw) for key, raw in raw_files.items()},
     )
 
