@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # paths.py 有长路径与大小写特化逻辑，只在 Linux 上跑等于没测这部分
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      # 与本地 pre-push 同一套判据，差别只在 CI 不装钩子
+      - run: uv run python check/gate.py ci
+
+  messages:
+    name: commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      # PR 用 base.sha，push 用 before；首次 push 的 before 是全零，脚本只查 HEAD
+      - run: >-
+          uv run python check/gate.py commit-msg-range
+          "${{ github.event.pull_request.base.sha || github.event.before }}"
+          "${{ github.sha }}"
