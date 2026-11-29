@@ -1,0 +1,5 @@
+#!/bin/sh
+# 推送前：在提交检查之外，补类型、死代码、全量测试与逐提交 import。
+set -e
+cd "$(git rev-parse --show-toplevel)"
+exec uv run --quiet python check/gate.py push

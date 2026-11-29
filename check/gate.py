@@ -1,0 +1,245 @@
+"""门禁入口：提交、推送与 CI 共用一套判据。
+
+三处调用同一个脚本，判据只有一份：钩子挡得住的，CI 也挡得住；CI 放过的，
+本地不会更严。
+
+    python check/gate.py commit      提交前：lint、格式、语义检查
+    python check/gate.py push        推送前：再加上类型、死代码、全量测试、逐提交 import
+    python check/gate.py ci          CI 用，与 push 相同
+    python check/gate.py commit-msg <文件>          校验一条提交信息
+    python check/gate.py commit-msg-range <base> <head>   校验一段提交
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+TYPES = (
+    "feat",
+    "fix",
+    "docs",
+    "refactor",
+    "style",
+    "test",
+    "chore",
+    "perf",
+    "build",
+    "ci",
+    "revert",
+)
+
+HEADER = re.compile(r"^(?P<kind>[a-z]+)(?:\((?P<scope>[a-z0-9-]+)\))?: (?P<desc>\S.*)$")
+
+ZERO = "0" * 40
+
+
+def _run(args: list[str], **kwargs: object) -> int:
+    print(f"$ {' '.join(args)}", flush=True)
+    return subprocess.call(args, cwd=ROOT, **kwargs)  # type: ignore[arg-type]
+
+
+def _module(name: str, *args: str) -> int:
+    return _run([sys.executable, "-m", name, *args])
+
+
+# --- 检查阶段 -------------------------------------------------------------------
+
+
+def lint() -> int:
+    return _module("ruff", "check", ".")
+
+
+def formatting() -> int:
+    return _module("ruff", "format", "--check", ".")
+
+
+def gate_tests() -> int:
+    return _module("pytest", "-m", "gate", "-q")
+
+
+def unit_tests() -> int:
+    return _module("pytest", "-q")
+
+
+def typing() -> int:
+    return _module("mypy")
+
+
+def dead_code() -> int:
+    return _module("vulture", "src/mcasset", "--min-confidence", "60")
+
+
+def commit() -> int:
+    for step in (lint, formatting, gate_tests):
+        code = step()
+        if code:
+            return code
+    return 0
+
+
+def push() -> int:
+    code = commit()
+    if code:
+        return code
+    for step in (typing, dead_code, unit_tests):
+        code = step()
+        if code:
+            return code
+    return importable_commits()
+
+
+# --- 逐提交可导入 ---------------------------------------------------------------
+
+# rebase 与 amend 会产生「测试没跑到」的中间提交，这类提交往往连 import 都过不了。
+# 用 git archive 解到临时目录验证，不碰工作区，每个提交约 0.3 秒。
+
+
+def pending_commits() -> list[str]:
+    """有 origin/main 就查它之后的提交，没有就只查 HEAD。"""
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "origin/main"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode != 0:
+        return ["HEAD"]
+    listed = subprocess.run(
+        ["git", "rev-list", "origin/main..HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return listed.stdout.split() or ["HEAD"]
+
+
+def importable(commit: str) -> str | None:
+    archive = subprocess.run(["git", "archive", commit], cwd=ROOT, capture_output=True)
+    if archive.returncode != 0:
+        return f"{commit}: git archive 失败"
+    with tempfile.TemporaryDirectory() as tmp:
+        with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as bundle:
+            try:
+                bundle.extractall(tmp, filter="data")
+            except TypeError:  # 3.12 之前的 extractall 没有 filter 参数
+                bundle.extractall(tmp)
+        env = dict(os.environ, PYTHONPATH=str(Path(tmp) / "src"))
+        probe = subprocess.run(
+            [sys.executable, "-c", "import mcasset.cli"],
+            cwd=tmp,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if probe.returncode == 0:
+            return None
+        detail = probe.stderr.strip().splitlines()
+        return f"{commit}: {detail[-1] if detail else 'import 失败'}"
+
+
+def importable_commits() -> int:
+    commits = pending_commits()
+    failures = [problem for problem in map(importable, commits) if problem]
+    if failures:
+        print("以下提交无法 import 包：", file=sys.stderr)
+        for item in failures:
+            print(f"  {item}", file=sys.stderr)
+        return 1
+    print(f"逐提交 import 通过（{len(commits)} 个）")
+    return 0
+
+
+# --- 提交信息 -------------------------------------------------------------------
+
+
+def validate_message(text: str) -> list[str]:
+    lines = text.strip().splitlines()
+    if not lines:
+        return ["提交信息为空"]
+    header = lines[0]
+    if header.startswith("Merge ") or header.startswith('Revert "'):
+        return []
+
+    problems: list[str] = []
+    match = HEADER.match(header)
+    if match is None:
+        problems.append(f"标题不符合 <type>(<scope>): <描述>：{header}")
+    elif match.group("kind") not in TYPES:
+        problems.append(f"未知类型 {match.group('kind')}，可用：{'、'.join(TYPES)}")
+    if len(header) > 72:
+        problems.append(f"标题 {len(header)} 字符，超过 72")
+    if not any(line.strip() for line in lines[1:]):
+        problems.append("缺少正文：标题之外要说明改了什么、为什么")
+    return problems
+
+
+def message(path: str) -> int:
+    text = Path(path).read_text(encoding="utf-8")
+    problems = validate_message(text)
+    if problems:
+        for item in problems:
+            print(f"提交信息不合规：{item}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def message_range(base: str, head: str) -> int:
+    if not head or set(base) == {"0"}:
+        commits = [head or "HEAD"]
+    else:
+        listed = subprocess.run(
+            ["git", "rev-list", "--no-merges", f"{base}..{head}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        commits = listed.stdout.split()
+        if not commits:
+            return 0
+
+    failed = 0
+    for commit in commits:
+        text = subprocess.run(
+            ["git", "log", "-1", "--format=%B", commit],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        ).stdout
+        problems = validate_message(text)
+        for item in problems:
+            print(f"{commit[:9]} 提交信息不合规：{item}", file=sys.stderr)
+            failed = 1
+    return failed
+
+
+# --- 入口 -----------------------------------------------------------------------
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
+    stage, *rest = argv
+    if stage == "commit":
+        return commit()
+    if stage in ("push", "ci"):
+        return push()
+    if stage == "commit-msg" and rest:
+        return message(rest[0])
+    if stage == "commit-msg-range" and len(rest) == 2:
+        return message_range(rest[0], rest[1])
+    print(f"未知阶段或参数不足：{' '.join(argv)}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

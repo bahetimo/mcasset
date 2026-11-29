@@ -1,0 +1,5 @@
+#!/bin/sh
+# 提交前：lint、格式与语义检查。判据与 CI 共用 check/gate.py。
+set -e
+cd "$(git rev-parse --show-toplevel)"
+exec uv run --quiet python check/gate.py commit
