@@ -56,10 +56,14 @@ def comments_and_docstrings(path: Path) -> list[tuple[int, str]]:
             if token.type == tokenize.COMMENT:
                 items.append((token.start[0], token.string))
     for node in ast.walk(tree(path)):
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             text = ast.get_docstring(node, clean=False)
             if text:
                 items.append((node.lineno, text))
+        elif isinstance(node, ast.Module):
+            text = ast.get_docstring(node, clean=False)
+            if text:
+                items.append((1, text))
     return items
 
 
