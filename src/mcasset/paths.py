@@ -84,11 +84,6 @@ def size(path: str | os.PathLike[str]) -> int:
     return os.stat(fs(path)).st_size
 
 
-def read_bytes(path: str | os.PathLike[str]) -> bytes:
-    with open(fs(path), "rb") as handle:
-        return handle.read()
-
-
 def read_text(path: str | os.PathLike[str]) -> str:
     with open(fs(path), encoding="utf-8-sig", newline="") as handle:
         return handle.read()
