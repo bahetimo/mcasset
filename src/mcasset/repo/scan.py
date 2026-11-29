@@ -98,7 +98,7 @@ def scan(repo: str) -> ScanResult:
     for version in sorted(groups):
         instances = sorted(groups[version], key=lambda item: _instance_order(item.name, version))
         consistent, reason = _consistency(instances)
-        selected = instances[0]  # 5.4 排序后的第一个即为默认实例
+        selected = instances[0]  # 排序后的第一个即为默认实例
         result.versions[version] = VersionRecord(
             index=selected.index,
             index_error=selected.tried if selected.index is None else None,

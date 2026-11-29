@@ -29,7 +29,10 @@ def content_count(root: str) -> int:
 
 
 def classify(root: str, repo_root: str, state: State | None) -> DirStatus:
-    """按 6.3 / 7.2 判定，状态由调用方传入，避免同一次检出读两遍。"""
+    """目录状态的判定：有状态记录看仓库是否一致，无状态看占用标记与内容。
+
+    状态由调用方传入，避免同一次检出读两遍。
+    """
     if state is not None:
         return DirStatus.INCREMENTAL if same_repo(state.repo, repo_root) else DirStatus.REPO_MISMATCH
     if paths.is_dir(paths.join(root, STATE_DIR)):

@@ -73,7 +73,7 @@ def save_state(root: str, state: State) -> None:
 
 
 def differs(old: State | None, new: State) -> bool:
-    """按 7.3 判定是否需要重写状态：`checked_out_at` 不参与比较。"""
+    """是否需要重写状态：`checked_out_at` 不参与比较。"""
     if old is None:
         return True
     return (
