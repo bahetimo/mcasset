@@ -33,7 +33,10 @@
 | `test: 新增门禁元测试` | 每条检查喂违规样本必须报错、喂合规样本必须不报；另断言 `docs/spec/` 不被扫描 |
 | `chore: 新增门禁脚本与 git 钩子` | `check/gate.py` 四个阶段；`.githooks/` 三个钩子；逐提交 import 用 `git archive` 解到临时目录 |
 | `ci: 新增 GitHub Actions 工作流` | 矩阵 py3.10/3.13 × ubuntu/windows；判据直接调 `gate.py ci`，不在 YAML 里重抄命令 |
-| 本次提交 `docs: 补门禁说明并去掉写死的测试数` | AGENTS.md 命令表、目录树、约束；README 快速开始与技术约束；`architecture.md` 的项数改为按需统计 |
+| `docs: 补门禁说明并去掉写死的测试数` | AGENTS.md 命令表、目录树、约束；README 快速开始与技术约束；`architecture.md` 的项数改为按需统计 |
+| `fix: 门禁脚本在 Windows 控制台按 UTF-8 输出` | windows runner 的 cp1252 让收尾打印中文崩掉；启动时重设两条流，workflow 加 `PYTHONIOENCODING` 兜底 |
+| `test: 大小写不敏感的路径判定只在 Windows 上成立` | ubuntu runner 抓到的平台假设，加 `skipif` |
+| 本次提交 `docs: 记录 CI 首跑的两次失败` | 本文件补上两次环境差异的核对项 |
 
 ## 结束后
 
@@ -45,6 +48,7 @@
   - `ruff check`、`ruff format --check`、`mypy`、`vulture` 对 `src/`、`tests/`、`check/` 全绿
   - 逐提交 import 对本次的提交逐个验证通过
   - 元测试覆盖六个检查函数的正反两面
+  - CI 首跑两次失败都出在环境差异上：windows runner 的 cp1252 让脚本收尾打印中文崩掉，ubuntu runner 抓到一条只在 Windows 成立的路径大小写断言。两处都本地全绿、CI 才暴露
 
 ## 与计划的偏差
 
