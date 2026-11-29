@@ -12,7 +12,7 @@ from __future__ import annotations
 import zipfile
 from collections.abc import Iterable, Mapping
 from contextlib import ExitStack
-from typing import BinaryIO
+from typing import IO
 
 from . import paths, repo
 from .errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
@@ -38,7 +38,7 @@ def check_space(plan: Plan, root: str) -> None:
         )
 
 
-def _chunks(handle: BinaryIO) -> Iterable[bytes]:
+def _chunks(handle: IO[bytes]) -> Iterable[bytes]:
     return iter(lambda: handle.read(CHUNK_SIZE), b"")
 
 

@@ -8,11 +8,20 @@ from typing import Protocol
 
 
 class TargetEntry(Protocol):
-    """目标集合里的条目所需的结构：三者都是清单条目的字段。"""
+    """目标集合里的条目所需的结构：三者都是清单条目的字段。
 
-    hash: str
-    size: int
-    source: str
+    声明成只读属性：清单条目是不可变的，可写属性会让 frozen dataclass
+    不满足这个协议。
+    """
+
+    @property
+    def hash(self) -> str: ...
+
+    @property
+    def size(self) -> int: ...
+
+    @property
+    def source(self) -> str: ...
 
 
 class DirStatus(Enum):

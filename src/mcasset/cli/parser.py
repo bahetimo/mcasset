@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from typing import NoReturn
 
 from ..errors import EXIT_USAGE
 
@@ -34,7 +35,7 @@ class Parser(argparse.ArgumentParser):
     脚本无法把「用户打错命令」与「还没配置仓库」区分开，因此覆盖 error()。
     """
 
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
         print(f"错误：{_translate(message)}。", file=sys.stderr)
         if message.startswith("unrecognized arguments"):

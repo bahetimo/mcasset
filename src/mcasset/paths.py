@@ -19,7 +19,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Iterable
-from typing import Any, BinaryIO
+from typing import IO, Any, BinaryIO
 
 WINDOWS = os.name == "nt"
 
@@ -117,7 +117,7 @@ def sha1_file(path: str | os.PathLike[str], chunk_size: int = 1 << 18) -> str:
         return sha1_stream(handle, chunk_size)
 
 
-def sha1_stream(handle: BinaryIO, chunk_size: int = 1 << 18) -> str:
+def sha1_stream(handle: IO[bytes], chunk_size: int = 1 << 18) -> str:
     """流式计算已打开句柄的 SHA-1，用于 jar 内条目等没有独立路径的内容。"""
     digest = hashlib.sha1()
     for chunk in iter(lambda: handle.read(chunk_size), b""):
