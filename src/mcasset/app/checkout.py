@@ -68,7 +68,9 @@ def _run(request: Request, events: list[Event]) -> Result:
     record = scan.versions[version]
     instance = steps.pick_instance(request.instance, version, record)
     # 默认实例走扫描记录的真实路径；--instance 指定其他实例时按命名约定拼接
-    jar_rel = record.jar_path if instance == record.selected else repo_mod.instance_jar_rel(instance)
+    jar_rel = (
+        record.jar_path if instance == record.selected else repo_mod.instance_jar_rel(instance)
+    )
     jar_abs = paths.join(cfg.repo, jar_rel)
 
     state = workspace.load_state(root)

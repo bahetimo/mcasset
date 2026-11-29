@@ -16,6 +16,7 @@ _SPEC = jsonfile.Spec(
     "工作区状态文件", SCHEMA, "删除 .mcasset/ 目录后重新检出（已检出的文件不会被删除）。"
 )
 
+
 def state_path(root: str) -> str:
     return paths.join(root, STATE_DIR, STATE_NAME)
 

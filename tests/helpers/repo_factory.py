@@ -106,7 +106,9 @@ class RepoFactory:
                 json.dumps(self._meta(spec), ensure_ascii=False, indent=2), encoding="utf-8"
             )
         if spec.jar:
-            with zipfile.ZipFile(instance_dir / f"{spec.name}.jar", "w", zipfile.ZIP_STORED) as archive:
+            with zipfile.ZipFile(
+                instance_dir / f"{spec.name}.jar", "w", zipfile.ZIP_STORED
+            ) as archive:
                 for entry, data in spec.jar_files.items():
                     info = zipfile.ZipInfo(entry, date_time=_FIXED_ZIP_TIME)
                     info.compress_type = zipfile.ZIP_STORED

@@ -212,8 +212,13 @@ def test_load_schema_too_new_exits_10(tmp_path: Path) -> None:
 
 def test_is_stale_detects_each_axis(tmp_path: Path) -> None:
     manifest_obj, _ = _build(_repo(tmp_path))
-    base = (manifest_obj.version, manifest_obj.index, "Vanilla",
-            manifest_obj.jar_size, manifest_obj.jar_mtime_ns)
+    base = (
+        manifest_obj.version,
+        manifest_obj.index,
+        "Vanilla",
+        manifest_obj.jar_size,
+        manifest_obj.jar_mtime_ns,
+    )
 
     assert not manifest.is_stale(manifest_obj, *base)
     assert manifest.is_stale(manifest_obj, "1.21.8", *base[1:])
@@ -225,8 +230,13 @@ def test_is_stale_detects_each_axis(tmp_path: Path) -> None:
 
 def test_is_stale_tolerates_two_seconds(tmp_path: Path) -> None:
     manifest_obj, _ = _build(_repo(tmp_path))
-    base = (manifest_obj.version, manifest_obj.index, "Vanilla",
-            manifest_obj.jar_size, manifest_obj.jar_mtime_ns)
+    base = (
+        manifest_obj.version,
+        manifest_obj.index,
+        "Vanilla",
+        manifest_obj.jar_size,
+        manifest_obj.jar_mtime_ns,
+    )
     assert not manifest.is_stale(manifest_obj, *base[:4], base[4] + 1_500_000_000)
 
 

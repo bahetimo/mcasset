@@ -10,7 +10,9 @@ from helpers.repo_factory import RepoFactory, minimal_repo
 from mcasset.cli import main
 
 
-def test_cfg_writes_config_and_scan(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_writes_config_and_scan(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = minimal_repo(tmp_path / "repo")
     code = main(["cfg", str(root)])
     out = capsys.readouterr().out
@@ -21,7 +23,9 @@ def test_cfg_writes_config_and_scan(home: Path, tmp_path: Path, capsys: pytest.C
     assert (home / "repo-scan.json").is_file()
 
 
-def test_cfg_without_path_shows_config(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_without_path_shows_config(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = minimal_repo(tmp_path / "repo")
     main(["cfg", str(root)])
     capsys.readouterr()
@@ -38,12 +42,16 @@ def test_cfg_without_config_exits_2(home: Path, capsys: pytest.CaptureFixture[st
     assert "错误：" in capsys.readouterr().err
 
 
-def test_cfg_invalid_path_exits_2(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_invalid_path_exits_2(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert main(["cfg", str(tmp_path / "nope")]) == 2
     assert "错误：" in capsys.readouterr().err
 
 
-def test_cfg_bad_structure_exits_3(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_bad_structure_exits_3(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = tmp_path / "repo"
     (root / "versions").mkdir(parents=True)
     assert main(["cfg", str(root)]) == 3
@@ -64,7 +72,9 @@ def test_cfg_all_indexes_missing_exits_5(
     assert not (home / "config.json").exists()
 
 
-def test_cfg_index_count_dedups(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_index_count_dedups(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = (
         RepoFactory(tmp_path / "repo")
         .add_index("5")
@@ -124,7 +134,9 @@ def test_cfg_warns_missing_index_but_succeeds(
     assert "警告：版本 1.9.9 找不到资源索引，已尝试 9.json、1.9.json。" in capsys.readouterr().err
 
 
-def test_cfg_uses_fallback_index(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cfg_uses_fallback_index(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = (
         RepoFactory(tmp_path / "repo")
         .add_index("1.7")
@@ -150,6 +162,7 @@ def test_cfg_warns_with_every_attempted_index(
 
 
 # --- 参数错误与退出码 ---------------------------------------------------
+
 
 def test_unknown_flag_exits_1(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:

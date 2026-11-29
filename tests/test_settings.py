@@ -103,7 +103,11 @@ def test_scan_omits_absent_optional_fields(home: Path, tmp_path: Path) -> None:
         jar_path="versions/A/A.jar",
         jar_size=10,
     )
-    repo_mod.save_scan(RepoScan(repo="D:/repo", scanned_at="2026-11-27T13:00:00+08:00", versions={"1.20.1": record}))
+    repo_mod.save_scan(
+        RepoScan(
+            repo="D:/repo", scanned_at="2026-11-27T13:00:00+08:00", versions={"1.20.1": record}
+        )
+    )
 
     payload = json.loads(Path(repo_mod.scan_file()).read_text(encoding="utf-8"))
     raw = payload["versions"]["1.20.1"]

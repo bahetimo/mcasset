@@ -69,7 +69,9 @@ def test_apply_writes_both_sources(repo_root: Path, tmp_path: Path) -> None:
         ),
     )
 
-    stats = materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+    stats = materialize.apply(
+        plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path)
+    )
 
     assert (tmp_path / "assets/minecraft/textures/a.png").read_bytes() == JAR_CONTENT
     assert (tmp_path / "assets/minecraft/sounds/a.ogg").read_bytes() == OBJECT_CONTENT
@@ -82,18 +84,24 @@ def test_apply_removes_files(repo_root: Path, tmp_path: Path) -> None:
     victim.write_bytes(b"x")
     plan = workspace.Plan(removes=["assets/minecraft/old.png"])
 
-    materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+    materialize.apply(
+        plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path)
+    )
 
     assert not victim.exists()
 
 
 def test_apply_missing_object_exits_8(repo_root: Path, tmp_path: Path) -> None:
     plan = _plan(
-        workspace.Write("assets/minecraft/sounds/x.ogg", manifest.Entry("0" * 40, 1, "objects"), "add")
+        workspace.Write(
+            "assets/minecraft/sounds/x.ogg", manifest.Entry("0" * 40, 1, "objects"), "add"
+        )
     )
 
     with pytest.raises(McassetError) as excinfo:
-        materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+        materialize.apply(
+            plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path)
+        )
 
     assert excinfo.value.exit_code == EXIT_PARTIAL
     assert "assets/minecraft/sounds/x.ogg" in excinfo.value.message
@@ -110,7 +118,9 @@ def test_apply_target_is_directory_exits_8(repo_root: Path, tmp_path: Path) -> N
     )
 
     with pytest.raises(McassetError) as excinfo:
-        materialize.apply(plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path))
+        materialize.apply(
+            plan, str(repo_root), str(repo_root / "versions/Vanilla/Vanilla.jar"), str(tmp_path)
+        )
 
     assert excinfo.value.exit_code == EXIT_PARTIAL
 

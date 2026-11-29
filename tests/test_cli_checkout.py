@@ -347,8 +347,12 @@ def test_scope_note_printed(
     _, out, _ = _run(capsys, "checkout", "1.20.1", "--exclude", "sounds")
     assert "注意：范围限定生效，工作区已移除 sounds 范围内的文件。" in out
 
-    _, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--exclude", "textures/block")
-    assert "注意：范围限定生效，工作区只保留 textures 内、且不在 textures/block 范围内的文件。" in out
+    _, out, _ = _run(
+        capsys, "checkout", "1.20.1", "--only", "textures", "--exclude", "textures/block"
+    )
+    assert (
+        "注意：范围限定生效，工作区只保留 textures 内、且不在 textures/block 范围内的文件。" in out
+    )
 
 
 def test_no_scope_note_without_scope(
@@ -426,8 +430,12 @@ def test_inconsistent_version_requires_instance(
     repo = (
         RepoFactory(tmp_path / "repo")
         .add_index("5")
-        .add_instance("A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"})
-        .add_instance("B", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"2222"})
+        .add_instance(
+            "A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"}
+        )
+        .add_instance(
+            "B", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"2222"}
+        )
         .build()
     )
     _run(capsys, "cfg", str(repo))
@@ -528,7 +536,10 @@ def test_stale_manifest_detected(
 
 
 def test_no_space_exits_6_without_writing(
-    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    repo: Path,
+    workspace_dir: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _run(capsys, "cfg", str(repo))
     monkeypatch.setattr(paths, "free_bytes", lambda _path: 1)
@@ -589,8 +600,12 @@ def test_shared_index_note(
     repo = (
         RepoFactory(tmp_path / "repo")
         .add_index("5")
-        .add_instance("A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"})
-        .add_instance("B", client_version="1.20.2", index="5", jar_files={"assets/minecraft/a.png": b"1"})
+        .add_instance(
+            "A", client_version="1.20.1", index="5", jar_files={"assets/minecraft/a.png": b"1"}
+        )
+        .add_instance(
+            "B", client_version="1.20.2", index="5", jar_files={"assets/minecraft/a.png": b"1"}
+        )
         .build()
     )
     _run(capsys, "cfg", str(repo))
@@ -671,5 +686,3 @@ def test_extra_positional_gives_hint(
     assert excinfo.value.code == EXIT_USAGE
     err = capsys.readouterr().err
     assert "逗号后不要留空格" in err
-
-

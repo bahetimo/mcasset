@@ -11,7 +11,9 @@ from mcasset import repo as repo_mod
 from mcasset.errors import EXIT_BAD_REPO, EXIT_NOT_CONFIGURED, McassetError
 
 
-def _repo(tmp_path: Path, instances: list[dict[str, object]], indexes: tuple[str, ...] = ("5",)) -> Path:
+def _repo(
+    tmp_path: Path, instances: list[dict[str, object]], indexes: tuple[str, ...] = ("5",)
+) -> Path:
     factory = RepoFactory(tmp_path / "repo")
     for index_id in indexes:
         factory.add_index(index_id)
@@ -158,8 +160,16 @@ def test_jar_size_differs(tmp_path: Path) -> None:
     root = _repo(
         tmp_path,
         [
-            {"name": "A", "client_version": "1.20.1", "jar_files": {"assets/minecraft/lang/a.json": b"x"}},
-            {"name": "B", "client_version": "1.20.1", "jar_files": {"assets/minecraft/lang/a.json": b"xx"}},
+            {
+                "name": "A",
+                "client_version": "1.20.1",
+                "jar_files": {"assets/minecraft/lang/a.json": b"x"},
+            },
+            {
+                "name": "B",
+                "client_version": "1.20.1",
+                "jar_files": {"assets/minecraft/lang/a.json": b"xx"},
+            },
         ],
     )
     record = _scan(root).versions["1.20.1"]
@@ -170,8 +180,16 @@ def test_jar_content_differs_with_same_size(tmp_path: Path) -> None:
     root = _repo(
         tmp_path,
         [
-            {"name": "A", "client_version": "1.20.1", "jar_files": {"assets/minecraft/lang/a.json": b"a" * 32}},
-            {"name": "B", "client_version": "1.20.1", "jar_files": {"assets/minecraft/lang/a.json": b"b" * 32}},
+            {
+                "name": "A",
+                "client_version": "1.20.1",
+                "jar_files": {"assets/minecraft/lang/a.json": b"a" * 32},
+            },
+            {
+                "name": "B",
+                "client_version": "1.20.1",
+                "jar_files": {"assets/minecraft/lang/a.json": b"b" * 32},
+            },
         ],
     )
     result = _scan(root)
@@ -241,7 +259,15 @@ def test_index_falls_back_to_major_minor_segment(tmp_path: Path) -> None:
 def test_index_attempts_are_deduplicated(tmp_path: Path) -> None:
     root = _repo(
         tmp_path,
-        [{"name": "Custom", "client_version": None, "version_id": None, "index": "5", "assets": "5"}],
+        [
+            {
+                "name": "Custom",
+                "client_version": None,
+                "version_id": None,
+                "index": "5",
+                "assets": "5",
+            }
+        ],
         indexes=(),
     )
     assert _scan(root).versions["Custom"].index_error == ["5.json"]
@@ -309,9 +335,12 @@ def test_resolve_index_of_reads_version_json(tmp_path: Path) -> None:
 
 
 def test_resolve_index_of_falls_back_to_major_minor(tmp_path: Path) -> None:
-    root = RepoFactory(tmp_path / "repo").add_index("1.7").add_instance(
-        "Legacy", client_version="1.7.10", index="9.9.9"
-    ).build()
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("1.7")
+        .add_instance("Legacy", client_version="1.7.10", index="9.9.9")
+        .build()
+    )
     index, tried = repo_mod.resolve_index_of(str(root), repo_mod.instance_jar_rel("Legacy"))
     assert index == "1.7"
     assert index is not None and tried == []

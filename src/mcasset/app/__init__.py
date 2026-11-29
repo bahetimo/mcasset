@@ -48,5 +48,3 @@ def warn(text: str) -> Event:
 def note(text: str) -> Event:
     """跟在警告后面的补充说明，自己不再带「警告：」前缀。"""
     return Event("note", text)
-
-

@@ -16,6 +16,7 @@ _UNSAFE_NAME = re.compile(r'[\\/:*?"<>|]')
 
 _SPEC = jsonfile.Spec("清单文件", SCHEMA, "加 --rebuild 重新生成，或删除该清单文件后重试。")
 
+
 def cache_name(version: str) -> str:
     """版本号来自版本 json，不能假设它一定是安全的文件名。"""
     return _UNSAFE_NAME.sub("_", version) + ".json"

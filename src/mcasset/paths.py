@@ -54,9 +54,9 @@ def display(path: str | os.PathLike[str]) -> str:
     """返回给人看的路径：去掉扩展前缀，保留正斜杠。"""
     p = os.fspath(path).replace("\\", "/")
     if p.startswith("//?/UNC/"):
-        return "//" + p[len("//?/UNC/"):]
+        return "//" + p[len("//?/UNC/") :]
     if p.startswith("//?/"):
-        return p[len("//?/"):]
+        return p[len("//?/") :]
     return p
 
 

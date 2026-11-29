@@ -98,7 +98,10 @@ def test_snapshot_cfg_first(
         .add_index("5", {"minecraft/sounds/b.ogg": b"object-b"})
         .add_instance("Vanilla", client_version="1.20.1", index="5", jar_files=JAR_V1)
         .add_instance(
-            "Copy", client_version="1.20.1", index="5", jar_files={k: v + b"x" for k, v in JAR_V1.items()}
+            "Copy",
+            client_version="1.20.1",
+            index="5",
+            jar_files={k: v + b"x" for k, v in JAR_V1.items()},
         )
         .add_instance("Ghost", client_version="9.9.9", index="9.9.9")
         .build()
@@ -281,8 +284,5 @@ def test_normalize_replaces_unstable_parts() -> None:
         "反斜杠：C:\\work\\ws\\repo\n"
     )
     assert normalize(text, roots) == (
-        "耗时 <elapsed> 秒\n"
-        "扫描：<time>\n"
-        "配置已保存：<ws>/repo\n"
-        "反斜杠：<ws>\\repo\n"
+        "耗时 <elapsed> 秒\n扫描：<time>\n配置已保存：<ws>/repo\n反斜杠：<ws>\\repo\n"
     )

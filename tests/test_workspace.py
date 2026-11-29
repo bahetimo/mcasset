@@ -36,40 +36,60 @@ def _put(root: Path, data: bytes, path: str = PATH) -> workspace.Record:
 
 
 def _state(records: dict[str, workspace.Record], repo: str = REPO) -> workspace.State:
-    return workspace.State(repo=repo, version="1.20.1", index="5", checked_out_at="t", files=records)
+    return workspace.State(
+        repo=repo, version="1.20.1", index="5", checked_out_at="t", files=records
+    )
 
 
 # --- 目录判定 -----------------------------------------------------------------
 
 
 def test_dir_status_empty_is_full(tmp_path: Path) -> None:
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FULL
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.FULL
+    )
 
 
 def test_dir_status_foreign_content(tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("x", encoding="utf-8")
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FOREIGN
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.FOREIGN
+    )
 
 
 def test_dir_status_marker_without_state_is_full(tmp_path: Path) -> None:
     (tmp_path / ".mcasset").mkdir()
     (tmp_path / "assets").mkdir()
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.FULL
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.FULL
+    )
 
 
 def test_dir_status_incremental(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}))
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.INCREMENTAL
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.INCREMENTAL
+    )
 
 
 def test_dir_status_repo_mismatch_is_case_insensitive(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}, repo="d:/games/.Minecraft"))
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.INCREMENTAL
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.INCREMENTAL
+    )
 
 
 def test_dir_status_other_repo(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}, repo="D:/Other/.minecraft"))
-    assert workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path))) is workspace.DirStatus.REPO_MISMATCH
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.REPO_MISMATCH
+    )
 
 
 def test_content_count_ignores_marker(tmp_path: Path) -> None:

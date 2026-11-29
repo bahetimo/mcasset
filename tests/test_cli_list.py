@@ -68,7 +68,9 @@ def _sample() -> dict[str, VersionRecord]:
 # --- 默认视图 -----------------------------------------------------------------
 
 
-def test_list_table_and_notes(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_table_and_notes(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     _save_scan(tmp_path, _sample())
 
     assert main(["list"]) == 0
@@ -121,7 +123,9 @@ def test_list_shared_index_notes_are_sorted(
 # --- 分组视图 -----------------------------------------------------------------
 
 
-def test_list_by_index_groups(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_by_index_groups(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     _save_scan(tmp_path, _sample())
 
     assert main(["list", "--by-index"]) == 0
@@ -266,13 +270,17 @@ def test_list_without_config_exits_2(home: Path, capsys: pytest.CaptureFixture[s
     assert "错误：" in capsys.readouterr().err
 
 
-def test_list_without_scan_exits_2(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_without_scan_exits_2(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     settings.save_config((tmp_path / "repo").as_posix())
     assert main(["list"]) == 2
     assert "错误：" in capsys.readouterr().err
 
 
-def test_list_corrupt_scan_exits_11(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_corrupt_scan_exits_11(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     settings.save_config((tmp_path / "repo").as_posix())
     path = Path(repo_mod.scan_file())
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -282,7 +290,9 @@ def test_list_corrupt_scan_exits_11(home: Path, tmp_path: Path, capsys: pytest.C
     assert "错误：" in capsys.readouterr().err
 
 
-def test_list_schema_too_new_exits_10(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_schema_too_new_exits_10(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     settings.save_config((tmp_path / "repo").as_posix())
     path = Path(repo_mod.scan_file())
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -309,7 +319,9 @@ def test_list_extra_positional_exits_1(home: Path, capsys: pytest.CaptureFixture
 # --- 与配置、仓库的关系 -------------------------------------------------------
 
 
-def test_ac01_three_way_counts(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_ac01_three_way_counts(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = (
         RepoFactory(tmp_path / "repo")
         .add_index("5")
@@ -335,10 +347,15 @@ def test_ac01_three_way_counts(home: Path, tmp_path: Path, capsys: pytest.Captur
     assert main(["list", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["count"] == cfg_versions == len(payload["versions"])
-    assert len({item["index"] for item in payload["versions"] if item["index"] is not None}) == cfg_indexes
+    assert (
+        len({item["index"] for item in payload["versions"] if item["index"] is not None})
+        == cfg_indexes
+    )
 
 
-def test_list_does_not_touch_repo(home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_list_does_not_touch_repo(
+    home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = minimal_repo(tmp_path / "repo")
     assert main(["cfg", str(root)]) == 0
     capsys.readouterr()

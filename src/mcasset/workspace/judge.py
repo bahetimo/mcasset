@@ -34,7 +34,9 @@ def classify(root: str, repo_root: str, state: State | None) -> DirStatus:
     状态由调用方传入，避免同一次检出读两遍。
     """
     if state is not None:
-        return DirStatus.INCREMENTAL if same_repo(state.repo, repo_root) else DirStatus.REPO_MISMATCH
+        return (
+            DirStatus.INCREMENTAL if same_repo(state.repo, repo_root) else DirStatus.REPO_MISMATCH
+        )
     if paths.is_dir(paths.join(root, STATE_DIR)):
         return DirStatus.FULL
     return DirStatus.FOREIGN if content_count(root) else DirStatus.FULL

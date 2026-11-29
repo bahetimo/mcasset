@@ -29,9 +29,7 @@ def resolve_version(wanted: str, show_all: bool, scan: RepoScan) -> str:
             "请先执行 mcasset cfg <仓库路径> 扫描仓库。",
         )
 
-    match = repo_mod.resolve(
-        wanted, {name: record.index for name, record in scan.versions.items()}
-    )
+    match = repo_mod.resolve(wanted, {name: record.index for name, record in scan.versions.items()})
     if match.kind == "found" and match.version is not None:
         return match.version
 
@@ -102,9 +100,7 @@ def guard_dir(
         )
 
 
-def note_index_drift(
-    events: list[Event], record: VersionRecord, version: str, index: str
-) -> None:
+def note_index_drift(events: list[Event], record: VersionRecord, version: str, index: str) -> None:
     """扫描缓存的索引与实际解析不一致时提示，但始终用当前解析结果。"""
     if record.index == index:
         return

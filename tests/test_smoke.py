@@ -28,6 +28,10 @@ def test_unknown_flag_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_error_renders_two_parts() -> None:
     """错误必须包含「发生了什么 + 下一步做什么」。"""
-    err = McassetError(EXIT_BAD_REPO, "仓库缺少 assets/indexes 目录。", "请确认路径指向 .minecraft 根目录。")
-    assert err.render() == "错误：仓库缺少 assets/indexes 目录。\n请确认路径指向 .minecraft 根目录。"
+    err = McassetError(
+        EXIT_BAD_REPO, "仓库缺少 assets/indexes 目录。", "请确认路径指向 .minecraft 根目录。"
+    )
+    assert (
+        err.render() == "错误：仓库缺少 assets/indexes 目录。\n请确认路径指向 .minecraft 根目录。"
+    )
     assert err.exit_code == 3
