@@ -42,6 +42,18 @@ HEADER = re.compile(r"^(?P<kind>[a-z]+)(?:\((?P<scope>[a-z0-9-]+)\))?: (?P<desc>
 ZERO = "0" * 40
 
 
+def _configure_stdio() -> None:
+    """Windows 控制台默认不是 UTF-8，打印中文会抛 UnicodeEncodeError。
+
+    CI 的 windows runner 与 cmd 都是这种情况；Git Bash 本来就是 UTF-8，
+    重设无副作用。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def _run(args: list[str], **kwargs: object) -> int:
     print(f"$ {' '.join(args)}", flush=True)
     return subprocess.call(args, cwd=ROOT, **kwargs)  # type: ignore[arg-type]
@@ -242,4 +254,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    _configure_stdio()
     raise SystemExit(main(sys.argv[1:]))

@@ -9,6 +9,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Windows runner 的默认编码不是 UTF-8，Python 子进程打印中文会抛异常
+  PYTHONIOENCODING: utf-8
+
 jobs:
   check:
     name: py${{ matrix.python }} / ${{ matrix.os }}
