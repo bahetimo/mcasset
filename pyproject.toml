@@ -13,7 +13,12 @@ dependencies = []
 mcasset = "mcasset.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17,<0.18",
+    "mypy>=2.4,<3",
+    "vulture>=2.16,<3",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -24,3 +29,26 @@ packages = ["src/mcasset"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+# ignore/ 是本地草稿，不进 git，也不该被检查
+extend-exclude = ["ignore", ".var", ".githooks"]
+
+[tool.ruff.lint]
+# E/F/W 是正确性（未定义名、未使用导入、语法），I 是导入顺序，UP/B/SIM 是
+# 现代化与陷阱，RUF 里排除全角标点后剩下的都有实际意义，D100 只要求模块
+# docstring——项目里小函数不写 docstring 是既定风格，D101/D103 噪声太大。
+# PLC0415 禁止函数内 import：拆分时出现的临时写法会被它挡住。
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "D100", "PLC0415"]
+# 中文注释必然出现全角标点，这三条在中文项目里只会制造噪声。
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true

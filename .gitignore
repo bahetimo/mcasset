@@ -14,6 +14,10 @@ dist/
 .coverage
 htmlcov/
 
+# 检查工具的缓存
+.ruff_cache/
+.mypy_cache/
+
 # 本地运行期数据（开发时 MCASSET_HOME 指到 .var/）
 .var/
 .env
