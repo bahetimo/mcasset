@@ -28,12 +28,13 @@ build-backend = "hatchling.build"
 packages = ["src/mcasset"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "check"]
+markers = ["gate: 提交前必过；tests/ 下的行为用例不带此标记"]
 
 [tool.ruff]
 target-version = "py310"
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "check"]
 # ignore/ 是本地草稿，不进 git，也不该被检查
 extend-exclude = ["ignore", ".var", ".githooks"]
 

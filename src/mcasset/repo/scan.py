@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from .. import paths
 from ..errors import EXIT_BAD_REPO, EXIT_NOT_CONFIGURED, McassetError
-from .index import _resolve_index, _version_of
+from .index import resolve_index, version_of
 from .layout import INDEXES_DIR, VERSIONS_DIR, instance_jar_rel
 from .model import VersionRecord
 
@@ -77,8 +77,8 @@ def scan(repo: str) -> ScanResult:
         if warning:
             result.warnings.append(warning)
 
-        version = _version_of(data, name)
-        index, tried = _resolve_index(repo, data, version)
+        version = version_of(data, name)
+        index, tried = resolve_index(repo, data, version)
         jar_rel = instance_jar_rel(name)
         jar_abs = paths.join(repo, jar_rel)
         jar_exists = paths.is_file(jar_abs)

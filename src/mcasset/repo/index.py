@@ -14,7 +14,7 @@ from ..errors import EXIT_VERSION_NOT_FOUND, McassetError
 from .layout import INDEXES_DIR
 
 
-def _version_of(data: dict[str, object], dirname: str) -> str:
+def version_of(data: dict[str, object], dirname: str) -> str:
     """按 `clientVersion` → `id` → 目录名的顺序确定版本号。"""
     for key in ("clientVersion", "id"):
         value = data.get(key)
@@ -47,9 +47,7 @@ def _index_candidates(data: dict[str, object], version: str) -> Iterator[str]:
         yield f"{matched.group(1)}.{matched.group(2)}"
 
 
-def _resolve_index(
-    repo: str, data: dict[str, object], version: str
-) -> tuple[str | None, list[str]]:
+def resolve_index(repo: str, data: dict[str, object], version: str) -> tuple[str | None, list[str]]:
     """按 `assetIndex.id` → `assets` → 主次段逐级尝试。
 
     命中即返回 `(索引 id, [])`；全部失败返回 `(None, 已尝试的文件名)`，按尝试顺序、已去重。
@@ -113,4 +111,4 @@ def resolve_index_of(repo: str, jar_rel: str) -> tuple[str | None, list[str]]:
     仓库可能已补全索引文件。
     """
     data = load_version_json(paths.join(repo, _version_json_rel(jar_rel)))
-    return _resolve_index(repo, data, _version_of(data, _instance_of(jar_rel)))
+    return resolve_index(repo, data, version_of(data, _instance_of(jar_rel)))

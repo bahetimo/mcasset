@@ -1,4 +1,4 @@
-"""结构约束：依赖方向与单文件规模。
+"""结构约束：依赖方向、封装边界与单文件规模。
 
 只写在文档里的分层会腐化——「新命令图省事直接 import repo」这类捷径靠人工 review
 挡不住。这里按 AST 扫导入，违反即失败。
@@ -14,7 +14,11 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "mcasset"
+import kit
+
+pytestmark = pytest.mark.gate
+
+SRC = kit.SRC
 
 BASE = {"paths", "errors", "order", "text", "clock", "jsonfile", "settings"}
 
@@ -31,7 +35,7 @@ ALLOWED = {
 
 
 def _modules() -> list[Path]:
-    return sorted(path for path in SRC.rglob("*.py") if "__pycache__" not in path.parts)
+    return kit.sources()
 
 
 def _layer(path: Path) -> str:
@@ -112,3 +116,23 @@ def test_app_does_not_know_argparse() -> None:
             if isinstance(node, ast.ImportFrom) and node.module == "argparse":
                 offenders.append(path.name)
     assert not offenders, f"用例层导入了 argparse：{offenders}"
+
+
+def test_no_private_cross_module_imports() -> None:
+    """同包内也不许导入下划线名字：名字带下划线就是实现细节。
+
+    重构时 `plan` 直接导入 `judge._physical`，两个模块被迫同步演化；这类耦合
+    不会被依赖方向的规则拦住，因为它们在同一个包里。
+    """
+    offenders = kit.private_imports()
+    assert not offenders, "导入了别的模块的私有名字：\n" + "\n".join(offenders)
+
+
+def test_commands_do_not_print() -> None:
+    """命令层只做参数 → 请求 → 渲染，输出走 console。
+
+    直接 print 会让「哪条消息进 stdout、哪条进 stderr」散在调用点，
+    补上「警告：」前缀这类格式也无从统一。
+    """
+    offenders = kit.prints_in_commands()
+    assert not offenders, "命令层直接 print：\n" + "\n".join(offenders)
