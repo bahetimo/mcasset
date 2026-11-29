@@ -62,13 +62,10 @@ def load_scan() -> RepoScan:
         if isinstance(jar_size, bool) or not isinstance(jar_size, int):
             raise jsonfile.corrupt(_SCAN_SPEC, f"版本 {version} 的字段 jar_size 应为整数")
         index_error = raw.get("index_error")
-        if index_error is not None:
-            if not isinstance(index_error, list) or not all(
-                isinstance(i, str) for i in index_error
-            ):
-                raise jsonfile.corrupt(
-                    _SCAN_SPEC, f"版本 {version} 的字段 index_error 应为字符串数组"
-                )
+        if index_error is not None and (
+            not isinstance(index_error, list) or not all(isinstance(i, str) for i in index_error)
+        ):
+            raise jsonfile.corrupt(_SCAN_SPEC, f"版本 {version} 的字段 index_error 应为字符串数组")
         if index is None and index_error is None:
             raise jsonfile.corrupt(
                 _SCAN_SPEC, f"版本 {version} 的 index 为 null，但字段 index_error 缺失"

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from mcasset import settings
 from mcasset import repo as repo_mod
-from mcasset.repo import RepoScan, VersionRecord
+from mcasset import settings
 from mcasset.errors import EXIT_CORRUPT, EXIT_NOT_CONFIGURED, EXIT_SCHEMA_TOO_NEW, McassetError
+from mcasset.repo import RepoScan, VersionRecord
 
 
 def _write(path: Path, payload: object) -> None:

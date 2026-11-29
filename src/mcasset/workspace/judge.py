@@ -53,9 +53,13 @@ def physical(root: str, path: str, record: Record) -> tuple[Physical, Record]:
         return "missing", record
     size, mtime_ns = info
 
-    if record.size is not None and record.mtime_ns is not None:
-        if size == record.size and abs(mtime_ns - record.mtime_ns) <= MTIME_TOLERANCE:
-            return "unchanged", record
+    if (
+        record.size is not None
+        and record.mtime_ns is not None
+        and size == record.size
+        and abs(mtime_ns - record.mtime_ns) <= MTIME_TOLERANCE
+    ):
+        return "unchanged", record
 
     try:
         digest = paths.sha1_file(paths.join(root, path))

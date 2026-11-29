@@ -10,9 +10,7 @@ from .model import Entry, Manifest
 def _keep(name: str) -> bool:
     if not name.startswith(ASSETS_PREFIX) or name == ASSETS_PREFIX:
         return False
-    if name.endswith(".class") or name.startswith("META-INF/"):
-        return False
-    return True
+    return not name.endswith(".class") and not name.startswith("META-INF/")
 
 
 def _dedupe_case(files: dict[str, Entry]) -> int:

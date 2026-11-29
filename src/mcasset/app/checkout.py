@@ -160,7 +160,8 @@ def _scope_arg(values: list[str], flag: str) -> list[str]:
             raise McassetError(
                 EXIT_USAGE,
                 f'{flag} 的取值含全角逗号或顿号："{text}"。',
-                f"请改用英文逗号（{flag} textures,lang），或重复给出（{flag} textures {flag} lang）。",
+                f"请改用英文逗号（{flag} textures,lang），"
+                f"或重复给出（{flag} textures {flag} lang）。",
             )
         items = manifest.parse_scope(text)
         if not items:

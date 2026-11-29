@@ -60,7 +60,7 @@ def _diff(name: str, expected: dict, actual: dict) -> str:
     lines = [f"快照不一致：{name}"]
     if len(expected["steps"]) != len(actual["steps"]):
         lines.append(f"  步数 {len(expected['steps'])} → {len(actual['steps'])}")
-    for index, (exp, act) in enumerate(zip(expected["steps"], actual["steps"]), 1):
+    for index, (exp, act) in enumerate(zip(expected["steps"], actual["steps"], strict=True), 1):
         if exp["code"] != act["code"]:
             lines.append(f"  第 {index} 步退出码 {exp['code']} → {act['code']}")
         for key, label in (("out", "stdout"), ("err", "stderr")):

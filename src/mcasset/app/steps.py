@@ -72,8 +72,8 @@ def pick_instance(instance: str | None, version: str, record: VersionRecord) -> 
     if not record.consistent:
         raise McassetError(
             EXIT_INSTANCE_REQUIRED,
-            f"版本 {version} 有 {len(record.instances)} 个实例且不一致（{record.reason or '原因未知'}），"
-            "无法确定使用哪个。",
+            f"版本 {version} 有 {len(record.instances)} 个实例且不一致"
+            f"（{record.reason or '原因未知'}），无法确定使用哪个。",
             "请用 --instance 指定：" + "、".join(record.instances) + "。",
         )
     return record.selected

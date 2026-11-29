@@ -12,12 +12,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import shutil
 import tempfile
-from typing import Any, BinaryIO, Iterable
+from collections.abc import Iterable
+from typing import Any, BinaryIO
 
 WINDOWS = os.name == "nt"
 
@@ -88,7 +90,7 @@ def read_bytes(path: str | os.PathLike[str]) -> bytes:
 
 
 def read_text(path: str | os.PathLike[str]) -> str:
-    with open(fs(path), "r", encoding="utf-8-sig", newline="") as handle:
+    with open(fs(path), encoding="utf-8-sig", newline="") as handle:
         return handle.read()
 
 
@@ -109,10 +111,8 @@ def write_json(path: str | os.PathLike[str], data: Any) -> None:
             handle.write("\n")
         os.replace(temp, target)
     except BaseException:
-        try:
+        with contextlib.suppress(OSError):
             os.remove(temp)
-        except OSError:
-            pass
         raise
 
 

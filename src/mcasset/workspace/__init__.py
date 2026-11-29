@@ -20,14 +20,14 @@ from .store import (
 )
 
 __all__ = [
-    "DirStatus",
     "MTIME_TOLERANCE",
-    "Physical",
-    "Plan",
-    "Record",
     "SCHEMA",
     "STATE_DIR",
     "STATE_NAME",
+    "DirStatus",
+    "Physical",
+    "Plan",
+    "Record",
     "State",
     "TargetEntry",
     "Write",

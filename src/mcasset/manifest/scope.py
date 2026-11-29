@@ -53,9 +53,7 @@ class Scope:
         relative = _relative(path)
         if self.only and not any(_hit(relative, item) for item in self.only):
             return False
-        if any(_hit(relative, item) for item in self.exclude):
-            return False
-        return True
+        return not any(_hit(relative, item) for item in self.exclude)
 
     def select(self, files: dict[str, Entry]) -> dict[str, Entry]:
         if not self.only and not self.exclude:

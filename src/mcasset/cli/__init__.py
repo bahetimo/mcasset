@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
         return _report(aborted.error)
     except McassetError as err:
         return _report(err)
-    except Exception as exc:  # noqa: BLE001 - 兜底，保证不把堆栈暴露给用户
+    except Exception as exc:
         print(f"错误：执行命令时发生未预期的错误：{exc}", file=sys.stderr)
         print("这不是预期内的情况，请记录执行的命令与完整输出后再反馈。", file=sys.stderr)
         return EXIT_USAGE

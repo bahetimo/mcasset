@@ -400,18 +400,16 @@ def test_object_path_uses_two_char_shard(tmp_path: Path) -> None:
 
 
 def test_open_jar_missing_exits_8(tmp_path: Path) -> None:
-    with pytest.raises(McassetError) as excinfo:
-        with repo_mod.open_jar(str(tmp_path / "nope.jar")):
-            pass
+    with pytest.raises(McassetError) as excinfo, repo_mod.open_jar(str(tmp_path / "nope.jar")):
+        pass
     assert excinfo.value.exit_code == 8
 
 
 def test_open_jar_broken_exits_8(tmp_path: Path) -> None:
     target = tmp_path / "broken.jar"
     target.write_bytes(b"not a zip")
-    with pytest.raises(McassetError) as excinfo:
-        with repo_mod.open_jar(str(target)):
-            pass
+    with pytest.raises(McassetError) as excinfo, repo_mod.open_jar(str(target)):
+        pass
     assert excinfo.value.exit_code == 8
 
 

@@ -19,9 +19,9 @@ from .store import (
 )
 
 __all__ = [
+    "SCHEMA",
     "Entry",
     "Manifest",
-    "SCHEMA",
     "Scope",
     "build",
     "cache_name",

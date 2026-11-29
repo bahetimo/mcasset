@@ -214,7 +214,7 @@ def test_adopt_keeps_foreign_files(
     keep = workspace_dir / "notes.txt"
     keep.write_text("x", encoding="utf-8")
 
-    code, out, _ = _run(capsys, "checkout", "1.20.1", "--adopt")
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--adopt")
 
     assert code == EXIT_OK
     assert keep.exists()
@@ -291,7 +291,7 @@ def test_scoped_switch_removes_out_of_scope_files(
     _run(capsys, "cfg", str(repo))
     _run(capsys, "checkout", "1.20.1")
 
-    code, out, _ = _run(capsys, "checkout", "1.21.8", "--only", "textures")
+    code, _, _ = _run(capsys, "checkout", "1.21.8", "--only", "textures")
 
     assert code == EXIT_OK
     assert (workspace_dir / "assets/minecraft/textures/item/stick.png").exists()
