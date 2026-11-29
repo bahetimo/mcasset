@@ -76,6 +76,7 @@ def test_dir_status_incremental(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.skipif(os.name != "nt", reason="大小写不敏感是 Windows 文件系统的行为")
 def test_dir_status_repo_mismatch_is_case_insensitive(tmp_path: Path) -> None:
     workspace.save_state(str(tmp_path), _state({}, repo="d:/games/.Minecraft"))
     assert (
