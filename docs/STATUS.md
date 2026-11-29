@@ -6,54 +6,49 @@
 
 ## 任务
 
-- 目标：把扁平的 9 个模块按「命令层 / 用例层 / 领域层 / 基础层」重新划分，只搬不改
-- 判据：重构前后外部行为逐字相同——12 份命令输出快照 + 原有 197 条语义断言
-- 规格：`docs/spec/module-layout.md`（五个阶段、8 条决策、7 条行为约束）
+- 目标：给提交与推送加自动化门禁，覆盖格式、lint、类型、死代码、分层边界、注释规范与文档关联
+- 判据：上一轮审查发现的 15 类问题逐条能由某个检查拦住；重复实现与「注释与实现矛盾」两类明确不可靠自动化
+- 方式：先让基线全绿再开门禁——否则钩子一开就红，只会被 `--no-verify` 绕过
 - 分支：`main`
-- 时间：2026-11-28 21:40 → 23:20
+- 时间：2026-11-29 16:11 → 17:20
 
 ## 开始前
 
-- HEAD：`3f6b2e9 docs: 记录文档重构的任务状态`
-- 工作区：干净，无未提交改动
-- 测试：`uv run pytest -q` → 197 passed（实际 200 个 `def test`，3 个被同名覆盖，从未运行）
-- 代码现状：`src/` 2494 行 / 9 个模块；`cli.py` 716 行、32 个顶层定义，checkout 一段 353 行；`config`／`manifest`／`workspace` 各自掺 3–4 种职责
+- HEAD：`4209444 style: 清掉注释里的契约编号与失效路径`
+- 工作区：干净
+- 测试：`uv run pytest -q` → 306 passed
+- 现状：唯一的自动化检查是 `tests/test_architecture.py` 与 306 条断言，都要等全量 `pytest` 才跑；没有 lint、类型、死代码检查，也没有任何钩子或 CI
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `docs: 新增模块分层重构规格` | 五阶段、目标目录树、依赖规则表、8 条决策、7 条行为约束、7 项测试清单 |
-| `docs: 追加结构约束并修正文档漂移` | AGENTS.md 补三条结构约束；README 两处仍指向已删除的 `specification.md`；`architecture.md` 的「骨架」「189 项」与重复行 |
-| `chore(test): 新增命令输出快照与归一化` | 12 个场景，按渲染分支选；归一化只替换耗时、时间戳、绝对路径、行尾四类 |
-| `test(cli): 补目录冲突与实例选择的断言` | 「目录冲突先于清单生成」与 `--instance` 成功路径此前都只有半个断言 |
-| `refactor(cli): 命令层拆为 parser、dispatch、用例与渲染` | 716 → 5 个模块；截断规则收敛进 `text.py`；同时落实 D-08（按 `jar_path` 定位版本 json） |
-| `refactor: 三份 JSON 校验合并为 jsonfile` | 约 109 行同构代码归一，并修掉配置侧漏捕 `OSError` 的漂移 |
-| `refactor(config): 全局配置改为 settings，扫描结果随仓库域走` | `repo` 不再从 `config` 导入领域模型；时间戳独立成 `clock.py` |
-| `refactor(repo): 拆为布局、模型、索引、扫描、读取、存储六块` | 502 → 6 个文件，最大 148 行 |
-| `refactor(manifest): 拆为模型、生成、存储、范围四块，版本解析移入仓库域` | `resolve` 移到 `repo/resolve.py` |
-| `refactor(workspace): 拆为模型、存储、判定、计划四块，物化层更名 materialize` | 顺带删掉仅测试使用的 `dir_status` |
-| `test: 新增结构约束检查` | 依赖方向与单文件规模转成 AST 检查；未登记依赖规则的模块直接失败 |
-| `refactor: 抽出用例层，命令层只解析与渲染` | `app/` 承载编排；进度与警告变成有序事件，失败时由入口统一重放；结构检查加上「`cli` 不导入领域包」「`app` 不认 argparse」 |
-| 本次提交 `docs: 重画架构分层并收口任务状态` | 重写 `architecture.md` 分层与目录树、`AGENTS.md` 目录树、本文件；规格状态改「已实现」 |
+| `chore(deps): 引入 ruff、mypy、vulture 与检查配置` | 三者进 dev 依赖并锁次版本；规则集显式排除全角标点与 magic value；`ignore/` 不进检查 |
+| `style: 统一代码格式` | `ruff format` 一次，19 文件 276 行，只动换行与括号 |
+| `style: 修掉 ruff 报出的其余基线问题` | 23 处：自动修 13 处，手工 12 处（长行、嵌套 if、函数内 import、zip strict） |
+| `refactor(paths): 删掉未使用的 read_bytes` | vulture 报出后逐个引用点确认，测试用的是 pathlib 的同名方法 |
+| `fix: 修 mypy 报出的 5 处类型问题` | `NoReturn`、`IO[bytes]`、Protocol 只读属性 |
+| `test: 结构约束迁入 check/ 并补封装规则` | 新增「不导入私有名字」（同包也算）与「命令层不 print」；当场抓到 `repo/scan` 从 `index` 导入两个私有函数，改为公开名 |
+| `test: 新增注释、常量、文档引用与版本号检查` | 编号引用、路径字面量重复、文档代码路径/符号/链接、版本号镜像 |
+| `test: 新增门禁元测试` | 每条检查喂违规样本必须报错、喂合规样本必须不报；另断言 `docs/spec/` 不被扫描 |
+| `chore: 新增门禁脚本与 git 钩子` | `check/gate.py` 四个阶段；`.githooks/` 三个钩子；逐提交 import 用 `git archive` 解到临时目录 |
+| `ci: 新增 GitHub Actions 工作流` | 矩阵 py3.10/3.13 × ubuntu/windows；判据直接调 `gate.py ci`，不在 YAML 里重抄命令 |
+| 本次提交 `docs: 补门禁说明并去掉写死的测试数` | AGENTS.md 命令表、目录树、约束；README 快速开始与技术约束；`architecture.md` 的项数改为按需统计 |
 
 ## 结束后
 
 - HEAD：本文件所在提交，短哈希用 `git log -1 --format=%h -- docs/STATUS.md` 取得
 - 工作区：干净，任务改动全部提交
-- 测试：`uv run pytest -q` → 306 passed（197 条原有断言 + 12 份快照 + 结构检查等新增项）
+- 测试：`uv run pytest -q` → 322 passed；其中 `pytest -m gate` 107 项（约 2 秒），供提交前使用
+- 门禁：`gate.py commit` 约 5 秒，`gate.py push` 约 21 秒；提交与推送各实测被拦下与放行一次
 - 核对：
-  - 12 份快照在每一次结构性提交后都逐字相等；过程中两次拦下真实回归（`cfg` 补充说明被加上「警告：」前缀、范围参数报错提前到清单生成之前）
-  - `src/mcasset/` 无文件超过 250 行，最大为 `app/checkout.py`
-  - `tests/test_architecture.py` 覆盖依赖方向、单文件规模、`app` 不认 argparse
-  - 收尾复核补掉三处拆分遗漏：`repo/index.py` 与 `repo/scan.py` 漏 `json` 导入（版本 json 损坏时抛 `NameError`，两条降级路径各补一条回归测试）、`scope.py` 漏 `Entry`、`build.py` 重复定义 `ASSETS_PREFIX`
+  - `ruff check`、`ruff format --check`、`mypy`、`vulture` 对 `src/`、`tests/`、`check/` 全绿
+  - 逐提交 import 对本次的提交逐个验证通过
+  - 元测试覆盖六个检查函数的正反两面
 
-## 与规格的偏差
+## 与计划的偏差
 
-实现中发现规格有几处不成立，按「契约优先、其次一致的工程判断」处理，并记在这里：
-
-- **`repo-scan.json` 的读写没留在 `settings`**：规格把它划给 `settings`，但那份文件的字段由仓库域定义，`settings` 要写它就得导入 `repo/model`，形成基础层反向依赖领域层。改为放在 `repo/store.py`，读写跟着数据走。
-- **时间戳没进 `text.py`**：规格把 `now_iso` 划给展示文本层，但它是写入用的时间戳，不是展示规则。独立成 `clock.py`。
-- **提交数比规格预估的多**：`repo`／`manifest`／`workspace` 三次拆包各自独立可验证，合并提交会失去「单次可回滚」的性质；`jar_path` 修正与 `cli` 拆包合并提交，因为签名变更与文件搬迁互相依赖，拆开会产生一个测试无法通过的中间提交。
-- **用例层多了一个事件机制**：规格只说「进度与警告记成有序事件」，没写失败时怎么办。实现里 `Aborted` 把失败前的事件随错误带到命令层入口，入口先重放事件、再按退出码结束——否则「警告出现在错误之前」这条顺序保不住。
-- **`manifest` 的缺文件列表截断未并入 `text.py`**：那不是 `--all` 规则，格式与措辞都不同，强行合并会把两条规则搅在一起。
+- **格式化先于 lint 修复**：原计划先修 lint 再统一格式，实测 73 处违规里 54 处是超长行，`ruff format` 能解决 50 处。改成先格式化再修剩余 12 处，避免手工改完又被格式化覆盖。
+- **检查函数全部收进 `check/kit.py`**：原计划每个检查自带工具函数，写元测试时发现需要「输入根目录、返回违规列表」的统一形态，否则无法对检查本身做断言。
+- **`docs/spec/` 排除在文档检查之外**：那是当时实现计划的快照，保留旧路径是刻意的；元测试里专门断言它不被扫描。
+- **提交信息校验的 merge 例外**：`Merge` 与 `Revert` 开头的信息跳过校验，否则 rebase 与合并会产生误报。

@@ -109,7 +109,11 @@ tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具
   golden/        12 份命令输出快照
-  test_*.py      按模块划分的测试
+  test_*.py      按模块划分的行为用例
+check/
+  gate.py        门禁入口：commit / push / ci / commit-msg
+  kit.py         检查共用：收集源文件、解析 AST、抽文档引用
+  test_*.py      结构、注释、常量、文档与版本检查，以及验证检查本身的元测试
 docs/
   requirement.md  decisions.md  architecture.md  STATUS.md
   contract/  spec/  note/
@@ -140,4 +144,4 @@ MVP 不实现，但数据模型已留位，避免后续改格式：
 | `cfg`：结构校验、版本号来源、索引回退、实例排序与一致性 | 已实现 |
 | `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
-| 测试 | 306 项，含 12 份输出快照与结构约束检查 |
+| 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |

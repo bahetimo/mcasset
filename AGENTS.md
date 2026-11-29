@@ -6,9 +6,12 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 | 命令 | 用途 |
 |---|---|
-| `uv sync` | 同步开发环境（Python 3.10，含 pytest） |
+| `uv sync` | 同步开发环境（Python 3.10，含 pytest、ruff、mypy、vulture） |
+| `git config core.hooksPath .githooks` | 启用仓库自带的 git 钩子；每个克隆执行一次 |
 | `./dev.sh [-at <名字>] <命令>` / `dev.cmd ...` | 运行 CLI；配置落在 `.var/mcasset`，工作目录切到 `.var/workspace/<名字>`（默认 `default`） |
-| `uv run pytest -q` | 运行测试（夹具自带 `MCASSET_HOME` 隔离，不依赖 `.env`） |
+| `uv run pytest -q` | 运行全部用例：`tests/` 是被测行为，`check/` 是代码检查 |
+| `uv run python check/gate.py commit` | 提交前门禁：lint、格式、语义检查（钩子会自动调用） |
+| `uv run python check/gate.py push` | 推送前门禁：再加类型、死代码、全量测试与逐提交 import |
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
@@ -43,7 +46,9 @@ CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退�
 
 ### 约束
 
-- 提交前必须本地通过 `uv run pytest -q`，并对受影响的命令做一次手工冒烟。
+- 提交前门禁必须通过：`git config core.hooksPath .githooks` 之后由钩子自动跑 `check/gate.py commit`；推送前钩子再跑全量。门禁挡下时先修问题，不要用 `--no-verify` 绕过。
+- 提交信息由 `commit-msg` 钩子校验：Conventional Commits 格式，标题之外必须有正文。
+- 对受影响的命令做一次手工冒烟（门禁只证明既有断言没坏，不证明新行为对）。
 - **提交按最小改动原子拆分**：一个提交只完成一件可独立验证的事；功能、重构、文档、格式化不混在同一提交，跨模块的改动能独立成立就分别提交。已经提交的历史不追溯拆分。
 - 不提交半成品、被注释掉的代码或临时调试输出。
 - 不改写已推送的历史；仅在提交尚未推送时允许 `amend` / `squash`。
@@ -140,7 +145,11 @@ tests/
   conftest.py   公共夹具：把 MCASSET_HOME 指向临时目录
   helpers/      合成仓库工厂、快照工具
   golden/       12 份命令输出快照
-  test_*.py     按模块划分的测试
+  test_*.py     按模块划分的行为用例
+check/
+  gate.py       门禁入口：commit / push / ci / commit-msg
+  kit.py        检查共用：收集源文件、解析 AST、抽文档引用
+  test_*.py     结构、注释、常量、文档与版本检查，以及元测试
 docs/
   README.md      文档地图与权威层级
   requirement.md  decisions.md  architecture.md  STATUS.md
@@ -154,21 +163,24 @@ docs/
 
 所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
 
-分层是硬约束，不是描述：`tests/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「结构约束」。当前进度：三条命令均已可用。
+分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「结构约束」。当前进度：三条命令均已可用。
 
 完整架构说明见 `docs/architecture.md`。
 
 
 ## 约束
 
-- 测试框架 `pytest`。
+- 测试框架 `pytest`；`tests/` 放行为用例，`check/` 放代码检查，两者靠 `gate` 标记区分。
+- 检查逻辑写成「输入根目录，返回违规列表」的函数放在 `check/kit.py`，`check/test_gate_self.py` 用构造样本验证每条检查确实会失败——检查本身没有鉴别力时，全绿等于没检查。
 - 核心是**合成仓库工厂**：在临时目录造出 `versions/<实例>/<实例>.json`、`versions/<实例>/<实例>.jar`（`zipfile` 写几个小文件）、`assets/indexes/<id>.json`、`assets/objects/<xx>/<hash>`。
 - 必须覆盖：版本号优先级、索引四级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（含「范围外不删」）、目录冲突、`stat` 短路的三种分支、清单失效重建。
 - 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。
 
-结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `tests/test_architecture.py` 检查）：
+结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `check/test_architecture.py` 检查）：
 
 - **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`。逐条见 `docs/spec/module-layout.md` 的「目标结构与依赖方向」。
 - **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。
+- **封装边界**：不导入别的模块的下划线名字，同包内也算——名字带下划线就是实现细节，被两个模块共用就该改成公开名字。
+- **输出边界**：`cli/commands/` 下不直接 `print`，输出经 `console` 分流，才能保证流与前缀唯一。
 - **变更局部性**：新增一条命令只新增文件（`app/<命令>.py`、`cli/render/<命令>.py`，parser 注册一处），不修改既有命令的 `app/` 与 `render/` 文件。

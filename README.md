@@ -8,6 +8,7 @@
 
 ```bash
 uv sync                                # 创建开发环境
+git config core.hooksPath .githooks     # 启用提交前门禁（每个克隆一次）
 cp .env.example .env                   # 首次：把配置目录指到仓库内的 .var/
 ./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
 ./dev.sh cfg                           # 查看当前配置
@@ -15,6 +16,8 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh checkout 1.20.1               # 检出到 .var/workspace/default
 ./dev.sh -at smoke2 checkout 1.20.1    # 检出到 .var/workspace/smoke2（目录需先存在）
 ```
+
+提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
 
 开发期的配置与冒烟工作区都在 `.var/` 下：配置在 `.var/mcasset`，工作区在 `.var/workspace/<名字>`，不带 `-at` 时用 `default`。`-at` 只接受已存在的目录——冒烟工作区通常保留着上次检出的内容，自动新建会掩盖路径写错。
 
@@ -92,7 +95,8 @@ mcasset checkout <版本>     检出资源到当前目录；已检出时只处�
 |---|---|
 | 语言 | Python 3.10+ |
 | 项目管理 | `uv`；`src/` 布局；`pyproject.toml` 提供 `mcasset` 命令 |
-| 依赖 | 运行时零第三方依赖（`zipfile` / `hashlib` / `json` / `argparse` 足够）；测试用 `pytest` |
+| 依赖 | 运行时零第三方依赖（`zipfile` / `hashlib` / `json` / `argparse` 足够）；开发期用 `pytest`、`ruff`、`mypy`、`vulture` |
+| 检查 | 提交与推送由 `.githooks/` 调用 `check/gate.py`；CI 跑同一脚本（矩阵：py3.10/3.13 × ubuntu/windows） |
 | 平台 | Windows 优先，路径处理不硬编码分隔符；长路径不依赖系统设置（见 `docs/contract/compatibility.md`） |
 | 仓库 | **只读**。任何写入 `.minecraft` 路径的实现都违反 NFR-01 |
 | 退出码 | 见 `docs/contract/errors.md`。参数错误用 1，**不得**沿用 argparse 默认的 2（2 表示未配置/路径无效） |
