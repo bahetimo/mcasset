@@ -14,7 +14,7 @@
 
 **边界**：`repo/` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
-**依赖方向**（由 `tests/test_architecture.py` 检查）：
+**依赖方向**（由 `check/test_architecture.py` 检查）：
 
 - `cli/` 只依赖 `app/` 与基础层，不导入 `repo`、`manifest`、`workspace`、`materialize`。
 - `app/` 不导入 `argparse`，也不导入 `cli/`。
@@ -121,14 +121,7 @@ docs/
 
 ## 5. 扩展点
 
-MVP 不实现，但数据模型已留位，避免后续改格式：
-
-| 预留 | 用途 |
-|---|---|
-| 四处 `schema` 字段 | 格式升级；高版本必须拒绝而非降级（见 [`contract/data-model.md`](contract/data-model.md) 的「schema 兼容规则」） |
-| 清单条目的 `from` | 后续可扩 `mod`（从 mod jar 取） |
-| 状态记录的 `repo` | 校验快照与仓库的绑定 |
-| 状态记录的 `mtime_ns` | 后续 `status` 可直接统计被修改文件数 |
+预留字段（四处 `schema`、清单的 `from`、状态记录的 `repo` 与 `mtime_ns`）属于行为契约，列在 [`contract/compatibility.md`](contract/compatibility.md) 的「接口预留」，本文不重复。
 
 不预留命令级空壳：`export` / `diff` / `verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`export`、`verify` 复用 `app.checkout` 的清单获取与 `app.steps` 的版本解析，不需要改既有命令。
 
