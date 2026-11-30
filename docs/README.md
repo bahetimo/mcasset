@@ -12,7 +12,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | [`contract/`](contract/README.md) | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 契约：实现的唯一来源 |
 | [`decisions.md`](decisions.md) | 设计决策（D）与被否决方案（X），以及理由 | 说明 |
 | [`architecture.md`](architecture.md) | 模块分层、依赖方向、数据流、数据落点 | 说明 |
-| [`spec/`](spec/README.md) | 任务级实现规格：某一轮的细化、决策与测试映射 | 过程记录 |
+| [`spec/`](spec/README.md) | 任务级实现规格：现行规格在根目录，已完成的归档在 `spec/archive/`（按当时记录理解） | 过程记录 |
 | [`note/`](note/README.md) | 未解决的问题、疑惑、待验证的想法 | 过程记录 |
 | [`STATUS.md`](STATUS.md) | 最新一次任务的状态快照 | 临时快照 |
 
@@ -22,7 +22,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 1. **`requirement.md` 第 11 章** —— 验收的唯一来源。任何"算不算通过"的问题只在这里回答。
 2. **`contract/`** —— 行为实现的唯一来源。代码里不出现契约未定义的行为。
-3. **`spec/`** —— 把契约细化到可实现、可测试的程度，并记录当轮的决策。**不替代契约**：涉及契约变化时先回写 `contract/`，再按规格实现。
+3. **`spec/`（`archive/` 除外）** —— 把契约细化到可实现、可测试的程度，并记录当轮的决策。**不替代契约**：涉及契约变化时先回写 `contract/`，再按规格实现。归档的规格是历史记录，不参与判定。
 4. **`architecture.md`、`decisions.md`、`note/`、`STATUS.md`** —— 说明与过程记录，不是契约。
 
 两个契约冲突时：验收判据以 `requirement.md` 为准，行为细节以 `contract/` 为准，并把另一侧改到一致——不允许两边都"差不多对"。

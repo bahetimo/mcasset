@@ -5,7 +5,8 @@
 - 上位契约：`docs/specification.md` 6.0、6.2、5.6；`docs/requirement.md` FR-03、AC-01、AC-14
 - 定位：把 6.2 细化到可实现、可测试的粒度，并记录本轮已拍板的修订。**不替代契约**：第 5 节回写完成后，以 `docs/contract/` 与 `docs/requirement.md` 为准。
 
-- 章节说明：文中的 `4.x` / `5.x` / `6.x` / `7.x` 等编号对应**拆分前**的 `docs/specification.md`（841 行）；现行契约见 [`docs/contract/`](../contract/README.md)。
+- 章节说明：文中的 `4.x` / `5.x` / `6.x` / `7.x` 等编号对应**拆分前**的 `docs/specification.md`（841 行）；现行契约见 [`docs/contract/`](../../contract/README.md)。
+- 归档说明：2026-11-30 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。现行契约见 [`docs/contract/`](../../contract/README.md)。
 
 ---
 
