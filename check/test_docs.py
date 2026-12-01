@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import pytest
 
-import kit
+import docs
 
 pytestmark = pytest.mark.gate
 
 
 def test_docs_reference_existing_code() -> None:
-    offenders = kit.broken_doc_refs()
+    offenders = docs.broken_doc_refs()
     assert not offenders, "文档引用了不存在的代码或链接：\n" + "\n".join(offenders)
