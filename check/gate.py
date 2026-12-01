@@ -120,8 +120,11 @@ def status_closure(root: Path | None = None) -> list[str]:
     """STATUS.md 的「结束后」是否指向收口提交。
 
     任务以「当前任务的改动全部提交」为结束标志，因此结束后 HEAD 必须是
-    真实提交哈希，且等于最后触碰 `docs/STATUS.md` 的提交——占位说明视为
-    未收口。放在 push 门禁：收口前 push 会被挡下。
+    真实提交哈希。收口流程是：占位提交 STATUS → 记录提交哈希 → amend
+    回填哈希，所以回填的值是最后触碰 STATUS 的提交的**父**——提交哈希
+    在写入文件前无法预知，严格相等永远不成立。判据：结束后 HEAD 等于
+    最后触碰 `docs/STATUS.md` 的提交或其父提交；占位说明视为未收口。
+    放在 push 门禁：收口前 push 会被挡下。
     """
     base = ROOT if root is None else root
     status = base / "docs" / "STATUS.md"
@@ -145,9 +148,18 @@ def status_closure(root: Path | None = None) -> list[str]:
         text=True,
         check=False,
     ).stdout.strip()
-    if commit != last and not (last.startswith(commit) or commit.startswith(last)):
-        return [f"docs/STATUS.md 的「结束后」HEAD {commit} 不是最后触碰 STATUS 的提交 {last}"]
-    return []
+    parent = subprocess.run(
+        ["git", "-C", str(base), "rev-parse", f"{last}^"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    for candidate in (last, parent):
+        if commit == candidate or candidate.startswith(commit) or commit.startswith(candidate):
+            return []
+    return [
+        f"docs/STATUS.md 的「结束后」HEAD {commit} 不是最后触碰 STATUS 的提交 {last} 或其父提交"
+    ]
 
 
 def status_closed() -> int:

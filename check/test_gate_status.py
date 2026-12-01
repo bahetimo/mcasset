@@ -88,14 +88,16 @@ def test_unknown_hash_is_rejected(tmp_path: Path) -> None:
 def test_stale_hash_is_rejected(tmp_path: Path) -> None:
     _init(tmp_path)
     first = _git(tmp_path, "rev-parse", "HEAD")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "between")
     _commit_status(tmp_path, "本文件所在提交")
-    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "later")
     (tmp_path / "docs" / "STATUS.md").write_text(_status(first), encoding="utf-8")
     assert gate.status_closure(tmp_path)
 
 
 def test_closed_status_is_accepted(tmp_path: Path) -> None:
+    """模拟真实收口流程：占位提交后 amend 回填父哈希。"""
     _init(tmp_path)
-    closed = _commit_status(tmp_path, "本文件所在提交")
-    (tmp_path / "docs" / "STATUS.md").write_text(_status(closed[:7]), encoding="utf-8")
+    placeholder = _commit_status(tmp_path, "本文件所在提交")
+    _git(tmp_path, "commit", "-q", "--amend", "--no-edit")
+    (tmp_path / "docs" / "STATUS.md").write_text(_status(placeholder[:7]), encoding="utf-8")
     assert gate.status_closure(tmp_path) == []
