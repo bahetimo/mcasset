@@ -1,8 +1,8 @@
 """push 门禁里的 STATUS 收口核对：结束后 HEAD 必须是收口提交。
 
 收口流程决定了这条检查的形状：写 STATUS 时还不知道自己的提交哈希，
-所以先提交占位再 amend。占位、哈希不存在、哈希不是最后触碰 STATUS
-的提交，三种情况都必须被挡下。
+所以先提交占位，再提交一个只回填哈希的提交（amend 会丢弃占位提交，
+使回填值失去父提交身份）。占位、哈希不存在、哈希过期，都必须被挡下。
 """
 
 from __future__ import annotations
@@ -95,9 +95,10 @@ def test_stale_hash_is_rejected(tmp_path: Path) -> None:
 
 
 def test_closed_status_is_accepted(tmp_path: Path) -> None:
-    """模拟真实收口流程：占位提交后 amend 回填父哈希。"""
+    """模拟真实收口流程：占位提交后，再提交一个只回填哈希的提交。"""
     _init(tmp_path)
     placeholder = _commit_status(tmp_path, "本文件所在提交")
-    _git(tmp_path, "commit", "-q", "--amend", "--no-edit")
     (tmp_path / "docs" / "STATUS.md").write_text(_status(placeholder[:7]), encoding="utf-8")
+    _git(tmp_path, "add", "docs/STATUS.md")
+    _git(tmp_path, "commit", "-q", "-m", "fill")
     assert gate.status_closure(tmp_path) == []

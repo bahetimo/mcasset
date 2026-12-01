@@ -120,10 +120,10 @@ def status_closure(root: Path | None = None) -> list[str]:
     """STATUS.md 的「结束后」是否指向收口提交。
 
     任务以「当前任务的改动全部提交」为结束标志，因此结束后 HEAD 必须是
-    真实提交哈希。收口流程是：占位提交 STATUS → 记录提交哈希 → amend
-    回填哈希，所以回填的值是最后触碰 STATUS 的提交的**父**——提交哈希
-    在写入文件前无法预知，严格相等永远不成立。判据：结束后 HEAD 等于
-    最后触碰 `docs/STATUS.md` 的提交或其父提交；占位说明视为未收口。
+    真实提交哈希。收口用两步提交：先提交占位 STATUS，再提交一个只回填
+    哈希的提交——提交哈希在写入文件前无法预知，amend 会丢弃占位提交、
+    使回填值失去父提交身份。判据：结束后 HEAD 等于最后触碰
+    `docs/STATUS.md` 的提交或其父提交；占位说明视为未收口。
     放在 push 门禁：收口前 push 会被挡下。
     """
     base = ROOT if root is None else root
