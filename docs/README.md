@@ -49,6 +49,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 - **契约范围以清单为准**：`contract/README.md` 列出全部契约文件；新增或删除不同步清单，视为未完成。
 - **不引用章节号**：契约之间用「文件名 + 小节标题」互引。拆分后编号会漂，标题不会。
-- **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A 的编号只增不重排，删除的编号留空。
+- **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A / S 的编号只增不重排，删除的编号留空。
 - **任务规格不替代契约**：`spec/` 记录"当时怎么定的"，契约记录"现在必须怎样"。
 - **`STATUS.md` 只留最新一次任务**：历史交给 `git log`，未解决的问题进 `note/`。
+- **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown；`docs/spec/archive/`、`docs/note/Archive/`、`docs/note/Rejected/` 是历史记录，不参与检查。

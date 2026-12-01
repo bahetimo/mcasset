@@ -49,7 +49,15 @@ def test_clean_sample_has_no_offenders(tmp_path: Path) -> None:
     assert docs.broken_doc_refs(tmp_path) == []
 
 
-def test_historical_spec_is_not_scanned(tmp_path: Path) -> None:
-    """`docs/spec/` 是当时实现计划的快照，引用旧路径不算失效。"""
-    _write(tmp_path, "docs/spec/old.md", "见 `src/mcasset/vanish.py`。\n")
+def test_historical_docs_are_not_scanned(tmp_path: Path) -> None:
+    """历史归档是当时的记录，引用旧路径不算失效。"""
+    _write(tmp_path, "docs/spec/archive/old.md", "见 `src/mcasset/vanish.py`。\n")
+    _write(tmp_path, "docs/note/Archive/2026-01-01-old.md", "见 `src/mcasset/vanish.py`。\n")
+    _write(tmp_path, "docs/note/Rejected/old.md", "见 `src/mcasset/vanish.py`。\n")
     assert docs.broken_doc_refs(tmp_path) == []
+
+
+def test_current_doc_is_scanned(tmp_path: Path) -> None:
+    """排除列表之外的现行文档默认受检。"""
+    _write(tmp_path, "docs/requirement.md", "见 `src/mcasset/vanish.py`。\n")
+    assert docs.broken_doc_refs(tmp_path)
