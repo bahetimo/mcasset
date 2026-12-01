@@ -3,7 +3,7 @@
 - 编号：S-08
 - 状态：Active
 - 提出：2026-11-30
-- 关联：`AGENTS.md` 的「结构约束」；`check/test_architecture.py`、`check/kit.py`、`src/mcasset/cli/console.py`
+- 关联：`AGENTS.md` 的「约束」（[结构约束] 依赖方向、单文件规模、封装边界、输出边界、变更局部性五条）；`check/test_architecture.py`、`check/kit.py`、`src/mcasset/cli/console.py`
 
 ## 已知事实
 
