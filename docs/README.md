@@ -52,4 +52,4 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 - **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A / S 的编号只增不重排，删除的编号留空。
 - **任务规格不替代契约**：`spec/` 记录"当时怎么定的"，契约记录"现在必须怎样"。
 - **`STATUS.md` 只留最新一次任务**：历史交给 `git log`，未解决的问题进 `note/`。
-- **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown；`docs/spec/archive/`、`docs/note/Archive/`、`docs/note/Rejected/` 是历史记录，不参与检查。
+- **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown 的引用；`check/docformat.py` 校验 note（含归档目录）、现行 spec、`STATUS.md` 的骨架与状态、契约清单与本文档地图的一致性。`docs/spec/archive/` 与 `docs/note/Archive|Rejected/` 的内容是历史记录，不参与引用检查。

@@ -113,7 +113,8 @@ tests/
 check/
   gate.py        门禁入口：commit / push / ci / commit-msg
   kit.py         检查共用：收集源文件、解析 AST
-  docs.py        文档检查：文档引用的路径、符号与链接
+  docs.py        文档引用检查：路径、符号、链接、标题、编号
+  docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
   test_*.py      结构、注释、常量、文档与版本检查，以及验证检查本身的元测试
 docs/
   requirement.md  decisions.md  architecture.md  STATUS.md
