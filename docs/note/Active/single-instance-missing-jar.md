@@ -1,5 +1,6 @@
 # 单实例版本缺 jar 时仍被判为一致
 
+- 编号：S-03
 - 状态：Active
 - 提出：2026-11-28
 - 关联：FR-03 / 规格 5.5 / 代码 `src/mcasset/repo/scan.py::_consistency`、`src/mcasset/repo/model.py::VersionRecord`

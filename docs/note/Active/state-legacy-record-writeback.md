@@ -1,5 +1,6 @@
 # 旧格式状态记录写回后无法再次读取
 
+- 编号：S-07
 - 状态：Active
 - 提出：2026-11-30
 - 关联：`docs/contract/data-model.md` 的「schema 兼容规则」「工作区状态」；`src/mcasset/workspace/store.py::save_state`、`src/mcasset/workspace/store.py::load_state`、`src/mcasset/workspace/judge.py::physical`

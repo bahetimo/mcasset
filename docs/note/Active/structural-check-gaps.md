@@ -1,5 +1,6 @@
 # 两条结构约束没有对应的自动检查
 
+- 编号：S-08
 - 状态：Active
 - 提出：2026-11-30
 - 关联：`AGENTS.md` 的「结构约束」；`check/test_architecture.py`、`check/kit.py`、`src/mcasset/cli/console.py`

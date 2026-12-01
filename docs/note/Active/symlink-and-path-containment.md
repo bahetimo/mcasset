@@ -1,5 +1,6 @@
 # 清单路径可以逃出工作区，符号链接会被跟随
 
+- 编号：S-09
 - 状态：Active
 - 提出：2026-11-30
 - 关联：`docs/contract/compatibility.md` 的「兼容性」「路径来源」；AC-25；`src/mcasset/manifest/build.py::build`、`src/mcasset/paths.py::join`、`src/mcasset/materialize.py::apply`

@@ -1,5 +1,6 @@
 # 文档检查的文件集与引用形式过窄
 
+- 编号：S-05
 - 状态：Active
 - 提出：2026-11-30
 - 关联：`check/kit.py`、`check/test_docs.py`、`check/test_comments.py`；`AGENTS.md` 的「文档记录规范」

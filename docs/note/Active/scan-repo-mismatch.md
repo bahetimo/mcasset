@@ -1,5 +1,6 @@
 # 配置与扫描结果的仓库路径不一致时的行为未定义
 
+- 编号：S-02
 - 状态：Active
 - 提出：2026-11-28
 - 关联：FR-03 / 规格 4.1、4.2、6.2 / 代码 `src/mcasset/settings.py`、`src/mcasset/app/cfg.py::configure`

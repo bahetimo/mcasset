@@ -14,6 +14,32 @@
 
 `slug` 用小写英文与连字符，如 `index-fallback-edge-case.md`。三个目录在首次写入时创建。
 
+## 编号与状态
+
+每条 note 有一个全生命周期唯一的编号 `S-xx`（S = scratch）。编号只增不重排，按提出日期先后分配、同日按 slug 字母序；条目归档、否决时编号不变。引用 note 一律用 `S-xx` 而不用文件名——归档改名后引用依然有效。状态取值只有三个，且必须与所在目录一致：
+
+| 状态 | 目录 | 含义 |
+|---|---|---|
+| `Active` | `Active/` | 未解决 |
+| `Archived` | `Archive/` | 已解决，结论写进「结论」 |
+| `Rejected` | `Rejected/` | 评估后否决，否决理由写进「结论」 |
+
+## S 编号注册表
+
+新建条目分配下一个未用编号并登记在此；归档/否决只改目录与状态，不动编号。
+
+| 编号 | slug | 标题 |
+|---|---|---|
+| S-01 | index-field-when-instances-disagree | 同版本多实例的索引解析结果不一致时的 index 口径 |
+| S-02 | scan-repo-mismatch | 配置与扫描结果的仓库路径不一致时的行为未定义 |
+| S-03 | single-instance-missing-jar | 单实例版本缺 jar 时仍被判为一致 |
+| S-04 | unused-plan-refreshed | `Plan.refreshed` 只写不读 |
+| S-05 | doc-check-coverage | 文档检查的文件集与引用形式过窄 |
+| S-06 | jar-entry-read-failure | jar 条目读失败没有按「跳过并警告」处理 |
+| S-07 | state-legacy-record-writeback | 旧格式状态记录写回后无法再次读取 |
+| S-08 | structural-check-gaps | 两条结构约束没有对应的自动检查 |
+| S-09 | symlink-and-path-containment | 清单路径可以逃出工作区，符号链接会被跟随 |
+
 ## 每个文件的格式
 
 **「已知事实」与「当前猜想」必须分开写**，不得混在同一段里：事实是已用代码、规格条文或实测证实的部分；猜想是尚未验证的判断。混写会让后来者无法判断哪些结论可以直接依赖。
@@ -21,9 +47,10 @@
 ```markdown
 # <一句话标题>
 
+- 编号：S-xx
 - 状态：Active
 - 提出：YYYY-MM-DD
-- 关联：FR-xx / AC-xx / 规格 x.y / 代码路径
+- 关联：FR-xx / AC-xx / S-xx / 规格小节 / 代码路径
 
 ## 已知事实
 
@@ -38,7 +65,7 @@
 
 ## 维护
 
-- 条目解决后移到 `Archive/`，文件名前缀加解决日期，并在「结论」写清依据；不删除，保留判断过程。
-- 被否决的提案移到 `Rejected/`，「结论」写明否决理由与替代方案。
+- 条目解决后移到 `Archive/`，文件名前缀加解决日期，状态改为 `Archived`，并在「结论」写清依据；不删除，保留判断过程。
+- 被否决的提案移到 `Rejected/`，状态改为 `Rejected`，「结论」写明否决理由与替代方案。
 - 同一问题反复出现时合并成一条，不新建重复文件。
 - 新建条目前先确认它没有和 `requirement.md` 第 9 章重复；重复的合并到那边，note 只留引用。

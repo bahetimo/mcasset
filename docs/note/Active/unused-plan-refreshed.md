@@ -1,5 +1,6 @@
 # `Plan.refreshed` 只写不读
 
+- 编号：S-04
 - 状态：Active
 - 提出：2026-11-29
 - 关联：`src/mcasset/workspace/model.py::Plan`、`src/mcasset/workspace/plan.py::plan`；`tests/test_workspace.py` 的 `test_plan_refreshes_metadata_on_touch`

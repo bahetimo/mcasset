@@ -1,5 +1,6 @@
 # jar 条目读失败没有按「跳过并警告」处理
 
+- 编号：S-06
 - 状态：Active
 - 提出：2026-11-30
 - 关联：`src/mcasset/manifest/build.py::build`、`src/mcasset/materialize.py::_write_one`、`src/mcasset/repo/read.py::open_jar`；归档规格 `docs/spec/archive/checkout.md` 的决策 3
