@@ -4,7 +4,8 @@
 本地不会更严。
 
     python check/gate.py commit      提交前：lint、格式、语义检查
-    python check/gate.py push        推送前：再加上类型、死代码、全量测试、逐提交 import
+    python check/gate.py push        推送前：再加类型、死代码、全量测试、
+                                             STATUS 收口核对、逐提交 import
     python check/gate.py ci          CI 用，与 push 相同
     python check/gate.py commit-msg <文件>          校验一条提交信息
     python check/gate.py commit-msg-range <base> <head>   校验一段提交
@@ -106,7 +107,56 @@ def push() -> int:
         code = step()
         if code:
             return code
+    code = status_closed()
+    if code:
+        return code
     return importable_commits()
+
+
+# --- STATUS 收口核对 ------------------------------------------------------------
+
+
+def status_closure(root: Path | None = None) -> list[str]:
+    """STATUS.md 的「结束后」是否指向收口提交。
+
+    任务以「当前任务的改动全部提交」为结束标志，因此结束后 HEAD 必须是
+    真实提交哈希，且等于最后触碰 `docs/STATUS.md` 的提交——占位说明视为
+    未收口。放在 push 门禁：收口前 push 会被挡下。
+    """
+    base = ROOT if root is None else root
+    status = base / "docs" / "STATUS.md"
+    if not status.is_file():
+        return [f"{status.relative_to(base).as_posix()} 不存在"]
+    section = status.read_text(encoding="utf-8").partition("## 结束后")[2].partition("## ")[0]
+    match = re.search(r"- HEAD：`?([0-9a-f]{7,40})`?", section)
+    if match is None:
+        return ["docs/STATUS.md 的「结束后」HEAD 是占位说明，任务未收口"]
+    commit = match.group(1)
+    probe = subprocess.run(
+        ["git", "-C", str(base), "cat-file", "-e", f"{commit}^{{commit}}"],
+        capture_output=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return [f"docs/STATUS.md 的「结束后」HEAD {commit} 不在 git 历史中"]
+    last = subprocess.run(
+        ["git", "-C", str(base), "log", "-1", "--format=%H", "--", "docs/STATUS.md"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if commit != last and not (last.startswith(commit) or commit.startswith(last)):
+        return [f"docs/STATUS.md 的「结束后」HEAD {commit} 不是最后触碰 STATUS 的提交 {last}"]
+    return []
+
+
+def status_closed() -> int:
+    problems = status_closure()
+    if problems:
+        for item in problems:
+            print(f"STATUS 未收口：{item}", file=sys.stderr)
+        return 1
+    return 0
 
 
 # --- 逐提交可导入 ---------------------------------------------------------------

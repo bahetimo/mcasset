@@ -1,0 +1,101 @@
+"""push 门禁里的 STATUS 收口核对：结束后 HEAD 必须是收口提交。
+
+收口流程决定了这条检查的形状：写 STATUS 时还不知道自己的提交哈希，
+所以先提交占位再 amend。占位、哈希不存在、哈希不是最后触碰 STATUS
+的提交，三种情况都必须被挡下。
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import gate
+
+pytestmark = pytest.mark.gate
+
+
+def _git(tmp_path: Path, *args: str) -> str:
+    run = subprocess.run(
+        ["git", "-C", str(tmp_path), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={
+            **os.environ,
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@t",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@t",
+        },
+    )
+    assert run.returncode == 0, run.stderr
+    return run.stdout.strip()
+
+
+def _init(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "init")
+
+
+def _status(head: str) -> str:
+    return "\n".join(
+        [
+            "# 任务状态",
+            "",
+            "## 任务",
+            "",
+            "## 开始前",
+            "",
+            "- HEAD：abc1234",
+            "",
+            "## 变更说明",
+            "",
+            "## 结束后",
+            "",
+            f"- HEAD：{head}",
+            "",
+            "## 与规格/计划的偏差",
+            "",
+        ]
+    )
+
+
+def _commit_status(tmp_path: Path, head: str) -> str:
+    status = tmp_path / "docs" / "STATUS.md"
+    status.parent.mkdir(parents=True, exist_ok=True)
+    status.write_text(_status(head), encoding="utf-8")
+    _git(tmp_path, "add", "docs/STATUS.md")
+    _git(tmp_path, "commit", "-q", "-m", "status")
+    return _git(tmp_path, "rev-parse", "HEAD")
+
+
+def test_placeholder_head_is_rejected(tmp_path: Path) -> None:
+    _init(tmp_path)
+    _commit_status(tmp_path, "本文件所在提交，占位")
+    assert gate.status_closure(tmp_path)
+
+
+def test_unknown_hash_is_rejected(tmp_path: Path) -> None:
+    _init(tmp_path)
+    _commit_status(tmp_path, "deadbee")
+    assert gate.status_closure(tmp_path)
+
+
+def test_stale_hash_is_rejected(tmp_path: Path) -> None:
+    _init(tmp_path)
+    first = _git(tmp_path, "rev-parse", "HEAD")
+    _commit_status(tmp_path, "本文件所在提交")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "later")
+    (tmp_path / "docs" / "STATUS.md").write_text(_status(first), encoding="utf-8")
+    assert gate.status_closure(tmp_path)
+
+
+def test_closed_status_is_accepted(tmp_path: Path) -> None:
+    _init(tmp_path)
+    closed = _commit_status(tmp_path, "本文件所在提交")
+    (tmp_path / "docs" / "STATUS.md").write_text(_status(closed[:7]), encoding="utf-8")
+    assert gate.status_closure(tmp_path) == []
