@@ -38,7 +38,7 @@
 
 ## 结束后
 
-- HEAD：本文件所在提交的前一提交，由随后的回填提交写入
+- HEAD：`af8fa0c`（本文件所在提交的前一提交）
 - 工作区：干净，任务改动全部提交（未推送）
 - 测试：`uv run pytest -q` → 346 passed；`pytest -m gate -q` → 131 passed
 - 核对：
