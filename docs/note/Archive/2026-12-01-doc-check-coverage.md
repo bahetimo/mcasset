@@ -1,9 +1,9 @@
 # 文档检查的文件集与引用形式过窄
 
 - 编号：S-05
-- 状态：Active
+- 状态：Archived
 - 提出：2026-11-30
-- 关联：`check/kit.py`、`check/test_docs.py`、`check/test_comments.py`；`AGENTS.md` 的「文档记录规范」
+- 关联：`check/docs.py`、`check/docformat.py`、`check/gate.py`、`check/test_docs.py`、`check/test_docformat.py`、`check/test_gate_status.py`；`AGENTS.md` 的「约束」
 
 ## 已知事实
 
@@ -26,4 +26,6 @@
 
 ## 结论
 
-（未解决；本轮只修文档，没动检查脚本）
+已解决（2026-12-01）。文档检查从 `check/kit.py` 拆出 `check/docs.py`，扫描集由白名单改排除列表，`docs/` 下全部现行 markdown 与根目录 README、AGENTS 默认受检，实测零噪声。引用校验扩到七类：正文路径（仓库根 → 文档目录 → `src/mcasset/` 回退，裸名全仓库唯一匹配）、`路径::名字` 符号与 tests/check/ 裸测试名、链接 href 与锚点、小节标题、编号标签（定义对引用）、契约内章节号互引负规则、编号章节正规则。格式侧另建 `check/docformat.py`：note/spec 骨架与状态、S 编号注册表、STATUS 五节与提交哈希存在性、契约清单与文档地图双向一致；STATUS 收口核对放 push 门禁（`check/gate.py`）。每条检查都有元测试（`test_docs_self.py` 11 条、`test_docformat_self.py` 13 条、`test_gate_status.py` 4 条）。
+
+遗留：模块树、锚点跳转这类「第四类」检查按约定留到下一轮；清单类只做了契约清单与文档地图两项。
