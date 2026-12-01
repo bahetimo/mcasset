@@ -40,6 +40,32 @@ def test_broken_link_is_reported(tmp_path: Path) -> None:
     assert docs.broken_doc_refs(tmp_path)
 
 
+def test_missing_anchor_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "docs/architecture.md", "[x](#absent)\n")
+    assert docs.broken_doc_refs(tmp_path)
+
+
+def test_missing_title_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "docs/other.md", "## 存在\n")
+    _write(tmp_path, "docs/architecture.md", "见 `other.md` 的「不存在」。\n")
+    assert docs.broken_doc_refs(tmp_path)
+
+
+def test_undefined_label_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "docs/architecture.md", "见 AC-99。\n")
+    assert docs.broken_doc_refs(tmp_path)
+
+
+def test_contract_number_ref_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "docs/contract/x.md", "见 2.1。\n")
+    assert docs.broken_doc_refs(tmp_path)
+
+
+def test_missing_numbered_section_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "docs/requirement.md", "## 1 范围\n\n见 9。\n")
+    assert docs.broken_doc_refs(tmp_path)
+
+
 # --- 反向：合规样本不许误报 -----------------------------------------------------
 
 
