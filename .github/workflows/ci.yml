@@ -25,6 +25,9 @@ jobs:
         python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # STATUS 的提交哈希核对要能找到祖先提交；默认浅克隆只有 tip
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python }}
