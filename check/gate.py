@@ -124,6 +124,8 @@ def status_closure(root: Path | None = None) -> list[str]:
     哈希的提交——提交哈希在写入文件前无法预知，amend 会丢弃占位提交、
     使回填值失去父提交身份。判据：结束后 HEAD 等于最后触碰
     `docs/STATUS.md` 的提交或其父提交；占位说明视为未收口。
+    浅克隆里最后触碰提交没有父提交，取到空串就报错——空串参与前缀比较
+    会让任何哈希都通过。
     放在 push 门禁：收口前 push 会被挡下。
     """
     base = ROOT if root is None else root
@@ -149,11 +151,15 @@ def status_closure(root: Path | None = None) -> list[str]:
         check=False,
     ).stdout.strip()
     parent = subprocess.run(
-        ["git", "-C", str(base), "rev-parse", f"{last}^"],
+        ["git", "-C", str(base), "rev-parse", "--verify", "-q", f"{last}^"],
         capture_output=True,
         text=True,
         check=False,
     ).stdout.strip()
+    if not parent:
+        return [
+            "docs/STATUS.md 的「结束后」无法核对：最后触碰 STATUS 的提交没有父提交，可能是浅克隆"
+        ]
     for candidate in (last, parent):
         if commit == candidate or candidate.startswith(commit) or commit.startswith(candidate):
             return []

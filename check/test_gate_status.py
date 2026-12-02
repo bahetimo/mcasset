@@ -102,3 +102,14 @@ def test_closed_status_is_accepted(tmp_path: Path) -> None:
     _git(tmp_path, "add", "docs/STATUS.md")
     _git(tmp_path, "commit", "-q", "-m", "fill")
     assert gate.status_closure(tmp_path) == []
+
+
+def test_root_commit_without_parent_is_not_accepted(tmp_path: Path) -> None:
+    """父提交取不到时不能参与比较：空串会让任何哈希都通过。"""
+    _init(tmp_path)
+    older = _git(tmp_path, "rev-parse", "HEAD")
+    _git(tmp_path, "checkout", "-q", "--orphan", "stateless")
+    _commit_status(tmp_path, older[:7])
+    problems = gate.status_closure(tmp_path)
+    assert problems
+    assert "没有父提交" in problems[0]
