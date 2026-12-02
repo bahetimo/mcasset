@@ -29,7 +29,7 @@
 
 ## 结束后
 
-- HEAD：待回填
+- HEAD：`b9f84b5`
 - 工作区：干净，任务改动全部提交
 - 测试：`uv run pytest -q` → 357 passed；`pytest -m gate -q` → 142 passed
 - 核对：
