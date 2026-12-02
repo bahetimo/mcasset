@@ -146,7 +146,7 @@ docs/            文档体系，入口见 `docs/README.md`
 ## 约束
 
 - 测试框架 `pytest`；`tests/` 放行为用例，`check/` 放代码检查，两者靠 `gate` 标记区分。
-- 检查逻辑写成「输入根目录，返回违规列表」的函数放在 `check/` 下（代码类在 `kit.py`，引用类在 `docs.py`，格式类在 `docformat.py`），`check/test_gate_self.py`、`check/test_docs_self.py` 与 `check/test_docformat_self.py` 用构造样本验证每条检查确实会失败——检查本身没有鉴别力时，全绿等于没检查。
+- 检查逻辑写成「输入根目录，返回违规列表」的函数放在 `check/` 下（代码类在 `kit.py`，引用类在 `docs.py`，格式类在 `docformat.py`，事实类在 `docfacts.py`），`check/test_gate_self.py`、`check/test_docs_self.py`、`check/test_docformat_self.py` 与 `check/test_docfacts_self.py` 用构造样本验证每条检查确实会失败——检查本身没有鉴别力时，全绿等于没检查。
 - 核心是**合成仓库工厂**：在临时目录造出 `versions/<实例>/<实例>.json`、`versions/<实例>/<实例>.jar`（`zipfile` 写几个小文件）、`assets/indexes/<id>.json`、`assets/objects/<xx>/<hash>`。
 - 必须覆盖：版本号优先级、索引三级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（声明式：范围外未改动的文件随之移除，被改动文件保留并计入跳过）、目录冲突、`stat` 短路的三种分支、清单失效重建。
 - 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
