@@ -6,45 +6,38 @@
 
 ## 任务
 
-- 目标：落地第四类文档检查——校验文档对代码事实的断言（两份目录树 ↔ 真实文件、退出码表 ↔ `errors.py` 常量），并先按拍板消除 `AGENTS.md` 与 `docs/architecture.md` 在目录树、依赖方向上的重复
-- 判据：两处目录树与退出码表对真实仓库零违规；每条规则都有构造样本证明会报错；结构文档分权后同类内容只有一处；push 门禁通过
-- 方式：先分权（AGENTS 留摘要与依赖方向，architecture 留完整树），再把树格式统一成可解析（名字 ASCII、说明中文开头、目录不与子项同行），最后写 `check/docfacts.py` 与元测试并收口；不改产品代码、不改版本号
-- 分支：`feat/doc-facts`
-- 时间：2026-12-01 → 2026-12-02
+- 目标：修复 CI 中 STATUS 提交哈希核对因浅克隆误报的问题，并加固 push 门禁的收口核对
+- 判据：四个 CI 矩阵 job 与 commit messages job 通过；本地 `gate.py ci` 通过；父提交取不到时显式报错且有回归测试
+- 方式：检查 job 的 checkout 取完整历史；收口核对改用 `rev-parse --verify -q` 取父提交，取不到就报错；不改产品代码、不改版本号
+- 分支：`main`（直接提交）
+- 时间：2026-12-02
 
 ## 开始前
 
-- HEAD：`30caea8`
+- HEAD：`cc99c1b`
 - 工作区：干净
-- 测试：`uv run pytest -q` → 346 passed；`pytest -m gate -q` → 131 passed
-- 现状：`AGENTS.md` 与 `architecture.md` 各维护一棵约 45 行的目录树，依赖方向两边都写且不等价（基础层不导入上层只在 architecture）；退出码表 12 行只靠评审对齐 `errors.py`；文档抄代码事实，重构后无人发现
+- 测试：`uv run pytest -q` → 356 passed；`pytest -m gate -q` → 141 passed
+- 现状：CI 上四个矩阵 job 全部失败于「docs/STATUS.md 引用了不存在的提交」；本地历史完整，同一检查通过。根因是 check job 默认浅克隆，只有 tip 一个提交
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `7390184` | 结构文档分权：AGENTS 树缩为摘要（五个包 + `materialize.py` + `tests/` `check/` `docs/` 各一行）并指向 architecture；architecture 树保留完整清单，依赖方向四条删除改为指针；AGENTS「约束」补「基础层不导入任何上层」；`docs/README` 的地图与维护规则同步 |
-| `219c95c` | architecture 树的九处说明改为中文开头（`python -m mcasset`、`repo-scan.json`、`--only` 之类无法与名字区分）；`docs/README` 写明「名字 ASCII、说明中文开头、目录不与子项同行」 |
-| `ff2c53b` | 新增 `check/docfacts.py`：解析两棵树（缩进还原路径、通配展开）与退出码表，列出的须存在、完整树须覆盖、码值集合双向一致；`test_docfacts.py` 对真实仓库零违规，`test_docfacts_self.py` 九条元测试逐规则验证；architecture 树补 `docfacts.py` 一行，检查说明同步 |
+| `a260c43` | check job 的 checkout 补 `fetch-depth: 0`，与 commit messages job 一致；祖先提交在 CI 的 git 历史里可见 |
+| `0f11465` | `status_closure` 用 `rev-parse --verify -q` 取父提交，取不到时显式报「没有父提交」；新增孤儿根提交的回归测试，防止空串前缀比较放行 |
 | 本文件 | 收口任务状态 |
 
 ## 结束后
 
-- HEAD：`93634ce`
-- 工作区：干净，任务改动全部提交（未推送）
-- 测试：`uv run pytest -q` → 356 passed；`pytest -m gate -q` → 141 passed
+- HEAD：待回填
+- 工作区：干净，任务改动全部提交
+- 测试：`uv run pytest -q` → 357 passed；`pytest -m gate -q` → 142 passed
 - 核对：
-  - 两棵树都被解析：AGENTS 摘要含五个包、`materialize.py` 与三个顶层目录；architecture 完整树覆盖 `src/mcasset` 的 37 个模块（`__init__` 文件除外）、`check/` 顶层 17 个与 `tests/` 顶层 13 个
-  - 退出码表 0–11 与 `errors.py` 的 12 个 `EXIT_*` 常量一致
-  - 元测试 `test_docfacts_self.py` 九条：列出不存在的文件、完整树漏模块、摘要树漏包、通配零命中、目录与文件同行、ASCII 说明、表有码无常量、常量无表行、合规样本不误报
-  - 依赖方向只在 `AGENTS.md` 的「约束」成文，architecture 只留一句指针
-  - `docs/` 在两棵树里都只到 `README.md`，文档内部结构以 `docs/README` 地图为唯一出处
+  - 本地 `uv run python check/gate.py ci` 通过：lint、格式、gate 测试、mypy、vulture、全量测试、收口核对与逐提交 import
+  - CI 用同一套判据复核；推送后确认四个矩阵 job 与 commit messages job
   - 未改产品代码、未改版本号
 
 ## 与规格/计划的偏差
 
-- 完整树的完整性不要求列出包内的 `__init__` 文件：五个空包只为样板加五行没有信息量；列出来的仍检查存在
-- 树说明必须中文开头是检查逼出来的格式约定：解析器遇到 ASCII 说明一律报「无法解析」——名字后面再跟一个英文单词就算这种情形，宁可报错不猜，因此顺手把九处说明改写
-- 依赖方向从 architecture 删除、只在 AGENTS 成文（拍板），检查器不校验这段散文，仍靠评审
-- 第四类只落了目录树与退出码两项；`architecture.md` 的模块行数、AGENTS 的依赖方向长句都没有建模成检查
-- STATUS 收口仍用两步提交：先提交占位版本，再提交一个只回填哈希的提交——写入文件时提交哈希尚不可知，`amend` 会丢弃占位提交
+- 只修克隆深度与父提交取值；`status_commits_exist` 在真正的浅克隆里仍会报错，这是诚实的结果，没有做浅克隆特判
+- 上一轮「浅克隆里空父提交会静默放行」的判断有误：`rev-parse` 失败时会把 `<hash>^` 原样写进 stdout，形成伪父提交，且哈希探测会先失败。本次改动把这条退化路径变成显式报错，并没有修掉一个实际发生过的静默放行
