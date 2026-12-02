@@ -14,12 +14,7 @@
 
 **边界**：`repo/` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
-**依赖方向**（由 `check/test_architecture.py` 检查）：
-
-- `cli/` 只依赖 `app/` 与基础层，不导入 `repo`、`manifest`、`workspace`、`materialize`。
-- `app/` 不导入 `argparse`，也不导入 `cli/`。
-- `manifest/` 可导入 `repo/`；`workspace/` 与 `repo/`、`manifest/` 互不依赖；`materialize` 只导入 `repo/` 与 `workspace/`。
-- 基础层不导入任何上层。
+**依赖方向**：这是硬约束，规则见 [`AGENTS.md`](../AGENTS.md) 的「约束」；本节只解释为什么这样分层。
 
 `materialize` 是唯一同时「读仓库」与「写工作区」的模块：命令层只解析渲染、工作区层不接触仓库、仓库层只读仓库，三者之间没有别的落点。
 
@@ -80,8 +75,10 @@ src/mcasset/
     parser.py    子命令定义与中文报错
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
-    commands/    cfg.py list.py checkout.py（参数 → 请求）
-    render/      cfg.py list.py checkout.py（结果 → 文本）
+    commands/     参数 → 请求
+      cfg.py list.py checkout.py
+    render/       结果 → 文本
+      cfg.py list.py checkout.py
   app/
     __init__.py  Event、Aborted
     cfg.py       list.py       checkout.py
@@ -117,8 +114,7 @@ check/
   docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
   test_*.py      结构、注释、常量、文档与版本检查，以及验证检查本身的元测试
 docs/
-  requirement.md  decisions.md  architecture.md  STATUS.md
-  contract/  spec/  note/
+  README.md      文档地图与权威层级
 ```
 
 ## 5. 扩展点

@@ -119,51 +119,18 @@ fix(cli): 修复命令带参数执行错误
 
 ```
 src/mcasset/
-  __init__.py    版本号镜像
-  __main__.py    python -m mcasset
-  errors.py      退出码常量与错误类型
-  paths.py       路径与基础 IO：长路径前缀、原子写、流式哈希
-  order.py       展示排序：自然序键（纯函数）
-  text.py        展示文本规则：截断、体积、并列连接
-  clock.py       时间戳
-  jsonfile.py    JSON 读取、schema 拒绝、字段断言
-  settings.py    全局配置：位置与 config.json
   cli/           命令层：参数解析、渲染、退出码
-    __init__.py  main 与异常边界
-    parser.py    子命令定义与中文报错
-    dispatch.py  命令名 → 用例
-    console.py   stdout / stderr 两条出口与事件重放
-    commands/    cfg.py list.py checkout.py（参数 → 请求）
-    render/      cfg.py list.py checkout.py（结果 → 文本）
   app/           用例层：编排与判定顺序
-    __init__.py  Event、Aborted
-    cfg.py       list.py       checkout.py
-    steps.py     版本、实例、目录、索引漂移四步判定
-  repo/          仓库访问层：扫描版本、读索引、读 jar 与 objects
-    model.py     layout.py    index.py   scan.py
-    read.py      resolve.py   store.py
-  manifest/      清单层：生成、缓存与范围裁剪
-    model.py     build.py     store.py   scope.py
-  workspace/     工作区层：状态读写、目录判定、差异比对
-    model.py     store.py     judge.py   plan.py
-  materialize.py 执行层：空间检查、写入与删除
-tests/
-  conftest.py   公共夹具：把 MCASSET_HOME 指向临时目录
-  helpers/      合成仓库工厂、快照工具
-  golden/       12 份命令输出快照
-  test_*.py     按模块划分的行为用例
-check/
-  gate.py       门禁入口：commit / push / ci / commit-msg
-  kit.py        检查共用：收集源文件、解析 AST
-  docs.py       文档引用检查：路径、符号、链接、标题、编号
-  docformat.py  文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
-  test_*.py     结构、注释、常量、文档与版本检查，以及元测试
-docs/
-  README.md      文档地图与权威层级
-  requirement.md  decisions.md  architecture.md  STATUS.md
-  contract/      行为契约（清单见 contract/README.md）
-  spec/  note/
+  repo/          仓库访问层：只读
+  manifest/      清单层：生成与缓存
+  workspace/     工作区层：状态与差异
+  materialize.py 执行层：唯一同时读仓库、写工作区
+tests/           行为用例：合成仓库工厂与快照
+check/           代码与文档检查、提交与推送门禁
+docs/            文档体系，入口见 `docs/README.md`
 ```
+
+本节只列包与关键文件；完整结构见 `docs/architecture.md` 的「目录布局」。
 
 ### 简短说明
 
@@ -187,7 +154,7 @@ docs/
 
 结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `check/test_architecture.py` 检查）：
 
-- **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`。逐条见 `docs/spec/archive/module-layout.md` 的「目标结构与依赖方向」（归档规格，逐模块表在那里）。
+- **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`；基础层（`paths` 等顶层模块）不导入任何上层。逐条见 `docs/spec/archive/module-layout.md` 的「目标结构与依赖方向」（归档规格，逐模块表在那里）。
 - **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。
 - **封装边界**：不导入别的模块的下划线名字，同包内也算——名字带下划线就是实现细节，被两个模块共用就该改成公开名字。
 - **输出边界**：`cli/commands/` 下不直接 `print`，输出经 `console` 分流，才能保证流与前缀唯一。

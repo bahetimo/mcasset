@@ -11,7 +11,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | [`requirement.md`](requirement.md) | 需求、非功能要求、约束、假设与风险、**验收标准（第 11 章）** | 契约：验收的唯一来源 |
 | [`contract/`](contract/README.md) | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 契约：实现的唯一来源 |
 | [`decisions.md`](decisions.md) | 设计决策（D）与被否决方案（X），以及理由 | 说明 |
-| [`architecture.md`](architecture.md) | 模块分层、依赖方向、数据流、数据落点 | 说明 |
+| [`architecture.md`](architecture.md) | 模块分层、数据流、数据落点 | 说明 |
 | [`spec/`](spec/README.md) | 任务级实现规格：现行规格在根目录，已完成的归档在 `spec/archive/`（按当时记录理解） | 过程记录 |
 | [`note/`](note/README.md) | 未解决的问题、疑惑、待验证的想法 | 过程记录 |
 | [`STATUS.md`](STATUS.md) | 最新一次任务的状态快照 | 临时快照 |
@@ -43,7 +43,8 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | 退出码或消息 | `contract/errors.md` + 受影响的 AC |
 | 检出算法或范围语义 | `contract/checkout-model.md` + AC-06 一类的判据 |
 | 设计取舍 | `decisions.md`（编号只增不重排） |
-| 分层、依赖方向、数据流 | `architecture.md` |
+| 分层、数据流、数据落点 | `architecture.md` |
+| 依赖方向 | `AGENTS.md` 的「约束」 |
 
 ## 维护规则
 
@@ -52,4 +53,5 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 - **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A / S 的编号只增不重排，删除的编号留空。
 - **任务规格不替代契约**：`spec/` 记录"当时怎么定的"，契约记录"现在必须怎样"。
 - **`STATUS.md` 只留最新一次任务**：历史交给 `git log`，未解决的问题进 `note/`。
+- **结构树分两级**：`AGENTS.md` 的「目录结构」只列包与关键文件，完整清单在 `architecture.md` 的「目录布局」；两处都只到 `docs/` 顶层，文档内部结构以本文档地图为准。
 - **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown 的引用；`check/docformat.py` 校验 note（含归档目录）、现行 spec、`STATUS.md` 的骨架与状态、契约清单与本文档地图的一致性。`docs/spec/archive/` 与 `docs/note/Archive|Rejected/` 的内容是历史记录，不参与引用检查。
