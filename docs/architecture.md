@@ -62,13 +62,13 @@
 ```
 src/mcasset/
   __init__.py    版本号镜像
-  __main__.py    python -m mcasset
+  __main__.py    命令行入口 python -m mcasset
   errors.py      退出码与 McassetError
   paths.py       路径与基础 IO（长路径、原子写、流式哈希）
   order.py       展示排序（自然序）
   text.py        截断、体积、并列连接
   clock.py       时间戳
-  jsonfile.py    JSON 读取、schema 拒绝、字段断言
+  jsonfile.py    读取 JSON、拒绝 schema、断言字段
   settings.py    全局配置：位置与 config.json
   cli/
     __init__.py  异常边界与退出码
@@ -80,7 +80,7 @@ src/mcasset/
     render/       结果 → 文本
       cfg.py list.py checkout.py
   app/
-    __init__.py  Event、Aborted
+    __init__.py  事件类型 Event 与 Aborted
     cfg.py       list.py       checkout.py
     steps.py     版本、实例、目录、索引漂移四步判定
   repo/
@@ -90,22 +90,22 @@ src/mcasset/
     scan.py      结构校验与实例一致性
     read.py      索引条目、objects、jar
     resolve.py   用户输入 → 版本号
-    store.py     repo-scan.json
+    store.py     扫描结果 repo-scan.json
   manifest/
-    model.py     Entry、Manifest
+    model.py     条目 Entry 与清单 Manifest
     build.py     生成
     store.py     缓存与失效判定
-    scope.py     --only / --exclude
+    scope.py     范围：--only / --exclude
   workspace/
-    model.py     Record、State、Plan
-    store.py     state.json
+    model.py     记录 Record、状态 State、计划 Plan
+    store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     plan.py      八类计划与下一份状态
   materialize.py 空间检查、写入、删除、占用标记
 tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具
-  golden/        12 份命令输出快照
+  golden/        命令输出快照 12 份
   test_*.py      按模块划分的行为用例
 check/
   gate.py        门禁入口：commit / push / ci / commit-msg
