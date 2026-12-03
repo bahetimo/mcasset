@@ -1,4 +1,4 @@
-"""命令输出快照：12 个场景锁住外部行为，供重构逐字比对。
+"""命令输出快照：14 个场景锁住外部行为，供重构逐字比对。
 
 场景按「渲染分支」选，不按代码行选：同一段代码的三种输出（表格／分组／JSON）
 各算一个场景，因为重构最可能改坏的就是它们的版式与顺序。
@@ -253,6 +253,35 @@ def test_snapshot_checkout_dry_run(
     session.step("checkout", "1.21.8", "--dry-run")
 
     session.record("checkout_dry_run")
+
+
+# --- export -------------------------------------------------------------------
+
+
+def test_snapshot_export_repo(
+    tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _two_versions(tmp_path / "repo")
+    session = Session(tmp_path, repo, capsys, monkeypatch)
+
+    session.step("cfg", str(repo))
+    session.step("export", "1.20.1")
+
+    session.record("export_repo")
+
+
+def test_snapshot_export_workspace(
+    tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """工作区源：先检出，再省略版本导出，锁住源行与结果行。"""
+    repo = _two_versions(tmp_path / "repo")
+    session = Session(tmp_path, repo, capsys, monkeypatch)
+
+    session.step("cfg", str(repo))
+    session.step("checkout", "1.20.1")
+    session.step("export")
+
+    session.record("export_workspace")
 
 
 # --- 参数错误 -----------------------------------------------------------------

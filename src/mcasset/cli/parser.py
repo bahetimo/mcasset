@@ -54,7 +54,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="MVP 命令：cfg / list / checkout。",
+        epilog="命令：cfg / list / checkout / export。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -106,4 +106,35 @@ def build_parser() -> Parser:
     checkout.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
     checkout.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
     checkout.add_argument("--all", action="store_true", help="列表不截断")
+
+    export = subparsers.add_parser(
+        "export",
+        help="导出版本资源为压缩包",
+        description="把指定版本的资源导出为单个 ZIP；省略版本时导出当前工作区快照。",
+        epilog="默认 ZIP_STORED；用 --compress 启用 DEFLATE。",
+    )
+    export.add_argument("version", nargs="?", metavar="版本", help="版本号；省略时以当前工作区为源")
+    export.add_argument("--instance", metavar="名称", help="指定实例目录名，多实例不一致时必需")
+    export.add_argument(
+        "--only",
+        action="append",
+        metavar="列表",
+        help="只保留指定范围，英文逗号分隔；可重复给出",
+    )
+    export.add_argument(
+        "--exclude",
+        action="append",
+        metavar="列表",
+        help="排除指定范围，英文逗号分隔；可重复给出",
+    )
+    export.add_argument(
+        "--output",
+        metavar="路径",
+        help="输出文件路径；省略时为当前目录下 <版本>.zip",
+    )
+    export.add_argument("--compress", action="store_true", help="用 DEFLATE 压缩条目")
+    export.add_argument("--force", action="store_true", help="覆盖已存在的输出文件")
+    export.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
+    export.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
+    export.add_argument("--all", action="store_true", help="候选与改动/缺失列表不截断")
     return parser

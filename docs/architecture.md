@@ -76,9 +76,9 @@ src/mcasset/
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
     commands/     参数 → 请求
-      cfg.py list.py checkout.py
+      cfg.py list.py checkout.py export.py
     render/       结果 → 文本
-      cfg.py list.py checkout.py
+      cfg.py list.py checkout.py export.py
       common.py   共用索引提示
   app/
     __init__.py  事件类型 Event 与 Aborted
