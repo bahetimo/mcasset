@@ -35,11 +35,12 @@
 | `966df7d` | 规格状态改「已实现」并移入 `docs/spec/archive/` |
 | `9734492` | 收口任务状态（第一版） |
 | `40aa2ed` | 推送前门禁发现 `unmatched` 入参类型过窄，放宽为 `Mapping[str, object]`；mypy 通过 |
-| 本文件 | 回填修复提交与「结束后」HEAD |
+| `d532942` | push 门禁的 vulture 把 ZipInfo.compress_type 误报为未使用属性，按名字忽略 |
+| 本文件 | 回填门禁修正与「结束后」HEAD |
 
 ## 结束后
 
-- HEAD：`40aa2ed`
+- HEAD：`d532942`
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
 - 测试：`uv run pytest -q` → 413 passed；`pytest -m gate -q` → 156 passed
 - 核对：
@@ -55,4 +56,5 @@
 - 第 7 个提交最初直接持有 `repo.open_jar` 的返回值，端到端测试发现它没有 `infolist`；改为 `ExitStack.enter_context` 后 amend 进同一提交，修正未单独成提交
 - `MCASSET_UPDATE_GOLDEN=1` 会把既有 13 份快照重写为 CRLF；已 `git restore`，只有新增两份进入版本
 - 推送前门禁的 mypy 发现 `Scope.unmatched` 只接受 `dict[str, object]`，`dict[str, Entry]` / `dict[str, Record]` 因不变性无法传入；补一个 `fix(manifest)` 提交，入参放宽为 `Mapping[str, object]`
+- push 门禁的 vulture 把 `ZipInfo.compress_type` 的赋值报成未使用属性（读取发生在 `ZipFile.open` 内部）；门禁按名字忽略该属性，产品代码不变
 - `uv run` 每次改写 `uv.lock` 的源，提交前逐次恢复；这是开发环境的镜像配置，不属于本任务改动
