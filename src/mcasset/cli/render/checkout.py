@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from ...app.checkout import Result
-from ...order import natural_key
-from ...text import join_names, omit_note, page, size_text
+from ...text import omit_note, page, size_text
 from .. import console
+from .common import shared_index_line
 
 
 def report(result: Result) -> None:
@@ -36,7 +36,10 @@ def report(result: Result) -> None:
 
     warn_skips(result)
 
-    line = shared_index_line(result)
+    line = shared_index_line(
+        result.index,
+        {name: record.index for name, record in result.scan.versions.items()},
+    )
     if line:
         print(line)
 
@@ -80,19 +83,3 @@ def warn_skips(result: Result) -> None:
             lines.append(omit_note(len(items)))
         lines.append(f"{action}，加 --force 重新执行。")
         console.warn("\n".join(lines))
-
-
-def shared_index_line(result: Result) -> str | None:
-    index = result.index
-    peers = sorted(
-        (name for name, record in result.scan.versions.items() if record.index == index),
-        key=lambda item: (natural_key(item), item),
-    )
-    if len(peers) < 2:
-        return None
-    if len(peers) <= 5:
-        return f"注意：{join_names(peers)} 使用同一资源索引（{index}），产出完全相同。"
-    return (
-        f"注意：索引 {index} 被 {len(peers)} 个版本共用"
-        f"（{'、'.join(peers[:3])} 等），产出完全相同。"
-    )

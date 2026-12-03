@@ -79,6 +79,7 @@ src/mcasset/
       cfg.py list.py checkout.py
     render/       结果 → 文本
       cfg.py list.py checkout.py
+      common.py   共用索引提示
   app/
     __init__.py  事件类型 Event 与 Aborted
     cfg.py       list.py       checkout.py
