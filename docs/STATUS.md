@@ -33,11 +33,13 @@
 | `f0e93a8` | 注册 export 子命令与渲染；端到端测试 14 个、快照 2 份 |
 | `18a74da` | 同步 README、AGENTS、architecture、decisions 与 requirement 的说明 |
 | `966df7d` | 规格状态改「已实现」并移入 `docs/spec/archive/` |
-| 本文件 | 收口任务状态 |
+| `9734492` | 收口任务状态（第一版） |
+| `40aa2ed` | 推送前门禁发现 `unmatched` 入参类型过窄，放宽为 `Mapping[str, object]`；mypy 通过 |
+| 本文件 | 回填修复提交与「结束后」HEAD |
 
 ## 结束后
 
-- HEAD：`966df7d`
+- HEAD：`40aa2ed`
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
 - 测试：`uv run pytest -q` → 413 passed；`pytest -m gate -q` → 156 passed
 - 核对：
@@ -52,4 +54,5 @@
 - 规格原计划同步 `docs/spec/README.md` 的现行列表，实际该文件只有规则、没有列表，归档时无需改动；规格第 8 节已注明
 - 第 7 个提交最初直接持有 `repo.open_jar` 的返回值，端到端测试发现它没有 `infolist`；改为 `ExitStack.enter_context` 后 amend 进同一提交，修正未单独成提交
 - `MCASSET_UPDATE_GOLDEN=1` 会把既有 13 份快照重写为 CRLF；已 `git restore`，只有新增两份进入版本
+- 推送前门禁的 mypy 发现 `Scope.unmatched` 只接受 `dict[str, object]`，`dict[str, Entry]` / `dict[str, Record]` 因不变性无法传入；补一个 `fix(manifest)` 提交，入参放宽为 `Mapping[str, object]`
 - `uv run` 每次改写 `uv.lock` 的源，提交前逐次恢复；这是开发环境的镜像配置，不属于本任务改动
