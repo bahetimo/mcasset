@@ -1,9 +1,11 @@
 # export 实现规格（FR-06）
 
 - 轮次：2026-12-03
-- 状态：待实现
-- 上位契约：[`docs/contract/commands/export.md`](../contract/commands/export.md)；[`docs/requirement.md`](../requirement.md) 的 FR-06、FR-04、AC-15
+- 状态：已实现
+- 上位契约：[`docs/contract/commands/export.md`](../../contract/commands/export.md)；[`docs/requirement.md`](../../requirement.md) 的 FR-06、FR-04、AC-15
 - 定位：把 export 契约细化到可实现、可测试的粒度，记录本轮拍板的实现取舍与共用逻辑的提取方式。**不替代契约**：第 5 节回写完成后，以 `docs/contract/` 与 `docs/requirement.md` 为准。
+
+- 归档说明：2026-12-03 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。现行契约见 [`docs/contract/commands/export.md`](../../contract/commands/export.md)。
 
 ---
 
@@ -484,8 +486,9 @@ def export_zip(
 | 6 | `feat(materialize): 新增 ZIP 导出执行函数` | `materialize.export_zip`、`test_materialize.py` |
 | 7 | `feat(app): 新增 export 用例` | `app.export`、`test_export` |
 | 8 | `feat(cli): 注册 export 命令与渲染` | `cli/parser.py`、`dispatch.py`、`commands/export`、`render/export`、`test_cli_export`、golden |
-| 9 | `docs: 同步 export 的说明文档与状态` | `architecture.md`、`AGENTS.md`、`README.md`、`decisions.md`、`requirement.md` 的验收表、`STATUS.md` |
-| 10 | `docs(spec): 归档 export 实现规格` | 状态改「已实现」，移动到 `docs/spec/archive/export.md`；同步 `docs/spec/README.md` 的现行规格列表 |
+| 9 | `docs: 同步 export 的说明文档` | `architecture.md`、`AGENTS.md`、`README.md`、`decisions.md`、`requirement.md` 的验收表 |
+| 10 | `docs(spec): 归档 export 实现规格` | 状态改「已实现」，移动到 `docs/spec/archive/export.md`；`docs/spec/README.md` 只有规则、没有现行列表，无需改动 |
+| 11 | `docs: 收口 export 任务状态` | `STATUS.md` 五节重写；「结束后」指向第 10 个提交 |
 
 第 1 个提交把契约与退出码常量放在一起：`check/docfacts.py` 要求 `errors.md` 的码表与 `errors.py` 的常量是同一集合，分开提交会让 gate 在中间态失败。
 
@@ -494,6 +497,8 @@ def export_zip(
 第 3、4、5 个提交是纯重构，行为不变；每个提交后跑全量测试，证明既有命令没有漂移。
 
 第 10 个提交在全部验收通过后执行：`docs/spec/export.md` 不再存在，`docs/spec/archive/export.md` 按写作时点理解；归档前的最后一次修改就是把状态从「待实现」改为「已实现」。
+
+第 11 个提交收口：STATUS 的「结束后」只能指向已存在的提交，因此把它放在最后，指向第 10 个提交；`check/gate.py` 的 STATUS 收口核对接受「最后触碰 STATUS 的提交的父提交」。
 
 ---
 
