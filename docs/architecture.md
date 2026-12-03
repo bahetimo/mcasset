@@ -18,7 +18,7 @@
 
 `materialize` 是唯一同时「读仓库」与「写工作区」的模块：命令层只解析渲染、工作区层不接触仓库、仓库层只读仓库，三者之间没有别的落点。
 
-**为什么有用例层**：检出是一条十一阶的流水线（配置 → 版本 → 实例 → 目录 → 索引 → 清单 → 范围 → 计划 → 空间 → 执行 → 状态），顺序本身是契约。把它放在命令层，`export`、`verify` 想复用「取清单」「解析版本」就只能去 import 一个带下划线的函数；放在 `app/`，命令层退化成「参数 → 请求 → 结果 → 文本」。
+**为什么有用例层**：检出是一条十一阶的流水线（配置 → 版本 → 实例 → 目录 → 索引 → 清单 → 范围 → 计划 → 空间 → 执行 → 状态），顺序本身是契约。把它放在命令层，`export`、`verify` 想复用「取清单」「解析版本」就只能去 import 一个带下划线的函数；放在 `app/`，命令层退化成「参数 → 请求 → 结果 → 文本」。`export` 落地后，共用部分抽到 `app/source.py` 与 `cli/render/common.py`，两个命令各自只保留自己的编排与渲染。
 
 ## 2. 数据落点
 
@@ -28,6 +28,7 @@
 | `<MCASSET_HOME>/repo-scan.json` | 版本、索引、实例与一致性结论 | 每次 `cfg` 覆盖 |
 | `<MCASSET_HOME>/manifests/<version>.json` | 清单缓存 | 按 jar 体积与 mtime 失效 |
 | `<workspace>/.mcasset/state.json` | 当前快照记录 | 随目录走，删除即放弃增量 |
+| `<workspace>/<version>.zip` 或 `--output` 指定路径 | 导出产物 | 由 `export` 写入，覆盖需 `--force` |
 
 `MCASSET_HOME` 默认 `%APPDATA%/mcasset`，可被同名环境变量覆盖。前两份是全局文件：`config.json` 由 `settings` 管；`repo-scan.json` 的字段由仓库域定义，读写跟着数据走，放在 `repo/store.py`。
 
@@ -56,6 +57,17 @@
 `--dry-run` 走完前九步后停止，不写清单缓存与状态、不建 `.mcasset/`。
 
 **输出顺序由数据保证**：进度与警告在流水线中间产生，用例层把它们记成有序事件，命令层按序重放。「清单提示在摘要之前」「范围参数报错在清单提示之后」这类顺序因此不依赖语句位置，改写渲染不会悄悄挪动它们。
+
+### export
+
+两种源共用同一条「判定 → 路径安全 → 空间 → 写入」的后半段，前半段按版本是否存在分派：
+
+- **仓库源**：`cli` → `app` → `settings`（配置）→ `repo`（扫描、版本、实例、索引）→ `export_paths`（输出路径、已存在拒绝、仓库内与清单缓存重合）→ `manifest`（命中缓存则复用，否则经 `repo` 生成）→ `manifest.Scope` → `export_paths`（条目路径字面校验、与目标重合、空间）→ `materialize.export_zip` → `cli`。
+- **工作区源**：`cli` → `app` → `workspace.load_state`（无状态即拒绝）→ `export_paths`（输出路径、已存在拒绝、与状态记录重合）→ `manifest.Scope` → `workspace.physical` 逐条判改动与缺失 → `export_paths`（路径安全、空间）→ `materialize.export_zip`（源是工作区文件）→ `cli`。
+
+判定顺序固定为「配置 → 版本 → 实例 → 索引 → 输出 → 清单 → 范围 → 路径安全 → 空间 → 写入」。输出已存在排在清单之前：打包一份大 jar 前先拒绝，避免白算。工作区源拒绝 `--instance` 与 `--rebuild`，它们只对仓库源有意义。
+
+`materialize.export_zip` 先写 `<output>.part`，成功后 `os.replace`，失败清理临时文件；条目按路径排序、时间戳固定为 1980-01-01，保证同一份输入产出字节一致的 ZIP。压缩方式默认 `ZIP_STORED`，`--compress` 切 `ZIP_DEFLATED`。
 
 ## 4. 目录布局
 
@@ -110,7 +122,7 @@ src/mcasset/
 tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具
-  golden/        命令输出快照 12 份
+  golden/        命令输出快照 14 份
   test_*.py      按模块划分的行为用例
 check/
   gate.py        门禁入口：commit / push / ci / commit-msg
@@ -127,7 +139,7 @@ docs/
 
 预留字段（四处 `schema`、清单的 `from`、状态记录的 `repo` 与 `mtime_ns`）属于行为契约，列在 [`contract/compatibility.md`](contract/compatibility.md) 的「接口预留」，本文不重复。
 
-不预留命令级空壳：`export` / `diff` / `verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`export`、`verify` 复用 `app.checkout` 的清单获取与 `app.steps` 的版本解析，不需要改既有命令。
+不预留命令级空壳：`diff` / `verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`verify` 复用 `app.steps` 的版本解析与 `app/source` 的清单获取，不需要改既有命令。`export` 已按这个挂点落地：编排在 `app/export.py`，输出路径与安全检查在 `app/export_paths.py`，共用步骤在 `app/source.py`。
 
 ## 6. 现状
 
@@ -141,4 +153,5 @@ docs/
 | `cfg`：结构校验、版本号来源、索引回退、实例排序与一致性 | 已实现 |
 | `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
+| `export`：两种源、输出判定、路径安全、空间检查、ZIP 写入与预演 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |

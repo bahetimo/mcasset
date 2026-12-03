@@ -15,13 +15,13 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
-CLI 自身的命令（`cfg` / `list` / `checkout`）及其参数、输出、退出码契约见 `docs/contract/commands/`。
+CLI 自身的命令（`cfg` / `list` / `checkout` / `export`）及其参数、输出、退出码契约见 `docs/contract/commands/`。
 
 ## 文档记录规范
 
 | 文件 | 内容 | 地位 |
 |---|---|---|
-| `docs/requirement.md` | 需求、非功能要求、约束、假设与风险、验收标准（AC-01～AC-25） | 验收的唯一来源（第 11 章） |
+| `docs/requirement.md` | 需求、非功能要求、约束、假设与风险、验收标准（AC-01～AC-29） | 验收的唯一来源（第 11 章） |
 | `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
 
@@ -124,7 +124,7 @@ src/mcasset/
   repo/          仓库访问层：只读
   manifest/      清单层：生成与缓存
   workspace/     工作区层：状态与差异
-  materialize.py 执行层：唯一同时读仓库、写工作区
+  materialize.py 执行层：唯一同时读仓库、写工作区（含导出 ZIP）
 tests/           行为用例：合成仓库工厂与快照
 check/           代码与文档检查、提交与推送门禁
 docs/            文档体系，入口见 `docs/README.md`
@@ -138,7 +138,7 @@ docs/            文档体系，入口见 `docs/README.md`
 
 所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
 
-分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「结构约束」。当前进度：三条命令均已可用。
+分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「结构约束」。当前进度：四条命令均已可用。
 
 完整架构说明见 `docs/architecture.md`。
 

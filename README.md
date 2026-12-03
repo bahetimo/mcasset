@@ -15,6 +15,8 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh list                          # 列出可检出的版本
 ./dev.sh checkout 1.20.1               # 检出到 .var/workspace/default
 ./dev.sh -at smoke2 checkout 1.20.1    # 检出到 .var/workspace/smoke2（目录需先存在）
+./dev.sh export 1.20.1                 # 从仓库导出为 1.20.1.zip（默认不压缩）
+./dev.sh export                        # 以当前已检出的工作区为源导出
 ```
 
 提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
@@ -29,7 +31,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前 `cfg`、`list`、`checkout` 三条命令可用。
+当前 `cfg`、`list`、`checkout`、`export` 四条命令可用。
 
 `cfg` 的输出示例：
 
@@ -65,6 +67,20 @@ $ mcasset checkout 1.21.8
 注意：1.21.7 与 1.21.8 使用同一资源索引（26），产出完全相同。
 ```
 
+`export` 有两种源：给出版本时从仓库导出；省略版本时要求当前目录是已检出的工作区，以状态记录的文件为源——工作区里被改动或缺失的文件会如实反映，并在 stderr 给出警告。产物默认写到 `<版本>.zip`，输出已存在默认拒绝（退出码 12），`--force` 覆盖。默认 `ZIP_STORED`，`--compress` 启用 DEFLATE。`--dry-run` 只报告不写盘。
+
+```
+$ mcasset export 1.20.1
+正在生成清单：1.20.1（索引 5，来源 落幕曲）
+已导出 11154 个文件，耗时 1.2 秒
+输出：D:/work/1.20.1.zip（616.3 MB）
+
+$ mcasset export
+以当前工作区为源：1.20.1（11154 条，索引 5）
+已导出 11154 个文件，耗时 1.1 秒
+输出：D:/work/1.20.1.zip（616.3 MB）
+```
+
 ## 文档
 
 完整文档地图与权威层级见 [docs/README.md](docs/README.md)。常用的几份：
@@ -79,15 +95,16 @@ $ mcasset checkout 1.21.8
 
 ## 范围
 
-MVP 提供三条命令：
+MVP 提供四条命令：
 
 ```
 mcasset cfg [路径]          配置仓库，扫描版本与索引
 mcasset list                列出可检出的版本
 mcasset checkout <版本>     检出资源到当前目录；已检出时只处理差异
+mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区为源
 ```
 
-`export`、`diff`、`verify`、`status`、`clean` 为后续版本。
+`diff`、`verify`、`status`、`clean` 为后续版本。
 
 ## 技术约束
 
