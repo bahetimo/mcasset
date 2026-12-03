@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TypeVar
 
@@ -62,7 +63,7 @@ class Scope:
             return files
         return {path: entry for path, entry in files.items() if self.matches(path)}
 
-    def unmatched(self, files: dict[str, object]) -> list[str]:
+    def unmatched(self, files: Mapping[str, object]) -> list[str]:
         """返回没有命中任何条目的范围前缀，用于提示用户写错了。"""
         patterns = [*self.only, *self.exclude]
         relative = [_relative(path) for path in files]
