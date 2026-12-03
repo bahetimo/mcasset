@@ -85,6 +85,9 @@ src/mcasset/
     cfg.py       list.py       checkout.py
     steps.py     版本、实例、目录、索引漂移四步判定
     source.py    清单获取与范围参数解析（检出与导出共用）
+    export.py    导出编排：仓库源与工作区源
+    export_model.py 导出请求与结果
+    export_paths.py 输出路径、路径安全、空间检查
   repo/
     model.py     版本记录与扫描结果
     layout.py    目录约定与路径推导

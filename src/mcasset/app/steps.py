@@ -100,15 +100,21 @@ def guard_dir(
         )
 
 
-def note_index_drift(events: list[Event], record: VersionRecord, version: str, index: str) -> None:
+def note_index_drift(
+    events: list[Event],
+    record: VersionRecord,
+    version: str,
+    index: str,
+    action: str = "检出",
+) -> None:
     """扫描缓存的索引与实际解析不一致时提示，但始终用当前解析结果。"""
     if record.index == index:
         return
     if record.index is None:
-        first = f"扫描结果中版本 {version} 缺少资源索引，本次按当前解析结果（{index}）检出。"
+        first = f"扫描结果中版本 {version} 缺少资源索引，本次按当前解析结果（{index}）{action}。"
     else:
         first = (
             f"版本 {version} 的索引与扫描结果不一致"
-            f"（扫描为 {record.index}，当前为 {index}），按当前结果检出。"
+            f"（扫描为 {record.index}，当前为 {index}），按当前结果{action}。"
         )
     events.append(warn(first + "\n扫描结果可能已过期，可重新执行 mcasset cfg 刷新。"))
