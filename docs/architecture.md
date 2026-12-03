@@ -103,7 +103,7 @@ src/mcasset/
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     plan.py      八类计划与下一份状态
-  materialize.py 空间检查、写入、删除、占用标记
+  materialize.py 空间检查、写入、删除、占用标记、导出 ZIP
 tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -128,3 +131,59 @@ def test_apply_target_is_directory_exits_8(repo_root: Path, tmp_path: Path) -> N
 def test_touch_marker_creates_directory(tmp_path: Path) -> None:
     materialize.touch_marker(str(tmp_path))
     assert (tmp_path / ".mcasset").is_dir()
+
+
+def _open_source(data: dict[str, bytes]):
+    def opener(path: str):
+        return contextlib.nullcontext(io.BytesIO(data[path]))
+
+    return opener
+
+
+def test_export_zip_sorted_stored(tmp_path: Path) -> None:
+    data = {"b.txt": b"bee", "a.txt": b"ay"}
+    output = tmp_path / "out.zip"
+
+    size = materialize.export_zip(
+        {path: len(content) for path, content in data.items()},
+        _open_source(data),
+        str(output),
+        compress=False,
+    )
+
+    assert size == output.stat().st_size
+    with zipfile.ZipFile(output) as archive:
+        assert archive.namelist() == ["a.txt", "b.txt"]
+        assert archive.read("a.txt") == b"ay"
+        assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
+        assert all(info.compress_type == zipfile.ZIP_STORED for info in archive.infolist())
+        assert not any(info.is_dir() for info in archive.infolist())
+    assert not (tmp_path / "out.zip.part").exists()
+
+
+def test_export_zip_compress(tmp_path: Path) -> None:
+    data = {"a.txt": b"a" * 100}
+    output = tmp_path / "out.zip"
+
+    materialize.export_zip(
+        {"a.txt": len(data["a.txt"])}, _open_source(data), str(output), compress=True
+    )
+
+    with zipfile.ZipFile(output) as archive:
+        assert archive.getinfo("a.txt").compress_type == zipfile.ZIP_DEFLATED
+        assert archive.read("a.txt") == data["a.txt"]
+
+
+def test_export_zip_failure_keeps_target(tmp_path: Path) -> None:
+    output = tmp_path / "out.zip"
+    output.write_bytes(b"old")
+
+    def boom(_path: str):
+        raise OSError("disk full")
+
+    with pytest.raises(McassetError) as excinfo:
+        materialize.export_zip({"a.txt": 1}, boom, str(output), compress=False)
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert output.read_bytes() == b"old"
+    assert not (tmp_path / "out.zip.part").exists()

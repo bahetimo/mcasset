@@ -9,9 +9,10 @@
 
 from __future__ import annotations
 
+import os
 import zipfile
-from collections.abc import Iterable, Mapping
-from contextlib import ExitStack
+from collections.abc import Callable, Iterable, Mapping
+from contextlib import AbstractContextManager, ExitStack, suppress
 from typing import IO
 
 from . import paths, repo
@@ -120,3 +121,45 @@ def touch_marker(root: str) -> None:
     按全量重跑，既有同路径文件归「新增」被覆盖，其余文件不动。
     """
     paths.makedirs(paths.join(root, STATE_DIR))
+
+
+def _discard(path: str) -> None:
+    """删除临时文件；不存在或删不掉都不再抛，避免掩盖原始失败。"""
+    with suppress(OSError):
+        paths.remove(path)
+
+
+def export_zip(
+    entries: Mapping[str, int],
+    open_source: Callable[[str], AbstractContextManager[IO[bytes]]],
+    output: str,
+    *,
+    compress: bool,
+) -> int:
+    """把条目写成 ZIP，返回产物字节数。
+
+    先写同目录 `<output>.part`，成功后原子替换：失败时目标文件保持原样，不会
+    出现「存在但不完整」的包。条目按路径字典序、时间戳固定，产物可逐字节比对。
+    """
+    part = output + ".part"
+    method = zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED
+    try:
+        with zipfile.ZipFile(part, "w", compression=method, allowZip64=True) as archive:
+            for path in sorted(entries):
+                info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = method
+                with archive.open(info, "w") as sink, open_source(path) as source:
+                    for chunk in _chunks(source):
+                        sink.write(chunk)
+        os.replace(part, output)
+    except McassetError:
+        _discard(part)
+        raise
+    except (OSError, zipfile.BadZipFile, EOFError) as exc:
+        _discard(part)
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"写入 {output} 时失败：{_reason(exc)}。",
+            "目标文件未改动；请确认输出路径可写、磁盘空间充足后重试。",
+        ) from exc
+    return os.stat(output).st_size
