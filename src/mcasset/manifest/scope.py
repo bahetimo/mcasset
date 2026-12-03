@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TypeVar
 
 from ..repo import ASSETS_PREFIX
-from .model import Entry
+
+T = TypeVar("T")
 
 
 def parse_scope(text: str | None) -> list[str]:
@@ -55,12 +57,12 @@ class Scope:
             return False
         return not any(_hit(relative, item) for item in self.exclude)
 
-    def select(self, files: dict[str, Entry]) -> dict[str, Entry]:
+    def select(self, files: dict[str, T]) -> dict[str, T]:
         if not self.only and not self.exclude:
             return files
         return {path: entry for path, entry in files.items() if self.matches(path)}
 
-    def unmatched(self, files: dict[str, Entry]) -> list[str]:
+    def unmatched(self, files: dict[str, object]) -> list[str]:
         """返回没有命中任何条目的范围前缀，用于提示用户写错了。"""
         patterns = [*self.only, *self.exclude]
         relative = [_relative(path) for path in files]
