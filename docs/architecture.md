@@ -83,6 +83,7 @@ src/mcasset/
     __init__.py  事件类型 Event 与 Aborted
     cfg.py       list.py       checkout.py
     steps.py     版本、实例、目录、索引漂移四步判定
+    source.py    清单获取与范围参数解析（检出与导出共用）
   repo/
     model.py     版本记录与扫描结果
     layout.py    目录约定与路径推导

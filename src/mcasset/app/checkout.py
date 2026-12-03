@@ -13,9 +13,10 @@ from dataclasses import dataclass, field
 
 from .. import clock, manifest, materialize, paths, settings, workspace
 from .. import repo as repo_mod
-from ..errors import EXIT_INDEX_MISSING, EXIT_USAGE, McassetError
+from ..errors import EXIT_INDEX_MISSING, McassetError
 from ..repo import RepoScan
-from . import Aborted, Event, info, steps, warn
+from . import Aborted, Event, steps, warn
+from .source import obtain_manifest, parse_scope_arg
 
 
 @dataclass
@@ -86,12 +87,21 @@ def _run(request: Request, events: list[Event]) -> Result:
     steps.note_index_drift(events, record, version, index)
 
     jar_size, jar_mtime_ns = paths.stat_ns(jar_abs) or (0, 0)
-    cached = _obtain_manifest(
-        request, events, version, index, instance, jar_abs, cfg.repo, jar_size, jar_mtime_ns
+    cached = obtain_manifest(
+        events,
+        version=version,
+        index=index,
+        instance=instance,
+        jar_abs=jar_abs,
+        repo_root=cfg.repo,
+        jar_size=jar_size,
+        jar_mtime_ns=jar_mtime_ns,
+        rebuild=request.rebuild,
+        dry_run=request.dry_run,
     )
 
-    only = _scope_arg(request.only, "--only")
-    exclude = _scope_arg(request.exclude, "--exclude")
+    only = parse_scope_arg(request.only, "--only")
+    exclude = parse_scope_arg(request.exclude, "--exclude")
     scope = manifest.Scope(only, exclude)
     target = scope.select(cached.files)
     for pattern in scope.unmatched(cached.files):
@@ -146,63 +156,3 @@ def _apply(
     )
     if workspace.differs(state, fresh):
         workspace.save_state(root, fresh)
-
-
-def _scope_arg(values: list[str], flag: str) -> list[str]:
-    """解析范围参数。
-
-    只认英文逗号：cmd 与 PowerShell 会把英文逗号当参数分隔符，全角逗号虽然能
-    原样到达，却不会被切分——静默变成一个匹配不到任何文件的前缀，反而更危险。
-    """
-    parsed: list[str] = []
-    for text in values:
-        if "，" in text or "、" in text:
-            raise McassetError(
-                EXIT_USAGE,
-                f'{flag} 的取值含全角逗号或顿号："{text}"。',
-                f"请改用英文逗号（{flag} textures,lang），"
-                f"或重复给出（{flag} textures {flag} lang）。",
-            )
-        items = manifest.parse_scope(text)
-        if not items:
-            raise McassetError(
-                EXIT_USAGE,
-                f"{flag} 的取值为空。",
-                "请给出范围前缀，如 textures 或 textures,sounds。",
-            )
-        for item in items:
-            if item not in parsed:
-                parsed.append(item)
-    return parsed
-
-
-def _obtain_manifest(
-    request: Request,
-    events: list[Event],
-    version: str,
-    index: str,
-    instance: str,
-    jar_abs: str,
-    repo_root: str,
-    jar_size: int,
-    jar_mtime_ns: int,
-) -> manifest.Manifest:
-    path = manifest.cache_path(version)
-    exists = paths.is_file(path)
-    cached = manifest.load(path) if exists and not request.rebuild else None
-
-    if cached is not None and not manifest.is_stale(
-        cached, version, index, instance, jar_size, jar_mtime_ns
-    ):
-        events.append(
-            info(f"复用清单：{version}（索引 {index}，来源 {instance}，{len(cached.files)} 条）")
-        )
-        return cached
-
-    label = f"{version}（索引 {index}，来源 {instance}）"
-    events.append(info(f"清单已过期，正在重建：{label}" if exists else f"正在生成清单：{label}"))
-    built, warnings = manifest.build(repo_root, version, index, instance, jar_abs)
-    events.extend(warn(item) for item in warnings)
-    if not request.dry_run:
-        manifest.save(path, built)
-    return built
