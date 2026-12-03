@@ -44,6 +44,9 @@ EXIT_SCHEMA_TOO_NEW = 10
 EXIT_CORRUPT = 11
 """文件损坏：JSON 语法错误、必填字段缺失、字段类型错误。"""
 
+EXIT_OUTPUT_EXISTS = 12
+"""输出已存在：export 的输出文件已存在且未给 --force。"""
+
 
 class McassetError(Exception):
     """可预期的失败，携带退出码与两段式消息，由命令层统一渲染。

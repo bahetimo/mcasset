@@ -1,4 +1,4 @@
-# mcasset 行为契约（MVP）
+# mcasset 行为契约
 
 > 本目录是 mcasset 的**行为契约**：实现必须与这里的每一条一致，验收以
 > [`docs/requirement.md`](../requirement.md) 的验收标准为准。
@@ -19,8 +19,9 @@
 | [`commands/cfg.md`](commands/cfg.md) | FR-01、FR-02 | 配置仓库路径，扫描版本，检查实例一致性 |
 | [`commands/list.md`](commands/list.md) | FR-03 | 列出可检出的游戏版本 |
 | [`commands/checkout.md`](commands/checkout.md) | FR-04、FR-05 | 检出版本资源到当前目录（全量 / 增量） |
+| [`commands/export.md`](commands/export.md) | FR-06 | 导出版本资源为压缩包；省略版本时导出当前工作区快照 |
 
-`export`（FR-06）、`diff`（FR-07）、`verify`（FR-08）、`status`（FR-09）、`clean`（FR-10）属后续版本。契约不定义其行为，实现时也不预留半成品接口。
+`diff`（FR-07）、`verify`（FR-08）、`status`（FR-09）、`clean`（FR-10）属后续版本。契约不定义其行为，实现时也不预留半成品接口。
 
 ## 通用约定
 
@@ -32,7 +33,7 @@
 | 编码 | 配置文件、扫描结果、清单、状态文件一律 UTF-8 无 BOM；控制台输出跟随终端编码，不做强制转换，文案只用中文与 ASCII，不依赖扩展字符 |
 | 退出码 | 见 [`errors.md`](errors.md) 的「错误码」 |
 | 消息格式 | 见 [`errors.md`](errors.md) 的「消息规范」 |
-| 输出截断 | 以条目为主体的列表视图（`list` 的版本表、`checkout` 的跳过与候选列表）超过 20 行时，显示前 20 行并追加 `…（共 N 项，用 --all 显示全部）`。`--all` 只在提供该开关的命令上生效（当前 `list`、`checkout`）；带 `--json` 的命令不截断，`--all` 被忽略且不报错。`cfg` 的实例一致性摘要是聚合视图，不截断，也不提供 `--all` |
+| 输出截断 | 以条目为主体的列表视图（`list` 的版本表、`checkout` 的跳过与候选列表、`export` 的候选与改动/缺失列表）超过 20 行时，显示前 20 行并追加 `…（共 N 项，用 --all 显示全部）`。`--all` 只在提供该开关的命令上生效（当前 `list`、`checkout`、`export`）；带 `--json` 的命令不截断，`--all` 被忽略且不报错。`cfg` 的实例一致性摘要是聚合视图，不截断，也不提供 `--all` |
 | 冲突参数 | `--only` 与 `--exclude` 同时给出时，先按 `--only` 取，再按 `--exclude` 剔除 |
 | 排序 | 见 [`resolution.md`](resolution.md) 的「展示排序」。任何「列出」类输出都按该规则，不随文件系统枚举顺序变化 |
 | 参数错误 | 未知参数、缺必需参数、参数取值非法 → 退出码 **1**，消息走 stderr 并带 `错误：` 前缀。**不得**沿用命令行框架的默认退出码 2，因为 2 在本工具中表示「未配置 / 路径无效」，二者混淆会让脚本无法区分 |
@@ -46,6 +47,7 @@
 | [`commands/cfg.md`](commands/cfg.md) | `cfg` 的参数、输出、退出码 |
 | [`commands/list.md`](commands/list.md) | `list` 的参数、输出、退出码 |
 | [`commands/checkout.md`](commands/checkout.md) | `checkout` 的参数、目录判定、输出、退出码 |
+| [`commands/export.md`](commands/export.md) | `export` 的参数、两种导出源、产物结构、输出与空间判定、退出码 |
 | [`data-model.md`](data-model.md) | 四个文件（配置 / 扫描 / 清单 / 状态）、schema 兼容、损坏处理、目录布局 |
 | [`checkout-model.md`](checkout-model.md) | 范围限定、八类计划、目录状态、写入顺序、清单生成 |
 | [`errors.md`](errors.md) | 退出码表与优先级、错误/警告/提示的措辞规范 |
