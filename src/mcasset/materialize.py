@@ -148,6 +148,9 @@ def export_zip(
             for path in sorted(entries):
                 info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
                 info.compress_type = method
+                # ZipInfo 默认按平台取 create_system（Windows 0、其他 3），
+                # 会让同一输入的 ZIP 字节随平台变化；固定为 FAT。
+                info.create_system = 0
                 with archive.open(info, "w") as sink, open_source(path) as source:
                     for chunk in _chunks(source):
                         sink.write(chunk)

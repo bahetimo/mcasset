@@ -157,6 +157,7 @@ def test_export_zip_sorted_stored(tmp_path: Path) -> None:
         assert archive.read("a.txt") == b"ay"
         assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
         assert all(info.compress_type == zipfile.ZIP_STORED for info in archive.infolist())
+        assert all(info.create_system == 0 for info in archive.infolist())
         assert not any(info.is_dir() for info in archive.infolist())
     assert not (tmp_path / "out.zip.part").exists()
 
