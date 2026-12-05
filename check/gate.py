@@ -88,14 +88,14 @@ def typing() -> int:
 
 
 def dead_code() -> int:
-    # compress_type 是 zipfile.ZipInfo 的标准属性；赋值后由 ZipFile.open 跨库读取，
-    # vulture 看不到这次读取，只能按名字忽略。
+    # compress_type 与 create_system 是 zipfile.ZipInfo 的标准属性；赋值后由
+    # ZipFile.open 跨库读取，vulture 看不到这次读取，只能按名字忽略。
     return _module(
         "vulture",
         "src/mcasset",
         "--min-confidence",
         "60",
-        "--ignore-names=compress_type",
+        "--ignore-names=compress_type,create_system",
     )
 
 
