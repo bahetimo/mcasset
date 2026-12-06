@@ -28,6 +28,8 @@ _LONG_PATH_THRESHOLD = 240
 _EXTENDED_PREFIX = "\\\\?\\"
 _UNC_PREFIX = "\\\\?\\UNC\\"
 
+MINECRAFT_PREFIX = "assets/minecraft/"
+
 
 def normalize(path: str | os.PathLike[str]) -> str:
     """转为绝对路径 + 正斜杠，消除 `.` 与 `..`。不访问磁盘。"""
@@ -37,6 +39,64 @@ def normalize(path: str | os.PathLike[str]) -> str:
 def join(*parts: str | os.PathLike[str]) -> str:
     """拼接并规范化，结果为正斜杠绝对路径。"""
     return normalize(os.path.join(*(os.fspath(p) for p in parts)))
+
+
+def match_key(path: str | os.PathLike[str]) -> str:
+    """路径匹配键：统一正斜杠，再按平台规则折叠大小写。
+
+    只用于判断「是不是同一个文件」，输出仍使用调用方保留的原串。
+    """
+    key = os.path.normcase(os.fspath(path).replace("\\", "/"))
+    return key.replace("\\", "/")
+
+
+def iter_files(root: str | os.PathLike[str]) -> list[str]:
+    """递归列出目录下的文件，返回相对路径（正斜杠，按 Unicode 码位排序）。
+
+    跟随符号链接；目录按 realpath 去重，环与重复挂载不会重复展开。
+    目录、空目录、无法读取的条目都不返回。
+    """
+    base = normalize(root)
+    if not is_dir(base):
+        return []
+
+    result: list[str] = []
+    seen: set[str] = set()
+
+    def walk(directory: str, relative: str) -> None:
+        try:
+            real = paths_real_key(directory)
+        except OSError:
+            return
+        if real in seen:
+            return
+        seen.add(real)
+
+        try:
+            with os.scandir(fs(directory)) as handle:
+                entries = sorted(handle, key=lambda entry: entry.name)
+        except OSError:
+            return
+
+        for entry in entries:
+            name = entry.name
+            child_relative = f"{relative}/{name}" if relative else name
+            try:
+                if entry.is_dir(follow_symlinks=True):
+                    walk(join(directory, name), child_relative)
+                elif entry.is_file(follow_symlinks=True):
+                    result.append(child_relative)
+            except OSError:
+                continue
+
+    walk(base, "")
+    return sorted(result)
+
+
+def paths_real_key(path: str | os.PathLike[str]) -> str:
+    """目录去重键：realpath 去掉 Windows 扩展前缀后按平台规则折叠。"""
+    real = display(os.path.realpath(fs(path)))
+    return os.path.normcase(normalize(real)).replace("\\", "/")
 
 
 def fs(path: str | os.PathLike[str]) -> str:

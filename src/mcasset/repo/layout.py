@@ -17,7 +17,7 @@ INDEXES_DIR = "assets/indexes"
 OBJECTS_DIR = "assets/objects"
 
 
-ASSETS_PREFIX = "assets/minecraft/"
+ASSETS_PREFIX = paths.MINECRAFT_PREFIX
 
 
 def instance_jar_rel(instance: str) -> str:

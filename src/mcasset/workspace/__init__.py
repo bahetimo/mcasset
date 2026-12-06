@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from . import compare, ranges
 from .judge import MTIME_TOLERANCE, Physical, classify, content_count, physical, same_repo
 from .model import DirStatus, Plan, Record, State, TargetEntry, Write
 from .plan import next_state, plan
@@ -32,12 +33,14 @@ __all__ = [
     "TargetEntry",
     "Write",
     "classify",
+    "compare",
     "content_count",
     "differs",
     "load_state",
     "next_state",
     "physical",
     "plan",
+    "ranges",
     "same_repo",
     "save_state",
     "state_path",
