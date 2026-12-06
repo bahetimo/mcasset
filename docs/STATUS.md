@@ -6,55 +6,52 @@
 
 ## 任务
 
-- 目标：实现 FR-06 导出压缩包，新增 `export` 命令：给出版本时从仓库导出，省略版本时以当前已检出工作区为源
-- 判据：契约与规格落盘；`export` 可仓库/工作区两源导出；默认 `ZIP_STORED`、`--compress` 切 DEFLATE；输出已存在默认拒绝（12）、`--force` 覆盖；导出侧路径字面校验（8）；验收对齐 FR-04
-- 方式：先写契约与规格，再按共用逻辑、执行函数、用例、命令层、文档、归档、状态收口的顺序提交
+- 目标：实现 FR-07 `diff`：`diff <A> <B>` 比较两个版本，`diff <B>` 比较当前工作区与目标版本；工作区未显式给范围时按 `assets/minecraft/` 下的单层子包与顶层文件推断
+- 判据：契约与规格落盘；两版本 / 工作区两种模式可用；子包推断与顶层文件规则生效；同索引不短路；1.13 目录改名提示；工作区 N/M/K/R/U 提示；差异退出码 0；工作区与仓库只读
+- 方式：先契约与术语，再规格，再清单比较、工作区分类、CLI 编排，最后回写需求 / 决策 / 架构并收口
 - 分支：`main`（直接提交）
-- 时间：2026-12-03
+- 时间：2026-12-06
 
 ## 开始前
 
-- HEAD：`e5ed0ce`
-- 工作区：干净
-- 测试：`uv run pytest -q` 全量通过；`pytest -m gate -q` 通过
-- 现状：`cfg` / `list` / `checkout` 三条命令可用；FR-06 只有需求条目与 AC-15，契约与实现为空
+- HEAD：`5aed14a`
+- 工作区：含上一轮 diff 契约、规格与实现初稿，均未提交；全量测试尚未通过
+- 测试：`uv run --frozen pytest -q` → 427 passed, 2 failed；失败为文档目录树缺项与路径字面量重复
+- 现状：`cfg` / `list` / `checkout` / `export` 四条命令可用；FR-07 只有契约草稿与实现骨架
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `3666f16` | 定义 export 契约与退出码 12；同步契约清单、错误码表、FR-06 与 AC-26～AC-29 |
-| `876ec06` | 记录 export 实现规格（待实现） |
-| `72d09db` | 提取清单获取与范围参数解析到 `app.source`，检出与导出共用 |
-| `0706e7d` | 提取共用索引提示到 `cli.render.common` |
-| `bb7a2d1` | `manifest.Scope` 的裁剪与未匹配查询泛型化，接受工作区记录 |
-| `f07c80c` | 新增 `materialize.export_zip`：排序、固定时间戳、`.part` 原子替换、失败清理 |
-| `3dcf89e` | 新增 export 用例：仓库源与工作区源、输出判定、路径安全、空间检查、预演 |
-| `f0e93a8` | 注册 export 子命令与渲染；端到端测试 14 个、快照 2 份 |
-| `18a74da` | 同步 README、AGENTS、architecture、decisions 与 requirement 的说明 |
-| `966df7d` | 规格状态改「已实现」并移入 `docs/spec/archive/` |
-| `9734492` | 收口任务状态（第一版） |
-| `40aa2ed` | 推送前门禁发现 `unmatched` 入参类型过窄，放宽为 `Mapping[str, object]`；mypy 通过 |
-| `d532942` | push 门禁的 vulture 把 ZipInfo.compress_type 误报为未使用属性，按名字忽略 |
-| 本文件 | 回填门禁修正与「结束后」HEAD |
+| `cf6e848` | 定义 diff 契约：两版本 / 工作区两种模式、子包单层推断、顶层文件精确规则、十类分类、输出与退出码；术语表新增「子包」 |
+| `d698b37` | 记录 diff 实现规格：调用顺序、分层、范围算法、提示、测试清单与提交拆分 |
+| `54fae24` | 新增 `manifest.compare`：按路径与 SHA-1 比较两份清单，输出仅 A / 仅 B / 同名不同 / 相同 |
+| `b0290a4` | 新增 `workspace.ranges` / `workspace.compare`：子包推断、目标裁剪、磁盘扫描、N/M/K/R/U 与三类差异；补充 `paths.match_key` / `iter_files` |
+| `3e599e1` | 新增 `app.diff` 与 CLI：两版本 / 工作区编排、实例开关、1.13 提示、截断与 `--all`；新增端到端测试 |
+| `73cbccb` | 统一同索引提示措辞：只说索引资源相同，jar 内资源可能不同；影响 checkout、export、list |
+| `06355a2` | 回写 FR-07 / AC-16、补 AC-30–AC-33、D-17–D-21、架构数据流、README 与 AGENTS |
+| `c478950` | 标记 diff 规格完成，补齐完成判据 |
+| 本文件 | 收口任务状态与「结束后」HEAD |
 
 ## 结束后
 
-- HEAD：`d532942`
+- HEAD：`c478950`
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
-- 测试：`uv run pytest -q` → 413 passed；`pytest -m gate -q` → 156 passed
+- 测试：`uv run --frozen pytest -q` → 460 passed, 1 skipped（跳过项为当前环境不支持的目录符号链接用例）；`pytest -m gate -q` → 172 passed
 - 核对：
   - `uv run python check/gate.py commit` 通过：lint、格式、语义检查
-  - 手工冒烟：合成仓库上 `export 1.20.1` 产出 617 B 的 ZIP，条目排序、固定时间戳、`ZIP_STORED`；`checkout` 后省略版本导出，ZIP 条目集合等于 `state.json` 的 `files`
-  - 快照 `export_repo` 与 `export_workspace` 的 ZIP 哈希相同，证明两种源导出字节一致
-  - 未改版本号；仓库始终保持只读
+  - `uv run python check/gate.py push` 通过：再加 mypy、vulture、全量测试与逐提交 import
+  - 真实仓库 `1.18.1` → `1.18.2`：仅目标 1 条、同名不同 73 条、相同 9341 条，并输出同索引提示
+  - 真实仓库 `1.21.7` → `1.21.8`：三类差异均为 0、相同 13959 条
+  - 真实仓库 `1.12.2` → `1.20.1`：输出 `textures/blocks` 500 / `textures/block` 977、`textures/items` 343 / `textures/item` 582 两条提示
+  - 工作区冒烟：`checkout 1.18.1 --only textures/block` 后 `diff 1.18.2`，提示只比较 `textures`，861 条相同、1411 条仅目标有，验证了子包级近似
+  - 未改版本号；仓库与工作区资源保持只读
+- 说明：`diff` 差异不改变退出码；工作区已改动 / 无记录文件不做内容一致性校验，边界已写入契约与规格
 
 ## 与规格/计划的偏差
 
-- 提交拆分从 10 个调整为 11 个：STATUS 收口单独成提交，避免「结束后」引用尚未发生的提交；规格第 8 节已同步
-- 规格原计划同步 `docs/spec/README.md` 的现行列表，实际该文件只有规则、没有列表，归档时无需改动；规格第 8 节已注明
-- 第 7 个提交最初直接持有 `repo.open_jar` 的返回值，端到端测试发现它没有 `infolist`；改为 `ExitStack.enter_context` 后 amend 进同一提交，修正未单独成提交
-- `MCASSET_UPDATE_GOLDEN=1` 会把既有 13 份快照重写为 CRLF；已 `git restore`，只有新增两份进入版本
-- 推送前门禁的 mypy 发现 `Scope.unmatched` 只接受 `dict[str, object]`，`dict[str, Entry]` / `dict[str, Record]` 因不变性无法传入；补一个 `fix(manifest)` 提交，入参放宽为 `Mapping[str, object]`
-- push 门禁的 vulture 把 `ZipInfo.compress_type` 的赋值报成未使用属性（读取发生在 `ZipFile.open` 内部）；门禁按名字忽略该属性，产品代码不变
-- `uv run` 每次改写 `uv.lock` 的源，提交前逐次恢复；这是开发环境的镜像配置，不属于本任务改动
+- 同索引提示的措辞统一落在 `checkout` / `export` / `list` 的共用渲染上，属于可观察文本变化；规格原先把「不改既有行为」理解为不改比较逻辑，文本统一另行记录。
+- `workspace.compare` 最初用磁盘相对路径建索引，与目标 / 状态的完整路径键空间不一致；测试暴露后改为统一补 `assets/minecraft/` 前缀，磁盘扫描仍返回相对路径。
+- `--only` 零匹配路径原先把未定义的 `_warn` 当成事件函数，手工冒烟时暴露；改为 `warn` 后按契约只警告、退出 0。
+- 当前环境不支持目录符号链接，`test_iter_files_follows_symlink_dir_and_avoids_cycle` 跳过；其余平台分支由 CI 矩阵覆盖。
+- `uv run` 与 `dev.cmd` 会改写 `uv.lock` 的源，提交前逐次恢复；这是开发环境镜像配置，不属于本任务改动。
