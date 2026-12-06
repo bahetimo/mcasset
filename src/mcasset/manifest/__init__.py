@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from .build import build
+from .compare import ManifestDiff, compare
 from .model import Entry, Manifest
 from .scope import Scope, parse_scope
 from .store import (
@@ -22,10 +23,12 @@ __all__ = [
     "SCHEMA",
     "Entry",
     "Manifest",
+    "ManifestDiff",
     "Scope",
     "build",
     "cache_name",
     "cache_path",
+    "compare",
     "is_stale",
     "load",
     "manifest_dir",
