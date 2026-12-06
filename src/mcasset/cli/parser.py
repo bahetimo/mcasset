@@ -54,7 +54,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="命令：cfg / list / checkout / export。",
+        epilog="命令：cfg / list / checkout / export / diff。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -137,4 +137,35 @@ def build_parser() -> Parser:
     export.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
     export.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
     export.add_argument("--all", action="store_true", help="候选与改动/缺失列表不截断")
+
+    diff = subparsers.add_parser(
+        "diff",
+        help="比较版本或工作区差异",
+        description="比较两个版本的资源清单，或比较当前工作区与目标版本的差异。",
+        epilog="省略第二个版本时比较当前工作区；用 --only / --exclude 裁剪范围。",
+    )
+    diff.add_argument("version_a", metavar="版本A", help="第一个版本；工作区模式下是目标版本")
+    diff.add_argument(
+        "version_b",
+        nargs="?",
+        metavar="版本B",
+        help="第二个版本；省略时比较当前工作区与版本A",
+    )
+    diff.add_argument("--instance", metavar="名称", help="工作区模式指定目标版本的实例")
+    diff.add_argument("--instance-a", metavar="名称", help="两版本模式指定版本A的实例")
+    diff.add_argument("--instance-b", metavar="名称", help="两版本模式指定版本B的实例")
+    diff.add_argument(
+        "--only",
+        action="append",
+        metavar="列表",
+        help="只比较指定范围，英文逗号分隔；可重复给出",
+    )
+    diff.add_argument(
+        "--exclude",
+        action="append",
+        metavar="列表",
+        help="排除指定范围，英文逗号分隔；可重复给出",
+    )
+    diff.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
+    diff.add_argument("--all", action="store_true", help="差异列表不截断")
     return parser

@@ -59,7 +59,13 @@ def scan_expired(scan: RepoScan) -> bool:
     return (now - moment).total_seconds() > 7 * 24 * 3600
 
 
-def pick_instance(instance: str | None, version: str, record: VersionRecord) -> str:
+def pick_instance(
+    instance: str | None,
+    version: str,
+    record: VersionRecord,
+    *,
+    flag: str = "--instance",
+) -> str:
     if instance is not None:
         if instance not in record.instances:
             raise McassetError(
@@ -74,7 +80,7 @@ def pick_instance(instance: str | None, version: str, record: VersionRecord) -> 
             EXIT_INSTANCE_REQUIRED,
             f"版本 {version} 有 {len(record.instances)} 个实例且不一致"
             f"（{record.reason or '原因未知'}），无法确定使用哪个。",
-            "请用 --instance 指定：" + "、".join(record.instances) + "。",
+            f"请用 {flag} 指定：" + "、".join(record.instances) + "。",
         )
     return record.selected
 
