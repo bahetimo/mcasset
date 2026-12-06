@@ -341,7 +341,7 @@ right = set(only_right) | set(changed)
 | [`docs/architecture.md`](../architecture.md) | diff 的数据流、`manifest.compare` / `workspace.ranges` / `workspace.compare` / `app.diff` 的落点 | 已写 |
 | [`docs/contract/commands/checkout.md`](../contract/commands/checkout.md)、[`export.md`](../contract/commands/export.md)、[`list.md`](../contract/commands/list.md)、[`errors.md`](../contract/errors.md) | 同索引提示从「产出完全相同」改为「索引资源相同；jar 内资源可能不同」 | 已写 |
 | [`README.md`](../../README.md)、[`AGENTS.md`](../../AGENTS.md) | 命令表与命令列表加入 `diff` | 已写 |
-| [`docs/STATUS.md`](../STATUS.md) | 任务收口五节与提交哈希 | 未做（本轮不提交） |
+| [`docs/STATUS.md`](../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
 
 ---
 
@@ -435,7 +435,7 @@ tests/test_cli_diff.py（新） — 两版本 / 工作区 / 部分检出 / 退�
 - [x] `app.diff` / `app.diff_model` / `app.diff_hints` 与 T7 通过。
 - [x] `cli.parser` / `cli.dispatch` / `cli.commands.diff` / `cli.render.diff` 与 T8–T14 通过。
 - [x] `pick_instance` 的 `flag` 与 T15 通过；checkout / export 既有用例不回归。
-- [ ] `uv run pytest -q` 全绿；`check/gate.py commit` 与 `check/gate.py push` 通过。
+- [x] `uv run pytest -q` 全绿；`check/gate.py commit` 与 `check/gate.py push` 通过。
 - [x] `docs/requirement.md`、`decisions.md`、`architecture.md`、`checkout.md`、`export.md`、`README.md`、`AGENTS.md` 回写完成。
 - [ ] 真实仓库手工冒烟完成，AC-16 与待新增的工作区 / 子包验收的证据记录在案。
 - [ ] 任务收口时重写 `docs/STATUS.md` 五节，变更说明引用已存在的提交；不使用 `amend` 回填。
