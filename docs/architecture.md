@@ -69,6 +69,17 @@
 
 `materialize.export_zip` 先写 `<output>.part`，成功后 `os.replace`，失败清理临时文件；条目按路径排序、时间戳固定为 1980-01-01，保证同一份输入产出字节一致的 ZIP。压缩方式默认 `ZIP_STORED`，`--compress` 切 `ZIP_DEFLATED`。
 
+### diff
+
+两种模式共用「配置 → 版本 → 实例 → 索引 → 清单」的前半段，后半段按输入形态分派：
+
+- **两版本模式**：`cli` → `app.diff` → `settings`（配置）→ `repo`（扫描、版本、实例、索引）→ `source.obtain_manifest` A、B → `manifest.Scope` → `manifest.compare` → `app.diff_hints` → `cli`。不读、不写 `.mcasset/`。
+- **工作区模式**：`cli` → `app.diff` → `settings`（配置）→ `workspace.load_state`（无状态即拒绝）→ `workspace.classify` / `steps.guard_dir`（仓库一致性）→ `repo`（扫描、目标版本、实例、索引）→ `source.obtain_manifest` 目标 → 显式范围时 `manifest.Scope`，否则 `workspace.ranges.infer_subpackages` / `clip_target` → `workspace.ranges.scan_disk` → `workspace.compare` → `app.diff_hints` → `cli`。
+
+工作区模式的分类由 `workspace.compare` 合并「目标清单、状态记录、磁盘现状」三个集合；磁盘路径按 `match_key` 与目标 / 状态对齐，输出保留目标或状态中的原串。判定只看路径与清单 SHA-1，已改动 / 无记录文件不读内容。清单缓存是唯一写入，工作区状态与资源文件保持只读。
+
+`app.diff` 只编排与组装 `DiffResult`；`manifest.compare` 是纯清单比较，`workspace.ranges` 只碰工作区路径，`workspace.compare` 只碰工作区状态与磁盘，`cli.render.diff` 只做文本排版。1.13 提示由 `app.diff_hints` 从两侧差异集合生成，不在渲染层推断。
+
 ## 4. 目录布局
 
 ```
@@ -88,18 +99,21 @@ src/mcasset/
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
     commands/     参数 → 请求
-      cfg.py list.py checkout.py export.py
+      cfg.py list.py checkout.py export.py diff.py
     render/       结果 → 文本
-      cfg.py list.py checkout.py export.py
+      cfg.py list.py checkout.py export.py diff.py
       common.py   共用索引提示
   app/
     __init__.py  事件类型 Event 与 Aborted
     cfg.py       list.py       checkout.py
     steps.py     版本、实例、目录、索引漂移四步判定
-    source.py    清单获取与范围参数解析（检出与导出共用）
+    source.py    清单获取与范围参数解析（检出、导出与差异共用）
     export.py    导出编排：仓库源与工作区源
     export_model.py 导出请求与结果
     export_paths.py 输出路径、路径安全、空间检查
+    diff.py      差异比较：两版本与工作区
+    diff_model.py 差异请求与结果
+    diff_hints.py 跨 1.13 的目录改名提示
   repo/
     model.py     版本记录与扫描结果
     layout.py    目录约定与路径推导
@@ -111,6 +125,7 @@ src/mcasset/
   manifest/
     model.py     条目 Entry 与清单 Manifest
     build.py     生成
+    compare.py   两份清单的路径与哈希差异
     store.py     缓存与失效判定
     scope.py     范围：--only / --exclude
   workspace/
@@ -118,6 +133,8 @@ src/mcasset/
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     plan.py      八类计划与下一份状态
+    ranges.py    子包推断、磁盘扫描与目标裁剪
+    compare.py   目标 / 状态 / 磁盘的三集合分类
   materialize.py 空间检查、写入、删除、占用标记、导出 ZIP
 tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
@@ -139,7 +156,7 @@ docs/
 
 预留字段（四处 `schema`、清单的 `from`、状态记录的 `repo` 与 `mtime_ns`）属于行为契约，列在 [`contract/compatibility.md`](contract/compatibility.md) 的「接口预留」，本文不重复。
 
-不预留命令级空壳：`diff` / `verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`verify` 复用 `app.steps` 的版本解析与 `app/source` 的清单获取，不需要改既有命令。`export` 已按这个挂点落地：编排在 `app/export.py`，输出路径与安全检查在 `app/export_paths.py`，共用步骤在 `app/source.py`。
+不预留命令级空壳：`verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`verify` 复用 `app.steps` 的版本解析与 `app/source` 的清单获取，不需要改既有命令。`export` 已按这个挂点落地：编排在 `app/export.py`，输出路径与安全检查在 `app/export_paths.py`，共用步骤在 `app/source.py`；`diff` 也复用 `app/source` 与 `app/steps`，新增的清单比较与工作区比较分别落在 `manifest/compare.py` 与 `workspace/`。
 
 ## 6. 现状
 
@@ -154,4 +171,5 @@ docs/
 | `list`：自然序、表格、分组、JSON、截断与注意行 | 已实现 |
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
 | `export`：两种源、输出判定、路径安全、空间检查、ZIP 写入与预演 | 已实现 |
+| `diff`：两版本、工作区、子包推断、1.13 提示与三类列表 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |

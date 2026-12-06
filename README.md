@@ -17,6 +17,8 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh -at smoke2 checkout 1.20.1    # 检出到 .var/workspace/smoke2（目录需先存在）
 ./dev.sh export 1.20.1                 # 从仓库导出为 1.20.1.zip（默认不压缩）
 ./dev.sh export                        # 以当前已检出的工作区为源导出
+./dev.sh diff 1.20.1 1.21.8            # 比较两个版本的资源差异
+./dev.sh diff 1.21.8                   # 比较当前工作区与目标版本
 ```
 
 提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
@@ -31,7 +33,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前 `cfg`、`list`、`checkout`、`export` 四条命令可用。
+当前 `cfg`、`list`、`checkout`、`export`、`diff` 五条命令可用。
 
 `cfg` 的输出示例：
 
@@ -49,7 +51,7 @@ VERSION  INDEX  INSTANCES
 1.20.1   5      15
 1.21     17     2
 1.21.1   17     6
-注意：索引 17 被 2 个版本共用，产出完全相同。
+注意：索引 17 被 2 个版本共用，索引资源相同；jar 内资源可能不同。
 ```
 
 `checkout` 把资源写到当前目录，默认全量；已有快照时只处理差异，被改动过的文件默认跳过。`--only` / `--exclude` 是声明式的：工作区最终只保留该范围内的文件，范围外的未改动文件会被移除。多个范围用英文逗号分隔，也可以重复给出（`--only textures --only lang`）——cmd 与 PowerShell 会把逗号当参数分隔符，重复给出最稳。`--dry-run` 只报告不写盘。
@@ -64,7 +66,7 @@ $ mcasset checkout 1.21.8
 当前版本：1.20.1 → 1.21.8
 新增 3937 个，更新 5901 个，移除 1132 个，跳过 0 个
 共 403.5 MB，耗时 48.2 秒
-注意：1.21.7 与 1.21.8 使用同一资源索引（26），产出完全相同。
+注意：1.21.7 与 1.21.8 使用同一资源索引（26），索引资源相同；jar 内资源可能不同。
 ```
 
 `export` 有两种源：给出版本时从仓库导出；省略版本时要求当前目录是已检出的工作区，以状态记录的文件为源——工作区里被改动或缺失的文件会如实反映，并在 stderr 给出警告。产物默认写到 `<版本>.zip`，输出已存在默认拒绝（退出码 12），`--force` 覆盖。默认 `ZIP_STORED`，`--compress` 启用 DEFLATE。`--dry-run` 只报告不写盘。
@@ -81,6 +83,19 @@ $ mcasset export
 输出：D:/work/1.20.1.zip（616.3 MB）
 ```
 
+`diff` 比较两个版本的清单；只给一个版本时，比较当前工作区与目标版本。工作区未显式给 `--only` / `--exclude` 时，按状态记录推断到 `assets/minecraft/` 下的单层子包（如 `textures`、`sounds`）与顶层文件，而不是拆到 `textures/block`；需要更精确时显式给 `--only textures/block`。差异不是错误，命令退出码为 0。
+
+```
+$ mcasset diff 1.18.1 1.18.2
+比较：1.18.1（索引 1.18）→ 1.18.2（索引 1.18）
+仅 1.18.1 有：0 个
+仅 1.18.2 有：1 个
+两侧同名但内容不同：73 个
+两侧相同：9341 个
+耗时 2.8 秒
+注意：两个版本使用同一资源索引（1.18），索引资源相同；jar 内资源可能不同。
+```
+
 ## 文档
 
 完整文档地图与权威层级见 [docs/README.md](docs/README.md)。常用的几份：
@@ -95,16 +110,17 @@ $ mcasset export
 
 ## 范围
 
-MVP 提供四条命令：
+当前提供五条命令：
 
 ```
 mcasset cfg [路径]          配置仓库，扫描版本与索引
 mcasset list                列出可检出的版本
 mcasset checkout <版本>     检出资源到当前目录；已检出时只处理差异
 mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区为源
+mcasset diff <版本A> [版本B] 比较两个版本，或当前工作区与目标版本
 ```
 
-`diff`、`verify`、`status`、`clean` 为后续版本。
+`verify`、`status`、`clean` 为后续版本。
 
 ## 技术约束
 
