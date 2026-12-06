@@ -14,6 +14,7 @@
 | **来源（from）** | 清单条目指明内容所在的存储位置：`jar`（版本 jar 内）或 `objects`（哈希目录内） |
 | **工作区状态（state）** | 某工作区当前快照的「路径 → {内容哈希, 体积, mtime}」记录，用于识别用户改动 |
 | **范围限定（scope）** | 对目标内容的声明：目标集合 = 版本 ∩ 范围，范围外的未改动文件随之移除 |
+| **子包（subpackage）** | `assets/minecraft/` 下的直接子目录，单层；如 `textures`、`sounds`、`models`。子包内部不再拆分：`textures/block` 是子包 `textures` 内的子目录，不是子包 |
 
 ---
 
