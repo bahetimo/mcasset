@@ -82,7 +82,7 @@ def test_list_table_and_notes(
         "1.21.10  26     1",
         "1.7.10   -      1",
         "注意：1 个版本缺少资源索引，不可检出。",
-        "注意：索引 17 被 2 个版本共用，产出完全相同。",
+        "注意：索引 17 被 2 个版本共用，索引资源相同；jar 内资源可能不同。",
     ]
 
 
@@ -115,8 +115,8 @@ def test_list_shared_index_notes_are_sorted(
     assert main(["list"]) == 0
     notes = [line for line in capsys.readouterr().out.splitlines() if line.startswith("注意：")]
     assert notes == [
-        "注意：索引 17 被 2 个版本共用，产出完全相同。",
-        "注意：索引 26 被 2 个版本共用，产出完全相同。",
+        "注意：索引 17 被 2 个版本共用，索引资源相同；jar 内资源可能不同。",
+        "注意：索引 26 被 2 个版本共用，索引资源相同；jar 内资源可能不同。",
     ]
 
 
@@ -140,7 +140,7 @@ def test_list_by_index_groups(
         "索引 -（1 个版本，不可检出）",
         "  1.7.10    1 个实例",
         "注意：1 个版本缺少资源索引，不可检出。",
-        "注意：索引 17 被 2 个版本共用，产出完全相同。",
+        "注意：索引 17 被 2 个版本共用，索引资源相同；jar 内资源可能不同。",
     ]
 
 
@@ -157,14 +157,14 @@ def test_list_truncates_and_all_shows_everything(
     assert lines[0] == "VERSION  INDEX  INSTANCES"
     assert lines[20].startswith("1.20")
     assert lines[21] == "…（共 25 项，用 --all 显示全部）"
-    assert lines[22] == "注意：索引 5 被 25 个版本共用，产出完全相同。"
+    assert lines[22] == "注意：索引 5 被 25 个版本共用，索引资源相同；jar 内资源可能不同。"
     assert len(lines) == 23
 
     assert main(["list", "--all"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 27
     assert lines[25].startswith("1.25")
-    assert lines[26] == "注意：索引 5 被 25 个版本共用，产出完全相同。"
+    assert lines[26] == "注意：索引 5 被 25 个版本共用，索引资源相同；jar 内资源可能不同。"
     assert not any(line.startswith("…（") for line in lines)
 
 
@@ -186,7 +186,7 @@ def test_list_by_index_truncation_counts_only_version_rows(
     assert headers == ["索引 5（10 个版本）", "索引 17（10 个版本）"]
     assert "…（共 25 项，用 --all 显示全部）" in lines
     assert "索引 26（5 个版本）" not in lines
-    assert "注意：索引 26 被 5 个版本共用，产出完全相同。" in lines
+    assert "注意：索引 26 被 5 个版本共用，索引资源相同；jar 内资源可能不同。" in lines
 
     assert main(["list", "--by-index", "--all"]) == 0
     lines = capsys.readouterr().out.splitlines()

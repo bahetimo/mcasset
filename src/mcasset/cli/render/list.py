@@ -102,7 +102,9 @@ def notes(listing: Listing) -> None:
         (item for item, count in shared.items() if count > 1),
         key=lambda item: (order.natural_key(item), item),
     ):
-        print(f"注意：索引 {index} 被 {shared[index]} 个版本共用，产出完全相同。")
+        print(
+            f"注意：索引 {index} 被 {shared[index]} 个版本共用，索引资源相同；jar 内资源可能不同。"
+        )
 
 
 def index_cell(record: VersionRecord) -> str:
