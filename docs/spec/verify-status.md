@@ -372,7 +372,7 @@ return []
 | [`docs/decisions.md`](../decisions.md) | 新增本轮决策：只读缓存、13、三形态、`--total` 的仓库口径、只核对存在性与体积、`status` 只读、删除 `Plan.refreshed` | 待回写 |
 | [`docs/architecture.md`](../architecture.md) | verify / status 的数据流、`manifest.verify` / `workspace.audit` / `app.verify` / `app.status` 的落点；现状表更新 | 待回写 |
 | [`README.md`](../../README.md)、[`AGENTS.md`](../../AGENTS.md) | 命令表与快速开始加入 `verify` / `status`；「当前命令数」更新 | 待回写 |
-| [`docs/note/Active/unused-plan-refreshed.md`](../note/Active/unused-plan-refreshed.md) | 移到 `Archive/`，状态改 `Archived`，结论写「status 只读，不需要该字段，已删除」 | 待回写 |
+| [`docs/note/Archive/2026-12-07-unused-plan-refreshed.md`](../note/Archive/2026-12-07-unused-plan-refreshed.md) | 已移到 `Archive/`，状态改 `Archived`，结论写「status 只读，不需要该字段，已删除」 | 已归档 |
 | [`docs/STATUS.md`](../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
 
 与契约冲突时以契约为准；本表只记录需要同步的落点，不复制契约条文。

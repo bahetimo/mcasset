@@ -1,7 +1,7 @@
 # `Plan.refreshed` 只写不读
 
 - 编号：S-04
-- 状态：Active
+- 状态：Archived
 - 提出：2026-11-29
 - 关联：`src/mcasset/workspace/model.py::Plan`、`src/mcasset/workspace/plan.py::plan`；`tests/test_workspace.py` 的 `test_plan_refreshes_metadata_on_touch`
 
@@ -23,4 +23,4 @@
 
 ## 结论
 
-（未解决）
+`status` 只读 `state.json`，不写盘，没有「本次是否写盘」的概念，该字段不能作为它的统计口径。已删除 `Plan.refreshed` 字段、`plan()` 的两处累积与唯一一条断言；`plan()` 仍会把 `physical` 刷新的记录放进 `kept`，checkout 的元数据刷新行为不变。

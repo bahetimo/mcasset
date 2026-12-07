@@ -71,7 +71,6 @@ class Plan:
     updated: int = 0
     removed: int = 0
     skipped: int = 0
-    refreshed: bool = False
 
     @property
     def required_bytes(self) -> int:

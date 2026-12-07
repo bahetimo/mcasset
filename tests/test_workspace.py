@@ -266,7 +266,6 @@ def test_plan_refreshes_metadata_on_touch(tmp_path: Path) -> None:
     result = workspace.plan({PATH: Target(record.hash, 5)}, _state({PATH: record}), str(tmp_path))
 
     assert result.empty
-    assert result.refreshed
     assert result.kept[PATH].mtime_ns == record.mtime_ns + 5_000_000_000
 
 

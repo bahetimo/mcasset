@@ -33,7 +33,6 @@ def plan(
             continue
 
         status, current = physical(root, path, record)
-        result.refreshed = result.refreshed or current is not record
 
         if entry.hash == record.hash:
             if status == "missing":
@@ -51,8 +50,7 @@ def plan(
 
     for path in sorted(item for item in records if item not in target):
         record = records[path]
-        status, current = physical(root, path, record)
-        result.refreshed = result.refreshed or current is not record
+        status, _ = physical(root, path, record)
 
         if status == "missing":
             result.drops.append(path)
