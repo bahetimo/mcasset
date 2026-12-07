@@ -185,8 +185,10 @@ def _total(show_all: bool) -> Result:
         (item for item in items if isinstance(item, Unreadable)),
         key=lambda item: item.label,
     )
-    ordered: tuple[Report | Unreadable, ...] = tuple(readable + unreadable)
-    return Result("total", None, ordered, show_all, _total_exit(readable, unreadable), config.repo)
+    combined: list[Report | Unreadable] = [*readable, *unreadable]
+    return Result(
+        "total", None, tuple(combined), show_all, _total_exit(readable, unreadable), config.repo
+    )
 
 
 def _total_exit(readable: list[Report], unreadable: list[Unreadable]) -> int:
