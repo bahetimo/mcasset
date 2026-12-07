@@ -28,6 +28,8 @@ SPEC_STATUS = {"待实现", "已实现", "部分实现"}
 SPEC_REQUIRED = ["本轮决策", "测试清单", "完成判据"]
 SPEC_COMPLETION = re.compile(r"^##\s+.*完成判据.*$", re.MULTILINE)
 SPEC_UNCHECKED = re.compile(r"^\s*-\s*\[ \]\s+", re.MULTILINE)
+SPEC_ARCHIVE_NOTE = re.compile(r"^- 归档说明：.*$", re.MULTILINE)
+SPEC_HISTORY_MARK = "未勾项"
 
 
 def note_files(root: Path | None = None) -> list[Path]:
@@ -177,7 +179,8 @@ def spec_lifecycle(root: Path | None = None) -> list[str]:
     状态「已实现」与完成判据是同一件事的两个表述：只要还有未勾选项，
     文档就不能自称已实现；全部勾完后，根目录只应保留现行规格，文件应
     在 `docs/spec/archive/`。归档目录只校验归档说明；归档文件是历史
-    快照，完成判据中的未勾项保留原状，不参与现行门禁。
+    快照，完成判据中的未勾项保留原状，但说明中必须标注「未勾项」，
+    避免历史遗留被静默忽略。
     """
     base = docs.ROOT if root is None else root
     offenders: list[str] = []
@@ -198,8 +201,14 @@ def spec_lifecycle(root: Path | None = None) -> list[str]:
             offenders.append(f"{where} 已完成，应移入 docs/spec/archive/")
     for spec in sorted((spec_root / "archive").glob("*.md")):
         where = docs.displayed(spec, base)
-        if "归档说明：" not in spec.read_text(encoding="utf-8"):
+        text = spec.read_text(encoding="utf-8")
+        note = SPEC_ARCHIVE_NOTE.search(text)
+        if note is None:
             offenders.append(f"{where} 缺少归档说明")
+        elif SPEC_UNCHECKED.search(
+            _completion_section(text)
+        ) and SPEC_HISTORY_MARK not in note.group(0):
+            offenders.append(f"{where} 归档后仍有未勾项，需在归档说明中标注")
     return offenders
 
 

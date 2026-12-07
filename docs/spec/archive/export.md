@@ -5,7 +5,7 @@
 - 上位契约：[`docs/contract/commands/export.md`](../../contract/commands/export.md)；[`docs/requirement.md`](../../requirement.md) 的 FR-06、FR-04、AC-15
 - 定位：把 export 契约细化到可实现、可测试的粒度，记录本轮拍板的实现取舍与共用逻辑的提取方式。**不替代契约**：第 5 节回写完成后，以 `docs/contract/` 与 `docs/requirement.md` 为准。
 
-- 归档说明：2026-12-03 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。现行契约见 [`docs/contract/commands/export.md`](../../contract/commands/export.md)。
+- 归档说明：2026-12-03 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。完成判据中的未勾项保留当时状态，不参与现行门禁。现行契约见 [`docs/contract/commands/export.md`](../../contract/commands/export.md)。
 
 ---
 

@@ -222,9 +222,19 @@ def test_archived_spec_keeps_historical_unchecked_criterion(tmp_path: Path) -> N
     _write(
         tmp_path,
         "docs/spec/archive/x.md",
-        _spec("已实现", "- [ ] 当时未单独执行。") + "\n- 归档说明：2026-12-07 起归入 archive/。\n",
+        _spec("已实现", "- [ ] 当时未单独执行。")
+        + "\n- 归档说明：2026-12-07 起归入 archive/；完成判据中的未勾项保留原状。\n",
     )
     assert docformat.spec_lifecycle(tmp_path) == []
+
+
+def test_archived_unchecked_criterion_needs_history_mark(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/archive/x.md",
+        _spec("已实现", "- [ ] 当时未单独执行。") + "\n- 归档说明：2026-12-07 起归入 archive/。\n",
+    )
+    assert any("需在归档说明中标注" in item for item in docformat.spec_lifecycle(tmp_path))
 
 
 def test_status_missing_section_is_reported(tmp_path: Path) -> None:
