@@ -133,6 +133,7 @@ src/mcasset/
     model.py     记录 Record、状态 State、计划 Plan
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
+    audit.py     状态记录统计：已修改与缺失
     plan.py      八类计划与下一份状态
     ranges.py    子包推断、磁盘扫描与目标裁剪
     compare.py   目标 / 状态 / 磁盘的三集合分类
