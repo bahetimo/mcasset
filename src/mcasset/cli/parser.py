@@ -54,7 +54,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="命令：cfg / list / checkout / export / diff。",
+        epilog="命令：cfg / list / checkout / export / diff / verify / status。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -168,4 +168,19 @@ def build_parser() -> Parser:
     )
     diff.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
     diff.add_argument("--all", action="store_true", help="差异列表不截断")
+
+    verify = subparsers.add_parser(
+        "verify",
+        help="校验清单引用",
+        description="校验已缓存清单引用的内容是否仍存在于仓库。",
+        epilog="省略版本时使用当前工作区；用 --total 校验全部清单缓存。",
+    )
+    verify.add_argument(
+        "version",
+        nargs="?",
+        metavar="版本",
+        help="版本号；省略时取当前工作区快照的版本",
+    )
+    verify.add_argument("--total", action="store_true", help="校验全部清单缓存")
+    verify.add_argument("--all", action="store_true", help="缺失与体积不符列表不截断")
     return parser

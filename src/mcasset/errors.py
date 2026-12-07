@@ -47,6 +47,9 @@ EXIT_CORRUPT = 11
 EXIT_OUTPUT_EXISTS = 12
 """输出已存在：export 的输出文件已存在且未给 --force。"""
 
+EXIT_REFERENCE_MISSING = 13
+"""引用缺失：verify 完成核对，但清单引用的内容缺失、体积不符或无法校验。"""
+
 
 class McassetError(Exception):
     """可预期的失败，携带退出码与两段式消息，由命令层统一渲染。
