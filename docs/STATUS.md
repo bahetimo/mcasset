@@ -6,52 +6,51 @@
 
 ## 任务
 
-- 目标：实现 FR-07 `diff`：`diff <A> <B>` 比较两个版本，`diff <B>` 比较当前工作区与目标版本；工作区未显式给范围时按 `assets/minecraft/` 下的单层子包与顶层文件推断
-- 判据：契约与规格落盘；两版本 / 工作区两种模式可用；子包推断与顶层文件规则生效；同索引不短路；1.13 目录改名提示；工作区 N/M/K/R/U 提示；差异退出码 0；工作区与仓库只读
-- 方式：先契约与术语，再规格，再清单比较、工作区分类、CLI 编排，最后回写需求 / 决策 / 架构并收口
-- 分支：`main`（直接提交）
-- 时间：2026-12-06
+- 目标：实现 FR-08 `verify` 与 FR-09 `status`。`verify` 支持给出版本、省略版本与 `--total` 三种形态，只读已缓存清单，核对 objects 与 jar 条目的存在性和体积；`status` 只读当前工作区状态，报告快照版本、文件数、已修改与缺失
+- 判据：契约与规格落盘；引用缺失 / 体积不符 / 无法校验退出 13，jar 无法打开退出 8；`--total` 按 10 → 11 → 8 → 13 → 0 汇总且不中止其余清单；`status` 有改动仍退出 0；两条命令均不写仓库、状态或缓存；截断与 `--all` 生效
+- 方式：先契约，再规格；领域层先落 `manifest.verify` 与 `workspace.audit`，再分别接 CLI；最后回写需求 / 决策 / 架构并收口
+- 分支：`feat/verify-status`（从 `main` 拉出，未合并、未推送）
+- 时间：2026-12-07
 
 ## 开始前
 
-- HEAD：`5aed14a`
-- 工作区：含上一轮 diff 契约、规格与实现初稿，均未提交；全量测试尚未通过
-- 测试：`uv run --frozen pytest -q` → 427 passed, 2 failed；失败为文档目录树缺项与路径字面量重复
-- 现状：`cfg` / `list` / `checkout` / `export` 四条命令可用；FR-07 只有契约草稿与实现骨架
+- HEAD：`fcac89c`（`main`）
+- 工作区：干净；`cfg` / `list` / `checkout` / `export` / `diff` 五条命令可用
+- 现状：FR-08 的检查散落在清单生成、检出与导出路径，FR-09 的统计逻辑在 `app/export.py` 的工作区模式循环里，均未分离为命令
+- 测试：以 `main` 的全量用例为基线
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `cf6e848` | 定义 diff 契约：两版本 / 工作区两种模式、子包单层推断、顶层文件精确规则、十类分类、输出与退出码；术语表新增「子包」 |
-| `d698b37` | 记录 diff 实现规格：调用顺序、分层、范围算法、提示、测试清单与提交拆分 |
-| `54fae24` | 新增 `manifest.compare`：按路径与 SHA-1 比较两份清单，输出仅 A / 仅 B / 同名不同 / 相同 |
-| `b0290a4` | 新增 `workspace.ranges` / `workspace.compare`：子包推断、目标裁剪、磁盘扫描、N/M/K/R/U 与三类差异；补充 `paths.match_key` / `iter_files` |
-| `3e599e1` | 新增 `app.diff` 与 CLI：两版本 / 工作区编排、实例开关、1.13 提示、截断与 `--all`；新增端到端测试 |
-| `73cbccb` | 统一同索引提示措辞：只说索引资源相同，jar 内资源可能不同；影响 checkout、export、list |
-| `06355a2` | 回写 FR-07 / AC-16、补 AC-30–AC-33、D-17–D-21、架构数据流、README 与 AGENTS |
-| `c478950` | 标记 diff 规格完成，补齐完成判据 |
+| `770a6b5` | 定义 `verify` / `status` 契约：三种校验对象、只读缓存、退出码 13、`--total` 汇总；`status` 的统计口径、两种无状态消息与截断 |
+| `0d29dbc` | 记录两命令实现规格：数据来源、16 条决策、行为规格、T1–T22、提交拆分与完成判据 |
+| `4004096` | 新增 `manifest.verify`：objects 与 jar 条目的存在性、体积核对，清单过期与 jar 元数据判定 |
+| `73c456b` | 新增 `workspace.audit`：状态记录逐条走 `physical`，汇总已修改与缺失 |
+| `2a46bc8` | 新增 `verify` 命令：版本 / 省略版本 / `--total` 编排、警告、渲染与退出码 13；补 21 条端到端用例 |
+| `52d8c45` | 新增 `status` 命令：只读状态、统计、五行摘要与两个列表；补 11 条端到端用例 |
+| `4323466` | 删除只写不读的 `Plan.refreshed`，归档 S-04；保留 `kept` 的元数据刷新断言 |
+| `e63e99b` | 修正 `verify --total` 的联合类型标注，使 mypy 通过；行为不变 |
+| `966e898` | 回写 FR-08 / FR-09、AC-34–AC-38、R-03、D-22–D-28、架构数据流、README 与 AGENTS；归档实现规格 |
 | 本文件 | 收口任务状态与「结束后」HEAD |
 
 ## 结束后
 
-- HEAD：`c478950`
+- HEAD：`966e898`（本文件提交的父提交）
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
-- 测试：`uv run --frozen pytest -q` → 460 passed, 1 skipped（跳过项为当前环境不支持的目录符号链接用例）；`pytest -m gate -q` → 172 passed
+- 测试：`uv run pytest -q` → 530 passed, 1 skipped（跳过项为当前环境不支持的目录符号链接用例）；`pytest -m gate -q` → 197 passed
 - 核对：
-  - `uv run python check/gate.py commit` 通过：lint、格式、语义检查
-  - `uv run python check/gate.py push` 通过：再加 mypy、vulture、全量测试与逐提交 import
-  - 真实仓库 `1.18.1` → `1.18.2`：仅目标 1 条、同名不同 73 条、相同 9341 条，并输出同索引提示
-  - 真实仓库 `1.21.7` → `1.21.8`：三类差异均为 0、相同 13959 条
-  - 真实仓库 `1.12.2` → `1.20.1`：输出 `textures/blocks` 500 / `textures/block` 977、`textures/items` 343 / `textures/item` 582 两条提示
-  - 工作区冒烟：`checkout 1.18.1 --only textures/block` 后 `diff 1.18.2`，提示只比较 `textures`，861 条相同、1411 条仅目标有，验证了子包级近似
-  - 未改版本号；仓库与工作区资源保持只读
-- 说明：`diff` 差异不改变退出码；工作区已改动 / 无记录文件不做内容一致性校验，边界已写入契约与规格
+  - `check/gate.py commit` 通过：lint、格式、语义检查
+  - `check/gate.py push` 通过：再加 mypy、vulture、全量测试与逐提交 import
+  - 真实仓库 `status`：快照 `1.20.1`（索引 5），5920 个文件，0 个已修改、0 个缺失
+  - 真实仓库 `verify 1.20.1` 与省略版本的 `verify`：均报告 11154 条引用完好，退出 0
+  - 真实仓库 `verify --total`：7 份缓存全部引用完好，退出 0
+  - 未改版本号；仓库、工作区资源与状态文件保持只读
+- 说明：分支 `feat/verify-status` 领先 `main` 10 个提交；按用户要求暂不合并、暂不推送
 
 ## 与规格/计划的偏差
 
-- 同索引提示的措辞统一落在 `checkout` / `export` / `list` 的共用渲染上，属于可观察文本变化；规格原先把「不改既有行为」理解为不改比较逻辑，文本统一另行记录。
-- `workspace.compare` 最初用磁盘相对路径建索引，与目标 / 状态的完整路径键空间不一致；测试暴露后改为统一补 `assets/minecraft/` 前缀，磁盘扫描仍返回相对路径。
-- `--only` 零匹配路径原先把未定义的 `_warn` 当成事件函数，手工冒烟时暴露；改为 `warn` 后按契约只警告、退出 0。
-- 当前环境不支持目录符号链接，`test_iter_files_follows_symlink_dir_and_avoids_cycle` 跳过；其余平台分支由 CI 矩阵覆盖。
-- `uv run` 与 `dev.cmd` 会改写 `uv.lock` 的源，提交前逐次恢复；这是开发环境镜像配置，不属于本任务改动。
+- 原计划的 9 个提交之外多了 `e63e99b`：`verify --total` 的 `readable + unreadable` 触发 mypy 联合类型错误，单独修类型标注，行为不变。
+- 实现规格归档时 `STATUS` 尚未收口，归档说明已标注「未勾项：STATUS 收口在后续提交完成」；本文件完成该收口。
+- `uv run` 与 `dev.cmd` 会改写 `uv.lock` 的包源为本地镜像，提交前逐次恢复；这是开发环境配置，不属于本任务改动。
+- `status` 本轮不做 `--json`、不扫描磁盘、不统计用户自建文件；`verify` 不重建清单、不重算 SHA-1，均按已确认的契约边界执行。
