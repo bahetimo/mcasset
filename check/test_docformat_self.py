@@ -86,6 +86,28 @@ def _status(head: str, changes: str = "") -> str:
     )
 
 
+def _spec(status: str, completion: str) -> str:
+    return "\n".join(
+        [
+            "# x 实现规格（FR-01）",
+            "",
+            "- 轮次：2026-12-07",
+            f"- 状态：{status}",
+            "- 上位契约：无",
+            "- 定位：测试样本。",
+            "",
+            "## 3. 本轮决策",
+            "",
+            "## 7. 测试清单",
+            "",
+            "## 10. 完成判据",
+            "",
+            completion,
+            "",
+        ]
+    )
+
+
 # --- 每条检查都要能报错 ---------------------------------------------------------
 
 
@@ -149,6 +171,51 @@ def test_spec_missing_required_is_reported(tmp_path: Path) -> None:
         ),
     )
     assert docformat.broken_doc_formats(tmp_path)
+
+
+def test_implemented_spec_with_unchecked_criterion_is_reported(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/x.md",
+        _spec("已实现", "- [ ] 真实仓库冒烟完成。"),
+    )
+    assert any("未勾选项" in item for item in docformat.spec_lifecycle(tmp_path))
+
+
+def test_completed_spec_must_be_archived(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/x.md",
+        _spec("已实现", "- [x] 真实仓库冒烟完成。"),
+    )
+    assert any("应移入" in item for item in docformat.spec_lifecycle(tmp_path))
+
+
+def test_pending_spec_is_allowed_in_root(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/x.md",
+        _spec("待实现", "- [ ] 尚未开始。"),
+    )
+    assert docformat.spec_lifecycle(tmp_path) == []
+
+
+def test_archived_spec_needs_archive_note(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/archive/x.md",
+        _spec("已实现", "- [x] 已完成。"),
+    )
+    assert any("缺少归档说明" in item for item in docformat.spec_lifecycle(tmp_path))
+
+
+def test_archived_spec_with_note_is_allowed(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/archive/x.md",
+        _spec("已实现", "- [x] 已完成。") + "\n- 归档说明：2026-12-07 起归入 archive/。\n",
+    )
+    assert docformat.spec_lifecycle(tmp_path) == []
 
 
 def test_status_missing_section_is_reported(tmp_path: Path) -> None:

@@ -26,6 +26,8 @@ NOTE_STATUS_DIR = {"Active": "Active", "Archived": "Archive", "Rejected": "Rejec
 SPEC_FIELDS = ["轮次：", "状态：", "上位契约：", "定位："]
 SPEC_STATUS = {"待实现", "已实现", "部分实现"}
 SPEC_REQUIRED = ["本轮决策", "测试清单", "完成判据"]
+SPEC_COMPLETION = re.compile(r"^##\s+.*完成判据.*$", re.MULTILINE)
+SPEC_UNCHECKED = re.compile(r"^\s*-\s*\[ \]\s+", re.MULTILINE)
 
 
 def note_files(root: Path | None = None) -> list[Path]:
@@ -159,6 +161,48 @@ def spec_skeleton(root: Path | None = None) -> list[str]:
     return offenders
 
 
+def _completion_section(text: str) -> str:
+    """取「完成判据」小节正文；找不到标题时返回空串。"""
+    match = SPEC_COMPLETION.search(text)
+    if match is None:
+        return ""
+    rest = text[match.end() :]
+    end = re.search(r"^##\s+", rest, re.MULTILINE)
+    return rest[: end.start()] if end is not None else rest
+
+
+def spec_lifecycle(root: Path | None = None) -> list[str]:
+    """规格生命周期：已实现必须勾完判据，完成后必须归档，归档必须有说明。
+
+    状态「已实现」与完成判据是同一件事的两个表述：只要还有未勾选项，
+    文档就不能自称已实现；全部勾完后，根目录只应保留现行规格，文件应
+    在 `docs/spec/archive/`。归档目录不参与正文引用检查，但归档说明
+    是移动动作的凭证，必须存在。
+    """
+    base = docs.ROOT if root is None else root
+    offenders: list[str] = []
+    spec_root = base / "docs" / "spec"
+    for spec in sorted(spec_root.glob("*.md")):
+        if spec.name == "README.md":
+            continue
+        where = docs.displayed(spec, base)
+        text = spec.read_text(encoding="utf-8")
+        match = re.search(r"- 状态：(\S+)", text)
+        if match is None:
+            continue  # 缺状态行由 spec_skeleton 报
+        if match.group(1) != "已实现":
+            continue
+        if SPEC_UNCHECKED.search(_completion_section(text)):
+            offenders.append(f"{where} 状态为已实现，但完成判据仍有未勾选项")
+        else:
+            offenders.append(f"{where} 已完成，应移入 docs/spec/archive/")
+    for spec in sorted((spec_root / "archive").glob("*.md")):
+        where = docs.displayed(spec, base)
+        if "归档说明：" not in spec.read_text(encoding="utf-8"):
+            offenders.append(f"{where} 缺少归档说明")
+    return offenders
+
+
 # --- STATUS -------------------------------------------------------------------
 
 
@@ -278,6 +322,7 @@ def broken_doc_formats(root: Path | None = None) -> list[str]:
         + note_conclusion(root)
         + note_registry(root)
         + spec_skeleton(root)
+        + spec_lifecycle(root)
         + status_skeleton(root)
         + status_commits_exist(root)
         + contract_manifest(root)
