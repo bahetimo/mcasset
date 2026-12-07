@@ -18,12 +18,14 @@ from .store import (
     manifest_dir,
     save,
 )
+from .verify import ReferenceReport
 
 __all__ = [
     "SCHEMA",
     "Entry",
     "Manifest",
     "ManifestDiff",
+    "ReferenceReport",
     "Scope",
     "build",
     "cache_name",

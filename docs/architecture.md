@@ -126,6 +126,7 @@ src/mcasset/
     model.py     条目 Entry 与清单 Manifest
     build.py     生成
     compare.py   两份清单的路径与哈希差异
+    verify.py    引用核对：objects 与 jar 条目
     store.py     缓存与失效判定
     scope.py     范围：--only / --exclude
   workspace/
