@@ -54,4 +54,4 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 - **任务规格不替代契约**：`spec/` 记录"当时怎么定的"，契约记录"现在必须怎样"。
 - **`STATUS.md` 只留最新一次任务**：历史交给 `git log`，未解决的问题进 `note/`。
 - **结构树分两级**：`AGENTS.md` 的「目录结构」只列包与关键文件，完整清单在 `architecture.md` 的「目录布局」；两处都只到 `docs/` 顶层，文档内部结构以本文档地图为准。树里的名字一律是 ASCII（目录以 `/` 结尾），说明以中文开头，目录与子项不写在同一行；包内的 `__init__` 文件属于样板，不要求列出。
-- **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown 的引用；`check/docformat.py` 校验 note（含归档目录）、现行 spec 的骨架、状态、完成判据与归档位置、归档 spec 的归档说明、`STATUS.md` 的骨架与状态、契约清单与本文档地图的一致性；`check/docfacts.py` 校验两份目录树与退出码表是否与代码事实一致。`docs/spec/archive/` 与 `docs/note/Archive|Rejected/` 的内容是历史记录，不参与引用检查。
+- **文档检查扫描范围**：`check/docs.py` 扫描仓库根与 `docs/` 下全部现行 markdown 的引用；`check/docformat.py` 校验 note（含归档目录）、现行 spec 的骨架、状态、完成判据与归档位置、归档 spec 的归档说明（归档内容作为历史快照，不校验完成判据）、`STATUS.md` 的骨架与状态、契约清单与本文档地图的一致性；`check/docfacts.py` 校验两份目录树与退出码表是否与代码事实一致。`docs/spec/archive/` 与 `docs/note/Archive|Rejected/` 的内容是历史记录，不参与引用检查。

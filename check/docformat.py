@@ -176,8 +176,8 @@ def spec_lifecycle(root: Path | None = None) -> list[str]:
 
     状态「已实现」与完成判据是同一件事的两个表述：只要还有未勾选项，
     文档就不能自称已实现；全部勾完后，根目录只应保留现行规格，文件应
-    在 `docs/spec/archive/`。归档目录不参与正文引用检查，但归档说明
-    是移动动作的凭证，必须存在。
+    在 `docs/spec/archive/`。归档目录只校验归档说明；归档文件是历史
+    快照，完成判据中的未勾项保留原状，不参与现行门禁。
     """
     base = docs.ROOT if root is None else root
     offenders: list[str] = []

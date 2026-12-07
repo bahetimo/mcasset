@@ -218,6 +218,15 @@ def test_archived_spec_with_note_is_allowed(tmp_path: Path) -> None:
     assert docformat.spec_lifecycle(tmp_path) == []
 
 
+def test_archived_spec_keeps_historical_unchecked_criterion(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "docs/spec/archive/x.md",
+        _spec("已实现", "- [ ] 当时未单独执行。") + "\n- 归档说明：2026-12-07 起归入 archive/。\n",
+    )
+    assert docformat.spec_lifecycle(tmp_path) == []
+
+
 def test_status_missing_section_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "docs/STATUS.md", "# 任务状态\n\n## 任务\n\n## 开始前\n\n- HEAD：abc1234\n")
     assert docformat.broken_doc_formats(tmp_path)
