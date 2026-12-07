@@ -183,4 +183,12 @@ def build_parser() -> Parser:
     )
     verify.add_argument("--total", action="store_true", help="校验全部清单缓存")
     verify.add_argument("--all", action="store_true", help="缺失与体积不符列表不截断")
+
+    status = subparsers.add_parser(
+        "status",
+        help="报告当前工作区快照状态",
+        description="报告当前目录工作区快照的版本、文件数，以及已修改与缺失的文件数。",
+        epilog="默认最多显示 20 行；用 --all 显示全部。",
+    )
+    status.add_argument("--all", action="store_true", help="已修改与缺失列表不截断")
     return parser

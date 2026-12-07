@@ -99,9 +99,9 @@ src/mcasset/
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
     commands/     参数 → 请求
-      cfg.py list.py checkout.py export.py diff.py verify.py
+      cfg.py list.py checkout.py export.py diff.py verify.py status.py
     render/       结果 → 文本
-      cfg.py list.py checkout.py export.py diff.py verify.py
+      cfg.py list.py checkout.py export.py diff.py verify.py status.py
       common.py   共用索引提示
   app/
     __init__.py  事件类型 Event 与 Aborted
@@ -116,6 +116,7 @@ src/mcasset/
     diff_hints.py 跨 1.13 的目录改名提示
     verify.py    引用校验：三种仓库来源
     verify_model.py 校验请求、报告与结果
+    status.py    工作区快照统计：版本、已修改与缺失
   repo/
     model.py     版本记录与扫描结果
     layout.py    目录约定与路径推导
