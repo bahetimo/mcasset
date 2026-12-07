@@ -19,6 +19,9 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh export                        # 以当前已检出的工作区为源导出
 ./dev.sh diff 1.20.1 1.21.8            # 比较两个版本的资源差异
 ./dev.sh diff 1.21.8                   # 比较当前工作区与目标版本
+./dev.sh verify 1.20.1                 # 校验该版本的清单引用
+./dev.sh verify --total                # 校验全部清单缓存
+./dev.sh status                        # 报告当前工作区快照状态
 ```
 
 提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
@@ -33,7 +36,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前 `cfg`、`list`、`checkout`、`export`、`diff` 五条命令可用。
+当前 `cfg`、`list`、`checkout`、`export`、`diff`、`verify`、`status` 七条命令可用。
 
 `cfg` 的输出示例：
 
@@ -96,6 +99,10 @@ $ mcasset diff 1.18.1 1.18.2
 注意：两个版本使用同一资源索引（1.18），索引资源相同；jar 内资源可能不同。
 ```
 
+`verify` 只校验已缓存的清单，不重建。给出版本时检查该版本，省略版本时取当前工作区快照；`--total` 扫描全部清单缓存。它核对 objects 与 jar 条目的存在性和体积，不重算 SHA-1；引用缺失或无法校验时退出码 13，jar 无法打开仍是 8。清单缓存不记录仓库路径，`--total` 按当前配置的仓库校验，切换过仓库时可能把其他仓库的缓存报为缺失。
+
+`status` 只读当前工作区的 `.mcasset/state.json`，报告快照版本、文件数、已修改与缺失；不读配置、扫描结果或清单缓存，也不访问仓库。有改动仍退出 0，默认每类列表显示 20 行，`--all` 显示全部。
+
 ## 文档
 
 完整文档地图与权威层级见 [docs/README.md](docs/README.md)。常用的几份：
@@ -110,7 +117,7 @@ $ mcasset diff 1.18.1 1.18.2
 
 ## 范围
 
-当前提供五条命令：
+当前提供七条命令：
 
 ```
 mcasset cfg [路径]          配置仓库，扫描版本与索引
@@ -118,9 +125,11 @@ mcasset list                列出可检出的版本
 mcasset checkout <版本>     检出资源到当前目录；已检出时只处理差异
 mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区为源
 mcasset diff <版本A> [版本B] 比较两个版本，或当前工作区与目标版本
+mcasset verify [版本]       校验清单引用；省略版本时取当前工作区
+mcasset status              报告当前工作区快照状态
 ```
 
-`verify`、`status`、`clean` 为后续版本。
+`clean` 为后续版本。
 
 ## 技术约束
 

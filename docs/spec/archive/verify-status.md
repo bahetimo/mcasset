@@ -1,9 +1,10 @@
 # verify 与 status 实现规格（FR-08、FR-09）
 
 - 轮次：2026-12-07
-- 状态：待实现
-- 上位契约：[`docs/contract/commands/verify.md`](../contract/commands/verify.md)、[`docs/contract/commands/status.md`](../contract/commands/status.md)；[`docs/requirement.md`](../requirement.md) 的 FR-08、FR-09
+- 状态：已实现
+- 上位契约：[`docs/contract/commands/verify.md`](../../contract/commands/verify.md)、[`docs/contract/commands/status.md`](../../contract/commands/status.md)；[`docs/requirement.md`](../../requirement.md) 的 FR-08、FR-09
 - 定位：把两份 command 契约细化到可实现、可测试的粒度，记录本轮对「从既有实现中分离」的取舍。**不替代契约**：契约与需求优先；需要回写的权威文档见下文。
+- 归档说明：2026-12-07 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。现行契约见 [`docs/contract/commands/verify.md`](../../contract/commands/verify.md)、[`status.md`](../../contract/commands/status.md)。未勾项：STATUS 收口在后续提交完成。
 
 ---
 
@@ -365,15 +366,15 @@ return []
 
 | 文档 | 要回写的内容 | 本轮 |
 |---|---|---|
-| [`docs/contract/commands/verify.md`](../contract/commands/verify.md)、[`status.md`](../contract/commands/status.md) | 两种命令的完整行为 | 已写 |
-| [`docs/contract/README.md`](../contract/README.md) | 命令表、契约清单、`--all` 截断行 | 已写 |
-| [`docs/contract/errors.md`](../contract/errors.md) | 错误码表新增 13；说明它是校验结果而非执行失败 | 待回写 |
-| [`docs/requirement.md`](../requirement.md) | FR-08 / FR-09 补输入、可观察输出、失败、契约与验收；功能清单与 R-03 状态更新；按场景补验收项（编号按序分配，覆盖契约「验收对应」列出的判据）；追踪表补行 | 待回写 |
-| [`docs/decisions.md`](../decisions.md) | 新增本轮决策：只读缓存、13、三形态、`--total` 的仓库口径、只核对存在性与体积、`status` 只读、删除 `Plan.refreshed` | 待回写 |
-| [`docs/architecture.md`](../architecture.md) | verify / status 的数据流、`manifest.verify` / `workspace.audit` / `app.verify` / `app.status` 的落点；现状表更新 | 待回写 |
-| [`README.md`](../../README.md)、[`AGENTS.md`](../../AGENTS.md) | 命令表与快速开始加入 `verify` / `status`；「当前命令数」更新 | 待回写 |
-| [`docs/note/Archive/2026-12-07-unused-plan-refreshed.md`](../note/Archive/2026-12-07-unused-plan-refreshed.md) | 已移到 `Archive/`，状态改 `Archived`，结论写「status 只读，不需要该字段，已删除」 | 已归档 |
-| [`docs/STATUS.md`](../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
+| [`docs/contract/commands/verify.md`](../../contract/commands/verify.md)、[`status.md`](../../contract/commands/status.md) | 两种命令的完整行为 | 已写 |
+| [`docs/contract/README.md`](../../contract/README.md) | 命令表、契约清单、`--all` 截断行 | 已写 |
+| [`docs/contract/errors.md`](../../contract/errors.md) | 错误码表新增 13；说明它是校验结果而非执行失败 | 已写 |
+| [`docs/requirement.md`](../../requirement.md) | FR-08 / FR-09 补输入、可观察输出、失败、契约与验收；功能清单与 R-03 状态更新；按场景补验收项（编号按序分配，覆盖契约「验收对应」列出的判据）；追踪表补行 | 已回写 |
+| [`docs/decisions.md`](../../decisions.md) | 新增本轮决策：只读缓存、13、三形态、`--total` 的仓库口径、只核对存在性与体积、`status` 只读、删除 `Plan.refreshed` | 已回写 |
+| [`docs/architecture.md`](../../architecture.md) | verify / status 的数据流、`manifest.verify` / `workspace.audit` / `app.verify` / `app.status` 的落点；现状表更新 | 已回写 |
+| [`README.md`](../../../README.md)、[`AGENTS.md`](../../../AGENTS.md) | 命令表与快速开始加入 `verify` / `status`；「当前命令数」更新 | 已回写 |
+| [`docs/note/Archive/2026-12-07-unused-plan-refreshed.md`](../../note/Archive/2026-12-07-unused-plan-refreshed.md) | 已移到 `Archive/`，状态改 `Archived`，结论写「status 只读，不需要该字段，已删除」 | 已归档 |
+| [`docs/STATUS.md`](../../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
 
 与契约冲突时以契约为准；本表只记录需要同步的落点，不复制契约条文。
 
@@ -480,14 +481,14 @@ T7–T14 的 CLI 用例用 `home` 夹具隔离 `MCASSET_HOME`，用合成仓库�
 
 ## 10. 完成判据
 
-- [ ] `docs/contract/commands/verify.md`、`commands/status.md` 与 `contract/README.md` 已评审；无待改条款。
-- [ ] `errors.md` 增加 13，`errors.py` 增加 `EXIT_REFERENCE_MISSING`，`docfacts` 通过。
-- [ ] `manifest.verify` 与 T1–T6 通过。
-- [ ] `workspace.audit` 与 T15 通过。
-- [ ] `app.verify`、`cli.commands.verify`、`cli.render.verify` 与 T7–T14 通过。
-- [ ] `app.status`、`cli.commands.status`、`cli.render.status` 与 T16–T19 通过。
-- [ ] `Plan.refreshed` 删除，S-04 归档，T20 与既有 checkout / diff / export 用例全绿。
-- [ ] `uv run pytest -q` 全绿；`check/gate.py commit` 与 `check/gate.py push` 通过。
-- [ ] `requirement.md`、`decisions.md`、`architecture.md`、`README.md`、`AGENTS.md` 回写完成；新增验收编号按序登记。
-- [ ] 真实仓库只读冒烟完成；不修改真实仓库文件。
+- [x] `docs/contract/commands/verify.md`、`commands/status.md` 与 `contract/README.md` 已评审；无待改条款。
+- [x] `errors.md` 增加 13，`errors.py` 增加 `EXIT_REFERENCE_MISSING`，`docfacts` 通过。
+- [x] `manifest.verify` 与 T1–T6 通过。
+- [x] `workspace.audit` 与 T15 通过。
+- [x] `app.verify`、`cli.commands.verify`、`cli.render.verify` 与 T7–T14 通过。
+- [x] `app.status`、`cli.commands.status`、`cli.render.status` 与 T16–T19 通过。
+- [x] `Plan.refreshed` 删除，S-04 归档，T20 与既有 checkout / diff / export 用例全绿。
+- [x] `uv run pytest -q` 全绿；`check/gate.py commit` 与 `check/gate.py push` 通过。
+- [x] `requirement.md`、`decisions.md`、`architecture.md`、`README.md`、`AGENTS.md` 回写完成；新增验收编号按序登记。
+- [x] 真实仓库只读冒烟完成；不修改真实仓库文件。
 - [ ] 任务收口时整体重写 `docs/STATUS.md` 五节，变更说明引用已存在的提交；不使用 `amend` 回填。

@@ -22,7 +22,7 @@
 | [`commands/export.md`](commands/export.md) | FR-06 | 导出版本资源为压缩包；省略版本时导出当前工作区快照 |
 | [`commands/diff.md`](commands/diff.md) | FR-07 | 比较两个版本，或当前工作区与一个版本的资源差异 |
 | [`commands/verify.md`](commands/verify.md) | FR-08 | 校验清单引用的内容是否仍存在于仓库 |
-| [`commands/status.md`](commands/status.md) | FR-09 | 报告工作区快照的版本、文件数与已修改文件数 |
+| [`commands/status.md`](commands/status.md) | FR-09 | 报告工作区快照的版本、文件数、已修改与缺失文件数 |
 
 `clean`（FR-10）属后续版本。契约不定义其行为，实现时也不预留半成品接口。
 

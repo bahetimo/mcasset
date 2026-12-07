@@ -80,6 +80,20 @@
 
 `app.diff` 只编排与组装 `DiffResult`；`manifest.compare` 是纯清单比较，`workspace.ranges` 只碰工作区路径，`workspace.compare` 只碰工作区状态与磁盘，`cli.render.diff` 只做文本排版。1.13 提示由 `app.diff_hints` 从两侧差异集合生成，不在渲染层推断。
 
+### verify
+
+三种形态共用「读清单 → 核对引用 → 渲染」的后半段，前半段按输入分派：
+
+- **给出版本**：`cli` → `app.verify` → `settings`（配置）→ `repo`（扫描、版本）→ `manifest.load(cache_path)` → `manifest.verify.verify` → `cli`。
+- **省略版本**：`cli` → `app.verify` → `workspace.load_state`（取快照版本与仓库）→ `manifest.load(state.version)` → `manifest.verify.verify` → `cli`；不读配置、不扫描仓库。
+- **`--total`**：`cli` → `app.verify` → `settings`（配置）→ 遍历 `manifest.manifest_dir()` 的 JSON 缓存 → 逐份 `manifest.load` / `manifest.verify.verify` → 按版本自然序汇总 → `cli`。
+
+`manifest.verify` 只做单份清单的引用核对：objects 用 `repo.object_path` 检查存在与体积，jar 条目用 `repo.open_jar` 的成员表检查存在与未压缩体积；jar 不存在时该份的 jar 条目全部计「无法校验」，objects 仍核对。清单过期与索引漂移由 `app.verify` 在核对后追加为警告，不影响退出码。单份读取失败按退出码 8、10、11 中止；`--total` 把失败记进该份结果、继续其余，最后按退出码 10、11、8、13、0 的优先级汇总。
+
+### status
+
+`cli` → `app.status` → `workspace.load_state(root)` → `workspace.audit.audit(state, root)` → `cli`。`audit` 对状态记录逐条调用 `workspace.physical`，只收集「已修改」与「缺失」，忽略元数据刷新返回的记录；不扫描目录、不读仓库、不写状态。`app.status` 只负责无状态时的两种退出码 1 消息（无 `.mcasset/` 与有目录无 `state.json`），统计本身留在 `workspace.audit`。
+
 ## 4. 目录布局
 
 ```
@@ -161,7 +175,7 @@ docs/
 
 预留字段（四处 `schema`、清单的 `from`、状态记录的 `repo` 与 `mtime_ns`）属于行为契约，列在 [`contract/compatibility.md`](contract/compatibility.md) 的「接口预留」，本文不重复。
 
-不预留命令级空壳：`verify` / `status` / `clean` 在实现时才注册入口。届时的挂点是 `app/`——`verify` 复用 `app.steps` 的版本解析与 `app/source` 的清单获取，不需要改既有命令。`export` 已按这个挂点落地：编排在 `app/export.py`，输出路径与安全检查在 `app/export_paths.py`，共用步骤在 `app/source.py`；`diff` 也复用 `app/source` 与 `app/steps`，新增的清单比较与工作区比较分别落在 `manifest/compare.py` 与 `workspace/`。
+不预留命令级空壳：`clean` 在实现时才注册入口。`verify` 已按这个挂点落地：编排在 `app/verify.py`，结果模型在 `app/verify_model.py`，单份核对在 `manifest/verify.py`，复用 `app.steps` 的版本解析；它不复用 `app.source.obtain_manifest`，因为清单过期时该函数会重建缓存，而校验必须只读已有缓存。`status` 也已落地：编排在 `app/status.py`，统计在 `workspace/audit.py`，只读状态文件与工作区资源。
 
 ## 6. 现状
 
@@ -177,4 +191,6 @@ docs/
 | `checkout`：解析、清单、范围、八类计划、空间检查、三阶段落盘、状态 | 已实现 |
 | `export`：两种源、输出判定、路径安全、空间检查、ZIP 写入与预演 | 已实现 |
 | `diff`：两版本、工作区、子包推断、1.13 提示与三类列表 | 已实现 |
+| `verify`：版本 / 省略版本 / `--total`、引用核对、汇总与只读 | 已实现 |
+| `status`：状态统计、两种无状态消息、截断与只读 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |
