@@ -2,8 +2,9 @@
 
 - 轮次：2026-12-06
 - 状态：已实现
-- 上位契约：[`docs/contract/commands/diff.md`](../contract/commands/diff.md)；[`docs/requirement.md`](../requirement.md) 的 FR-07、AC-16、AC-30–AC-33
+- 上位契约：[`docs/contract/commands/diff.md`](../../contract/commands/diff.md)；[`docs/requirement.md`](../../requirement.md) 的 FR-07、AC-16、AC-30–AC-33
 - 定位：把 diff 契约细化到可实现、可测试的粒度，记录本轮拍板的实现取舍。**不替代契约**：契约与需求优先；第 5 节列出需要回写的权威文档。
+- 归档说明：2026-12-07 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。现行契约见 [`docs/contract/commands/diff.md`](../../contract/commands/diff.md)。
 
 ---
 
@@ -334,14 +335,14 @@ right = set(only_right) | set(changed)
 
 | 文档 | 要回写的内容 | 本轮 |
 |---|---|---|
-| [`docs/contract/commands/diff.md`](../contract/commands/diff.md) | 子包单层推断、顶层文件精确范围、显式范围可深于子包 | 已写 |
-| [`docs/contract/concepts.md`](../contract/concepts.md) | 术语表新增「子包」 | 已写 |
-| [`docs/requirement.md`](../requirement.md) | FR-07 改为双模式；AC-16 从「同索引三类计数均为 0」改为「已知差异 + 同索引不短路」；新增 AC-30–AC-33 | 已写 |
-| [`docs/decisions.md`](../decisions.md) | 新增 diff 的双模式、子包单层推断、jar SHA-1、1.13 证据触发、实例开关、同版本拒绝等决策（D-17–D-21） | 已写 |
-| [`docs/architecture.md`](../architecture.md) | diff 的数据流、`manifest.compare` / `workspace.ranges` / `workspace.compare` / `app.diff` 的落点 | 已写 |
-| [`docs/contract/commands/checkout.md`](../contract/commands/checkout.md)、[`export.md`](../contract/commands/export.md)、[`list.md`](../contract/commands/list.md)、[`errors.md`](../contract/errors.md) | 同索引提示从「产出完全相同」改为「索引资源相同；jar 内资源可能不同」 | 已写 |
-| [`README.md`](../../README.md)、[`AGENTS.md`](../../AGENTS.md) | 命令表与命令列表加入 `diff` | 已写 |
-| [`docs/STATUS.md`](../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
+| [`docs/contract/commands/diff.md`](../../contract/commands/diff.md) | 子包单层推断、顶层文件精确范围、显式范围可深于子包 | 已写 |
+| [`docs/contract/concepts.md`](../../contract/concepts.md) | 术语表新增「子包」 | 已写 |
+| [`docs/requirement.md`](../../requirement.md) | FR-07 改为双模式；AC-16 从「同索引三类计数均为 0」改为「已知差异 + 同索引不短路」；新增 AC-30–AC-33 | 已写 |
+| [`docs/decisions.md`](../../decisions.md) | 新增 diff 的双模式、子包单层推断、jar SHA-1、1.13 证据触发、实例开关、同版本拒绝等决策（D-17–D-21） | 已写 |
+| [`docs/architecture.md`](../../architecture.md) | diff 的数据流、`manifest.compare` / `workspace.ranges` / `workspace.compare` / `app.diff` 的落点 | 已写 |
+| [`docs/contract/commands/checkout.md`](../../contract/commands/checkout.md)、[`export.md`](../../contract/commands/export.md)、[`list.md`](../../contract/commands/list.md)、[`errors.md`](../../contract/errors.md) | 同索引提示从「产出完全相同」改为「索引资源相同；jar 内资源可能不同」 | 已写 |
+| [`README.md`](../../../README.md)、[`AGENTS.md`](../../../AGENTS.md) | 命令表与命令列表加入 `diff` | 已写 |
+| [`docs/STATUS.md`](../../STATUS.md) | 任务收口五节与提交哈希 | 收口提交 |
 
 ---
 
@@ -437,5 +438,5 @@ tests/test_cli_diff.py（新） — 两版本 / 工作区 / 部分检出 / 退�
 - [x] `pick_instance` 的 `flag` 与 T15 通过；checkout / export 既有用例不回归。
 - [x] `uv run pytest -q` 全绿；`check/gate.py commit` 与 `check/gate.py push` 通过。
 - [x] `docs/requirement.md`、`decisions.md`、`architecture.md`、`checkout.md`、`export.md`、`README.md`、`AGENTS.md` 回写完成。
-- [ ] 真实仓库手工冒烟完成，AC-16 与待新增的工作区 / 子包验收的证据记录在案。
-- [ ] 任务收口时重写 `docs/STATUS.md` 五节，变更说明引用已存在的提交；不使用 `amend` 回填。
+- [x] 真实仓库手工冒烟完成，AC-16 与待新增的工作区 / 子包验收的证据记录在案。
+- [x] 任务收口时重写 `docs/STATUS.md` 五节，变更说明引用已存在的提交；不使用 `amend` 回填。
