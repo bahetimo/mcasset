@@ -23,8 +23,7 @@
 | [`commands/diff.md`](commands/diff.md) | FR-07 | 比较两个版本，或当前工作区与一个版本的资源差异 |
 | [`commands/verify.md`](commands/verify.md) | FR-08 | 校验清单引用的内容是否仍存在于仓库 |
 | [`commands/status.md`](commands/status.md) | FR-09 | 报告工作区快照的版本、文件数、已修改与缺失文件数 |
-
-`clean`（FR-10）属后续版本。契约不定义其行为，实现时也不预留半成品接口。
+| [`commands/clean.md`](commands/clean.md) | FR-10 | 删除快照文件，保留用户改动与自建文件 |
 
 ## 通用约定
 
@@ -36,7 +35,7 @@
 | 编码 | 配置文件、扫描结果、清单、状态文件一律 UTF-8 无 BOM；控制台输出跟随终端编码，不做强制转换，文案只用中文与 ASCII，不依赖扩展字符 |
 | 退出码 | 见 [`errors.md`](errors.md) 的「错误码」 |
 | 消息格式 | 见 [`errors.md`](errors.md) 的「消息规范」 |
-| 输出截断 | 以条目为主体的列表视图（`list` 的版本表、`checkout` 的跳过与候选列表、`export` 的候选与改动/缺失列表、`diff` 的三类差异列表、`verify` 的缺失与体积不符列表、`status` 的已修改与缺失列表）超过 20 行时，显示前 20 行并追加 `…（共 N 项，用 --all 显示全部）`。`--all` 只在提供该开关的命令上生效（当前 `list`、`checkout`、`export`、`diff`、`verify`、`status`）；带 `--json` 的命令不截断，`--all` 被忽略且不报错。`cfg` 的实例一致性摘要是聚合视图，不截断，也不提供 `--all` |
+| 输出截断 | 以条目为主体的列表视图（`list` 的版本表、`checkout` 的跳过与候选列表、`export` 的候选与改动/缺失列表、`diff` 的三类差异列表、`verify` 的缺失与体积不符列表、`status` 的已修改与缺失列表、`clean` 的跳过与强制删除列表）超过 20 行时，显示前 20 行并追加 `…（共 N 项，用 --all 显示全部）`。`--all` 只在提供该开关的命令上生效（当前 `list`、`checkout`、`export`、`diff`、`verify`、`status`、`clean`）；带 `--json` 的命令不截断，`--all` 被忽略且不报错。`cfg` 的实例一致性摘要是聚合视图，不截断，也不提供 `--all` |
 | 冲突参数 | `--only` 与 `--exclude` 同时给出时，先按 `--only` 取，再按 `--exclude` 剔除 |
 | 排序 | 版本列表见 [`resolution.md`](resolution.md) 的「展示排序」；资源路径列表按路径的 Unicode 码位升序。任何「列出」类输出都按对应规则，不随文件系统枚举顺序变化 |
 | 参数错误 | 未知参数、缺必需参数、参数取值非法 → 退出码 **1**，消息走 stderr 并带 `错误：` 前缀。**不得**沿用命令行框架的默认退出码 2，因为 2 在本工具中表示「未配置 / 路径无效」，二者混淆会让脚本无法区分 |
@@ -54,6 +53,7 @@
 | [`commands/diff.md`](commands/diff.md) | `diff` 的两种比较模式、分类、输出、退出码 |
 | [`commands/verify.md`](commands/verify.md) | `verify` 的三种校验对象、校验内容、输出与退出码 |
 | [`commands/status.md`](commands/status.md) | `status` 的参数、统计口径、输出与退出码 |
+| [`commands/clean.md`](commands/clean.md) | `clean` 的参数、清理口径、删除顺序、输出与退出码 |
 | [`data-model.md`](data-model.md) | 四个文件（配置 / 扫描 / 清单 / 状态）、schema 兼容、损坏处理、目录布局 |
 | [`checkout-model.md`](checkout-model.md) | 范围限定、八类计划、目录状态、写入顺序、清单生成 |
 | [`errors.md`](errors.md) | 退出码表与优先级、错误/警告/提示的措辞规范 |
