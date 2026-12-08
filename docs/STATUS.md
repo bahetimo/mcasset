@@ -2,52 +2,48 @@
 
 > 只保留**最新一次任务**的快照；每次任务结束时整体重写，不累积历史。
 > **任务以「当前任务的改动全部提交」为结束标志**，因此「结束后」描述的是提交之后的状态。
-> 历史变更看 `git log`，未解决的问题进 `docs/note/`。
+> 历史变更看 `git log`，产品待决策进 `docs/decisions.md`，开发疑惑进 `docs/note/`。
 
 ## 任务
 
-- 目标：实现 NFR-09 / S-09 的路径包含——清单与状态路径不得逃出工作区，写入/删除前检查链接包含；同时回写契约、需求、决策、架构、S-09 与规格归档
-- 判据：清单生成与检出目标做字面校验；状态记录在计划/删除前校验；写入与删除做链接包含（含 `.mcasset/state.json` 标记路径）；失败不写文件、不删文件；扫描仍跟随目录链接；`--dry-run` 与真实执行同结论
-- 方式：先写 `docs/spec/path-containment.md` 并对齐方案，再按规格实现基础层、清单层、工作区层、检出/清理/导出调用点与端到端测试；最后回写文档并归档
-- 分支：`main`（沿用，未另开短期分支）
+- 目标：把 `docs/requirement.md` 按内容归位并拆为 `docs/acceptance.md` 验收基线——术语、动作词、产品边界并入契约概念，非目标、外部约束、前提、待决策与风险并入 `decisions.md`，删除 `requirement.md`
+- 判据：`acceptance.md` 是 AC / NFR / FR 的唯一定义源；全仓现行文档无 `requirement.md` 引用；`check/docs.py` 与元测试改指 acceptance；commit / push 门禁通过
+- 方式：从 `main` 开 `docs/acceptance-split`，先迁契约概念与决策背景，再把 requirement 改名并重写为验收基线，最后同步检查器、引用与状态
+- 分支：`docs/acceptance-split`
 - 时间：2026-12-08
 
 ## 开始前
 
-- HEAD：`1a9c9ee`（`main`）
-- 工作区：干净；`cfg` / `list` / `checkout` / `export` / `diff` / `verify` / `status` / `clean` 八条命令可用
-- 现状：S-09 为 Active；AC-25 仍是「退出非 0 或跳过并警告」的未实现项；契约只要求清单路径落在 `assets/minecraft/` 下，未做包含校验
-- 测试：以 `main` 的全量用例为基线
+- HEAD：`28b2ce6`（`main`）
+- 工作区：干净；八条命令可用；S-09 已由上一任务归档，AC-42 与 NFR-09 已落地
+- 现状：`requirement.md` 同时承载验收判据、契约摘要与背景说明；§5 的 10 张 FR 表与 `contract/commands/` 重复，Q-01 实际已由 D-03 与 NG-06 关闭
+- 测试：以 `main` 的 207 条 gate 用例、614 passed / 5 skipped 全量用例为基线
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `12fde0b` | 新增基础层 `pathsafety`：字面规则、`Guard` 的 `realpath` 父目录缓存与链接包含；补单元用例，登记结构检查 |
-| `5b115c8` | 清单生成拒绝非法索引与 jar 路径，命中整次退出 8，不写缓存 |
-| `4daa42f` | `workspace.invalid_paths` 迁入模型；清理在删除/预演前检查标记路径与要删文件的链接包含 |
-| `99a4403` | 检出接入状态、目标字面校验与 `materialize.check_containment`；补六条端到端用例 |
-| `356079c` | 导出条目校验改用共享相对路径规则，补 `.`/空段/冒号/DEL 拒绝 |
-| `8c0fd92` | 补齐文件链接写入、检出删除经 junction、空工作区首次检出/预演不创建标记的用例 |
-| `b37d1d1` | 回写路径包含契约、NFR-09、AC-25/AC-42、D-33/D-34、架构现状表；归档 S-09 与实现规格 |
+| `632225e` | 把对象术语、动作词、产品边界迁入 `contract/concepts.md`，契约内的「产品边界」引用改指 concepts，NG-05 同步 |
+| `269c5b0` | `decisions.md` 扩为背景文档：新增非目标、外部约束、已验证的前提、待决策与风险；删掉 requirement 中重复的 §3.2、§4、§7–§10 |
+| `d01e64c` | `requirement.md` 改名为 `acceptance.md` 并重写为「非功能判据 / 验收标准 / 追溯矩阵」；`check/docs.py` 的定义源切到 acceptance，补元测试；全部现行引用同步 |
 | 本文件 | 收口任务状态与「结束后」HEAD |
 
 ## 结束后
 
-- HEAD：`b37d1d1`（本文件提交的父提交）
+- HEAD：`d01e64c`（本文件提交的父提交）
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
-- 测试：`pytest -q` → 614 passed, 5 skipped；`pytest -m gate -q` → 207 passed（跳过项为当前环境不支持的链接创建用例）
+- 测试：`pytest -q` → 615 passed, 5 skipped；`pytest -m gate -q` → 208 passed
 - 核对：
   - `check/gate.py commit` 通过：lint、格式、语义检查
   - `check/gate.py push` 通过：再加 mypy、vulture、全量测试与逐提交 import
-  - 真实仓库 `checkout 1.20.1`：首次 5234 个新增、38.5 秒；同版本零差异重跑立即返回「没有需要处理的文件」
-  - 真实仓库 `clean --dry-run`：报告 11154 个、616.3 MB，预演零删除
-  - 未改版本号；仓库、配置与扫描结果保持只读
-- 说明：任务直接在 `main` 上完成，未另开分支
+  - 全仓现行文档检索 `requirement` 无命中；`acceptance.md` 收录 42 条 AC、9 条 NFR、10 条 FR
+  - 未改版本号；仓库仍只读
+- 说明：任务在 `docs/acceptance-split` 完成，合并回 `main` 后删除分支
 
 ## 与规格/计划的偏差
 
-- 提交拆分比规格更细：规格的「清单 + 工作区 + CLI」拆成 `pathsafety`、`manifest`、`workspace.clean`、`cli.checkout`、`export` 与补充测试六个提交；文档回写放在实现提交之后，而不是规格第 1 个提交。
-- 规格计划的 `tests/test_cli_checkout.py` / `tests/test_cli_clean.py` 合并为 `tests/test_cli_path_safety.py`，新增 `.mcasset` 标记路径用例；`T11` 的文件符号链接用例在无权限平台按既有助手跳过。
-- 真实仓库冒烟时默认工作区原先只有 5920 个文件，首次检出补了 5234 个、耗时 38.5 秒；无法与「完整工作区增量」直接比较，但仍在 NFR-05 的 60 秒预算内，零差异重跑立即返回。
-- `pre-commit` 钩子经 `uv run` 执行，会把 `uv.lock` 的包源改写为本地镜像；每次提交后恢复，不属于本任务改动。
+- 扩展验收按实际归属收纳 AC-15、AC-16、AC-25–AC-42；AC-17–AC-24 属于 MVP，未按编号区间误切。
+- 非功能判据表增加「规则所在」列，把每条的契约落点写在验收基线里，避免再回查已删除的 FR 明细表。
+- 计划中的「删 §1」实际保留了两行产品说明作为 `acceptance.md` 的引子，避免验收文档失去对象。
+- `check/docs.py` 除改定义源外，补了一条「acceptance 定义可被识别」的正向元测试；`test_docformat_self.py` 的文档地图样本同步改名。
+- `pre-commit` 钩子经 `uv run` 执行会改写 `uv.lock` 的包源；每次门禁后恢复，不属于本任务改动。
