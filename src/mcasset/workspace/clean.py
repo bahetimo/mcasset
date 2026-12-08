@@ -8,18 +8,15 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .. import paths
-from ..errors import EXIT_PARTIAL, McassetError
+from .. import paths, pathsafety
+from ..errors import EXIT_CORRUPT, EXIT_PARTIAL, McassetError
 from .judge import physical
-from .model import Record, State
+from .model import State
 from .store import STATE_DIR, STATE_NAME, state_path
 
 _SEPARATOR = re.compile(r"[\\/]")
-_DRIVE = re.compile(r"[A-Za-z]:")
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 _HINT = "已删除的文件保持删除结果；.mcasset/ 未删除，处理占用后重新执行会接着清理。"
 
@@ -58,19 +55,26 @@ class MarkerOutcome:
     marker_removed: bool
 
 
-def invalid_paths(files: Mapping[str, Record]) -> list[str]:
-    """返回不能安全拼接的路径，按码位升序；空表示全部合法。"""
-    return sorted(path for path in files if not _safe(path))
-
-
-def _safe(relative: str) -> bool:
-    """字面检查：不解析链接，只看记录里的字符串拼上去是否还在工作区内。"""
-    if not relative or _CONTROL.search(relative):
-        return False
-    parts = _SEPARATOR.split(relative)
-    if any(not part or part in (".", "..") for part in parts):
-        return False
-    return not _DRIVE.match(parts[0])
+def check_containment(cleaning: Cleaning) -> None:
+    """删除前检查标记路径与每个要删的文件是否仍在工作区内。"""
+    guard = pathsafety.Guard(cleaning.root)
+    marker = state_path(cleaning.root)
+    escaped = guard.escapes(marker, follow_target=False)
+    if escaped:
+        raise McassetError(
+            EXIT_CORRUPT,
+            f"路径 {STATE_DIR}/{STATE_NAME} 经链接指向工作区之外：{escaped}。",
+            "本次未删除任何文件；请移除该链接后重试。",
+        )
+    for relative in cleaning.removed:
+        target = paths.join(cleaning.root, relative)
+        escaped = guard.escapes(target, follow_target=False)
+        if escaped:
+            raise McassetError(
+                EXIT_CORRUPT,
+                f"状态记录的路径 {relative} 经链接指向工作区之外：{escaped}。",
+                "本次未删除任何文件；请移除该链接后重试。",
+            )
 
 
 def classify(root: str, state: State, *, force: bool = False) -> Cleaning:

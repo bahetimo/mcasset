@@ -5,12 +5,16 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import pytest
+
+from helpers.links import dir_link, file_link
 from mcasset import workspace
+from mcasset.errors import EXIT_CORRUPT, McassetError
 from mcasset.workspace.clean import (
     Cleaning,
+    check_containment,
     classify,
     execute,
-    invalid_paths,
     remove_marker,
 )
 
@@ -54,7 +58,7 @@ def test_invalid_paths_rejects_escape_and_absolute() -> None:
         "": workspace.Record("x"),
     }
 
-    bad = invalid_paths(files)
+    bad = workspace.invalid_paths(files)
 
     assert bad == sorted(
         [
@@ -205,3 +209,47 @@ def test_remove_marker_dry_run_touches_nothing(tmp_path: Path) -> None:
 
 def test_remove_marker_without_directory(tmp_path: Path) -> None:
     assert remove_marker(str(tmp_path)) is None
+
+
+def test_check_containment_rejects_marker_junction(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    dir_link(root / workspace.STATE_DIR, outside)
+
+    with pytest.raises(McassetError) as excinfo:
+        check_containment(Cleaning(root=str(root)))
+
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+    assert ".mcasset/state.json" in excinfo.value.message
+
+
+def test_check_containment_rejects_remove_through_junction(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    victim = outside / "victim.txt"
+    victim.write_bytes(b"victim")
+    dir_link(root / "link", outside)
+
+    with pytest.raises(McassetError) as excinfo:
+        check_containment(Cleaning(root=str(root), deleted=("link/victim.txt",), size=1))
+
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+    assert victim.read_bytes() == b"victim"
+
+
+def test_check_containment_allows_removing_file_link(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    victim = outside / "victim.txt"
+    victim.write_bytes(b"victim")
+    file_link(root / "link.txt", victim)
+
+    check_containment(Cleaning(root=str(root), deleted=("link.txt",), size=1))
+
+    assert victim.read_bytes() == b"victim"

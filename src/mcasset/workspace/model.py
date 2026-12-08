@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Protocol
+
+from .. import pathsafety
 
 
 class TargetEntry(Protocol):
@@ -40,6 +43,11 @@ class Record:
     hash: str
     size: int | None = None
     mtime_ns: int | None = None
+
+
+def invalid_paths(files: Mapping[str, Record]) -> list[str]:
+    """返回不能安全拼接的路径，按码位升序；空表示全部合法。"""
+    return pathsafety.unsafe_paths(files)
 
 
 @dataclass

@@ -15,9 +15,9 @@ from ..errors import EXIT_CORRUPT, EXIT_USAGE, McassetError
 from ..workspace.clean import (
     Cleaning,
     MarkerOutcome,
+    check_containment,
     classify,
     execute,
-    invalid_paths,
     remove_marker,
 )
 
@@ -64,7 +64,7 @@ def run(request: Request) -> Result:
             elapsed=time.perf_counter() - started,
         )
 
-    bad = invalid_paths(state.files)
+    bad = workspace.invalid_paths(state.files)
     if bad:
         raise McassetError(
             EXIT_CORRUPT,
@@ -73,6 +73,7 @@ def run(request: Request) -> Result:
         )
 
     cleaning = classify(root, state, force=request.force)
+    check_containment(cleaning)
     if request.dry_run:
         marker = remove_marker(root, dry_run=True)
     else:
