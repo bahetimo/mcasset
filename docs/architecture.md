@@ -10,7 +10,7 @@
 | 命令层 | `cli/` | 解析参数、渲染结果、决定退出码 | 否 |
 | 用例层 | `app/` | 编排与判定顺序：先做什么、再做什么 | 否（经领域层） |
 | 领域层 | `repo/`、`manifest/`、`workspace/`、`materialize` | 仓库读取、清单生成与缓存、工作区状态与差异、物化写入 | `repo/` 只读 |
-| 基础 | `paths`、`errors`、`order`、`text`、`clock`、`jsonfile`、`settings` | IO 原语、展示规则、JSON 读取、全局配置 | 否 |
+| 基础 | `paths`、`pathsafety`、`errors`、`order`、`text`、`clock`、`jsonfile`、`settings` | IO 原语、路径安全、展示规则、JSON 读取、全局配置 | 否 |
 
 **边界**：`repo/` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
@@ -48,13 +48,13 @@
 
 ### checkout
 
-`cli`（参数 → `Request`）→ `app` → `settings`（配置）→ `repo`（扫描结果、版本 json、索引）→ `workspace`（读状态、判目录）→ `manifest`（命中缓存则复用，否则经 `repo` 读 jar 与索引生成）→ `workspace`（按 `stat` 短路判定改动，算出八类动作）→ `materialize`（空间检查 → 写 → 删）→ `workspace`（最后原子写状态）→ `cli` 渲染结果。
+`cli`（参数 → `Request`）→ `app` → `settings`（配置）→ `repo`（扫描结果、版本 json、索引）→ `workspace`（读状态、校验状态路径、判目录）→ `manifest`（命中缓存则复用，否则经 `repo` 读 jar 与索引生成）→ `workspace`（范围与目标路径校验、按 `stat` 短路判定改动，算出八类动作）→ `materialize`（链接包含 → 空间检查 → 写 → 删）→ `workspace`（最后原子写状态）→ `cli` 渲染结果。
 
-判定顺序固定为「配置 → 版本 → 实例 → 目录 → 索引 → 清单 → 范围 → 计划 → 空间 → 执行」。目录冲突排在清单生成之前：清单要读整份 jar，先判目录可以避免白算几秒后才报错。范围参数的报错反而排在清单之后——先算出「能检出什么」，再判断参数。
+判定顺序固定为「配置 → 版本 → 实例 → 状态校验 → 目录 → 索引 → 清单 → 范围 → 目标校验 → 计划 → 链接包含 → 空间 → 执行」。目录冲突排在清单生成之前：清单要读整份 jar，先判目录可以避免白算几秒后才报错。范围参数的报错反而排在清单之后——先算出「能检出什么」，再判断参数。路径校验与链接包含排在空间检查与 `.mcasset/` 标记之前，失败时不写文件、不建标记。
 
 写入顺序固定为「文件 → 删除 → 状态」，状态最后写，保证中断后不出现「状态说 A、磁盘是半 B」。`.mcasset/` 目录在写第一个文件之前创建，作为「本工具占用此目录」的凭据，让被终止的首次检出可以续跑。
 
-`--dry-run` 走完前九步后停止，不写清单缓存与状态、不建 `.mcasset/`。
+`--dry-run` 走完判定、路径校验与链接包含后停止，不写清单缓存与状态、不建 `.mcasset/`。
 
 **输出顺序由数据保证**：进度与警告在流水线中间产生，用例层把它们记成有序事件，命令层按序重放。「清单提示在摘要之前」「范围参数报错在清单提示之后」这类顺序因此不依赖语句位置，改写渲染不会悄悄挪动它们。
 
@@ -96,7 +96,7 @@
 
 ### clean
 
-`cli` → `app.clean` → `workspace.load_state(root)`（无 `.mcasset/` 即退出 1，有目录无 `state.json` 走残留分支）→ `workspace.clean.invalid_paths`（任一非法即退出 11，一个文件都不删）→ `workspace.clean.classify`（逐条「存在 → 是目录 → 改动判定」，四类互斥）→ `workspace.clean.execute`（删文件 → 沿父链删空目录）→ `workspace.clean.remove_marker`（先 `state.json`、再空的 `.mcasset/`）→ `cli`。
+`cli` → `app.clean` → `workspace.load_state(root)`（无 `.mcasset/` 即退出 1，有目录无 `state.json` 走残留分支）→ `workspace.invalid_paths`（任一非法即退出 11，一个文件都不删）→ `workspace.clean.classify`（逐条「存在 → 是目录 → 改动判定」，四类互斥）→ `workspace.clean.check_containment`（标记路径与要删路径的链接包含，失败退出 11）→ `workspace.clean.execute`（删文件 → 沿父链删空目录）→ `workspace.clean.remove_marker`（先 `state.json`、再空的 `.mcasset/`）→ `cli`。
 
 路径校验排在任何删除之前：`clean` 不可逆，不能删到一半才发现某条记录指向工作区之外。状态最后删：它是「哪些文件是工具写的」唯一凭据，中途失败后凭据还在，重跑时已删条目按「缺失」跳过、接着清。判定不读配置、扫描结果或清单缓存，也不访问仓库——仓库被移走或配置被改之后仍应能清理手上的工作区。`--dry-run` 走完整条判定与标记预测，不执行任何删除。
 
@@ -108,6 +108,7 @@ src/mcasset/
   __main__.py    命令行入口 python -m mcasset
   errors.py      退出码与 McassetError
   paths.py       路径与基础 IO（长路径、原子写、流式哈希）
+  pathsafety.py  路径字面规则与链接包含
   order.py       展示排序（自然序）
   text.py        截断、体积、并列连接
   clock.py       时间戳
@@ -154,15 +155,15 @@ src/mcasset/
     store.py     缓存与失效判定
     scope.py     范围：--only / --exclude
   workspace/
-    model.py     记录 Record、状态 State、计划 Plan
+    model.py     记录 Record、状态 State、计划 Plan 与状态路径校验
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     audit.py     状态记录统计：已修改与缺失
-    clean.py     路径校验、四类判定与执行
+    clean.py     四类判定、链接包含与执行
     plan.py      八类计划与下一份状态
     ranges.py    子包推断、磁盘扫描与目标裁剪
     compare.py   目标 / 状态 / 磁盘的三集合分类
-  materialize.py 空间检查、写入、删除、占用标记、导出 ZIP
+  materialize.py 空间检查、链接包含、写入、删除、占用标记、导出 ZIP
 tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具
@@ -191,6 +192,7 @@ docs/
 |---|---|
 | 入口、退出码常量、错误渲染 | 已实现 |
 | `paths` 长路径、原子写、流式读写与哈希、卷剩余空间 | 已实现 |
+| `pathsafety` 字面规则、链接包含与标记路径校验 | 已实现 |
 | `order` 自然序、`text` 截断与体积 | 已实现 |
 | `jsonfile` 四份文件的统一校验 | 已实现 |
 | `settings` 读写、schema 10、损坏 11 | 已实现 |
