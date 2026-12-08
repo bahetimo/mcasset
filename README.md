@@ -4,40 +4,48 @@
 
 ## 快速开始
 
+### 开发环境
+
 需要 Python 3.10+ 与 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
 uv sync                                # 创建开发环境
 git config core.hooksPath .githooks     # 启用提交前门禁（每个克隆一次）
 cp .env.example .env                   # 首次：把配置目录指到仓库内的 .var/
-./dev.sh cfg "D:/Games/.minecraft"     # 配置仓库：校验结构、扫描版本与索引
-./dev.sh cfg                           # 查看当前配置
-./dev.sh list                          # 列出可检出的版本
-./dev.sh checkout 1.20.1               # 检出到 .var/workspace/default
-./dev.sh -at smoke2 checkout 1.20.1    # 检出到 .var/workspace/smoke2（目录需先存在）
-./dev.sh export 1.20.1                 # 从仓库导出为 1.20.1.zip（默认不压缩）
-./dev.sh export                        # 以当前已检出的工作区为源导出
-./dev.sh diff 1.20.1 1.21.8            # 比较两个版本的资源差异
-./dev.sh diff 1.21.8                   # 比较当前工作区与目标版本
-./dev.sh verify 1.20.1                 # 校验该版本的清单引用
-./dev.sh verify --total                # 校验全部清单缓存
-./dev.sh status                        # 报告当前工作区快照状态
-./dev.sh clean                         # 清理当前工作区快照，保留改动与自建文件
 ```
 
 提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
 
 开发期的配置与冒烟工作区都在 `.var/` 下：配置在 `.var/mcasset`，工作区在 `.var/workspace/<名字>`，不带 `-at` 时用 `default`。`-at` 只接受已存在的目录——冒烟工作区通常保留着上次检出的内容，自动新建会掩盖路径写错。
 
-直接运行 `mcasset checkout` 时资源写到执行时所在的目录；`dev.sh` / `dev.cmd` 只是把工作目录固定到 `.var/workspace/` 下。
+`dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
+
+### 运行
+
+当前提供八条命令：
+
+```
+mcasset cfg [路径]          配置仓库，扫描版本与索引
+mcasset list                列出可检出的版本
+mcasset checkout <版本>     检出资源到当前目录；已检出时只处理差异
+mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区为源
+mcasset diff <版本A> [版本B] 比较两个版本，或当前工作区与目标版本
+mcasset verify [版本]       校验清单引用；省略版本时取当前工作区
+mcasset status              报告当前工作区快照状态
+mcasset clean               清理当前工作区快照；改动文件默认保留
+```
+
+直接运行 `mcasset checkout` 时资源写到执行时所在的目录；`dev.sh` / `dev.cmd` 只是把工作目录固定到 `.var/workspace/` 下。开发期通过 `./dev.sh` 调用，例如：
+
+```bash
+./dev.sh cfg "D:/Games/.minecraft"
+./dev.sh checkout 1.20.1
+./dev.sh -at smoke2 checkout 1.20.1    # smoke2 目录需先存在
+```
 
 Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `cfg` 只读取游戏目录，不写入任何文件；配置写在 `MCASSET_HOME`（默认 `%APPDATA%\mcasset`）。
-
-`dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
-
-当前 `cfg`、`list`、`checkout`、`export`、`diff`、`verify`、`status`、`clean` 八条命令可用。
 
 `cfg` 的输出示例：
 
@@ -62,11 +70,11 @@ VERSION  INDEX  INSTANCES
 
 ```
 $ mcasset checkout 1.20.1
-正在生成清单：1.20.1（索引 5，来源 落幕曲）
+正在生成清单：1.20.1（索引 5，来源 modpack-A）
 已检出 11154 个文件，共 616.3 MB，耗时 48.4 秒
 
 $ mcasset checkout 1.21.8
-复用清单：1.21.8（索引 26，来源 FO-1.21.8，13959 条）
+复用清单：1.21.8（索引 26，来源 modpack-B，13959 条）
 当前版本：1.20.1 → 1.21.8
 新增 3937 个，更新 5901 个，移除 1132 个，跳过 0 个
 共 403.5 MB，耗时 48.2 秒
@@ -77,7 +85,7 @@ $ mcasset checkout 1.21.8
 
 ```
 $ mcasset export 1.20.1
-正在生成清单：1.20.1（索引 5，来源 落幕曲）
+正在生成清单：1.20.1（索引 5，来源 modpack-A）
 已导出 11154 个文件，耗时 1.2 秒
 输出：D:/work/1.20.1.zip（616.3 MB）
 
@@ -129,21 +137,6 @@ $ mcasset clean
 | [docs/decisions.md](docs/decisions.md) | 产品边界、设计决策、待决策与风险 |
 | [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点 |
 | [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照 |
-
-## 范围
-
-当前提供八条命令：
-
-```
-mcasset cfg [路径]          配置仓库，扫描版本与索引
-mcasset list                列出可检出的版本
-mcasset checkout <版本>     检出资源到当前目录；已检出时只处理差异
-mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区为源
-mcasset diff <版本A> [版本B] 比较两个版本，或当前工作区与目标版本
-mcasset verify [版本]       校验清单引用；省略版本时取当前工作区
-mcasset status              报告当前工作区快照状态
-mcasset clean               清理当前工作区快照；改动文件默认保留
-```
 
 ## 技术约束
 
