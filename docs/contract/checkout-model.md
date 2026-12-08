@@ -104,7 +104,7 @@
 
 ## 清单生成规则
 
-**清单的路径空间只有一个前缀：`assets/minecraft/`。** 不在此前缀下的条目一律不进清单——这既是产品边界（[`docs/requirement.md`](../requirement.md) 的「产品边界」），也是避免把 `assets/realms/`、`assets/.mcassetsroot`、`data/` 混进来的唯一手段。
+**清单的路径空间只有一个前缀：`assets/minecraft/`。** 不在此前缀下的条目一律不进清单——这既是产品边界（[`concepts.md`](concepts.md) 的「产品边界」），也是避免把 `assets/realms/`、`assets/.mcassetsroot`、`data/` 混进来的唯一手段。
 
 | 来源 | 哈希与体积来源 | 处理 |
 |---|---|---|
