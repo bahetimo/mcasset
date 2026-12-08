@@ -115,6 +115,24 @@ def test_check_containment_allows_removing_file_link(tmp_path: Path) -> None:
     assert victim.read_bytes() == b"victim"
 
 
+def test_check_containment_rejects_write_through_file_link(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    victim = outside / "victim.png"
+    victim.write_bytes(b"victim")
+    link = root / "assets" / "minecraft" / "a.png"
+    file_link(link, victim)
+    plan = _plan(workspace.Write("assets/minecraft/a.png", manifest.Entry("h", 1, "jar"), "add"))
+
+    with pytest.raises(McassetError) as excinfo:
+        materialize.check_containment(plan, str(root))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert victim.read_bytes() == b"victim"
+
+
 def test_check_containment_rejects_remove_through_junction(tmp_path: Path) -> None:
     root = tmp_path / "root"
     outside = tmp_path / "outside"

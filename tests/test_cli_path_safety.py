@@ -133,6 +133,64 @@ def test_checkout_rejects_write_through_junction(
     assert not (outside / "block" / "stone.png").exists()
 
 
+def test_checkout_rejects_remove_through_junction(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, _ = _run(capsys, "cfg", str(repo))
+    assert code == EXIT_OK
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+    assert code == EXIT_OK
+
+    outside = work.parent / "outside-remove"
+    outside.mkdir()
+    victim = outside / "victim.txt"
+    victim.write_bytes(b"victim")
+    dir_link(work / "assets" / "minecraft" / "textures" / "legacy", outside)
+
+    state_file = work / workspace.STATE_DIR / workspace.STATE_NAME
+    data = json.loads(state_file.read_text(encoding="utf-8"))
+    data["files"]["assets/minecraft/textures/legacy/victim.txt"] = {
+        "hash": "h",
+        "size": victim.stat().st_size,
+        "mtime_ns": victim.stat().st_mtime_ns,
+    }
+    state_file.write_text(json.dumps(data), encoding="utf-8")
+
+    code, _, err = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_PARTIAL
+    assert "经链接指向工作区之外" in err
+    assert victim.read_bytes() == b"victim"
+
+
+def test_checkout_link_escape_creates_no_marker_even_in_dry_run(
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    work = tmp_path / "fresh"
+    work.mkdir()
+    outside = tmp_path / "fresh-outside"
+    outside.mkdir()
+    (work / "assets" / "minecraft").mkdir(parents=True)
+    dir_link(work / "assets" / "minecraft" / "textures", outside)
+    monkeypatch.chdir(work)
+    code, _, _ = _run(capsys, "cfg", str(repo))
+    assert code == EXIT_OK
+
+    code, _, err = _run(capsys, "checkout", "--adopt", "1.20.1")
+    assert code == EXIT_PARTIAL
+    assert "经链接指向工作区之外" in err
+    assert not (work / workspace.STATE_DIR).exists()
+    assert not any(outside.iterdir())
+
+    code, _, err = _run(capsys, "checkout", "--adopt", "--dry-run", "1.20.1")
+    assert code == EXIT_PARTIAL
+    assert "经链接指向工作区之外" in err
+    assert not (work / workspace.STATE_DIR).exists()
+
+
 def test_clean_rejects_delete_through_junction(
     repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
