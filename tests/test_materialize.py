@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers.links import dir_link, file_link
 from helpers.repo_factory import RepoFactory
 from mcasset import manifest, materialize, paths, workspace
 from mcasset.errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
@@ -55,6 +56,79 @@ def test_check_space_rejects_when_short(
 
     assert excinfo.value.exit_code == EXIT_NO_SPACE
     assert "100" in excinfo.value.hint and "99" in excinfo.value.hint
+
+
+def test_check_containment_allows_inside(tmp_path: Path) -> None:
+    plan = _plan(workspace.Write("assets/minecraft/a.png", manifest.Entry("h", 1, "jar"), "add"))
+
+    materialize.check_containment(plan, str(tmp_path))
+
+
+def test_check_containment_rejects_write_through_junction(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    (root / "assets" / "minecraft").mkdir(parents=True)
+    dir_link(root / "assets" / "minecraft" / "textures", outside)
+    plan = _plan(
+        workspace.Write(
+            "assets/minecraft/textures/block/stone.png",
+            manifest.Entry("h", 1, "jar"),
+            "add",
+        )
+    )
+
+    with pytest.raises(McassetError) as excinfo:
+        materialize.check_containment(plan, str(root))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert "assets/minecraft/textures/block/stone.png" in excinfo.value.message
+    assert not (outside / "block").exists()
+
+
+def test_check_containment_rejects_marker_junction(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    dir_link(root / workspace.STATE_DIR, outside)
+
+    with pytest.raises(McassetError) as excinfo:
+        materialize.check_containment(workspace.Plan(), str(root))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert ".mcasset/state.json" in excinfo.value.message
+
+
+def test_check_containment_allows_removing_file_link(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    victim = outside / "victim.txt"
+    victim.write_bytes(b"victim")
+    file_link(root / "link.txt", victim)
+
+    materialize.check_containment(workspace.Plan(removes=["link.txt"]), str(root))
+
+    assert victim.read_bytes() == b"victim"
+
+
+def test_check_containment_rejects_remove_through_junction(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    victim = outside / "victim.txt"
+    victim.write_bytes(b"victim")
+    dir_link(root / "link", outside)
+
+    with pytest.raises(McassetError) as excinfo:
+        materialize.check_containment(workspace.Plan(removes=["link/victim.txt"]), str(root))
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert victim.read_bytes() == b"victim"
 
 
 def test_apply_writes_both_sources(repo_root: Path, tmp_path: Path) -> None:

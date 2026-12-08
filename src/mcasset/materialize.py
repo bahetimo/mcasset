@@ -15,9 +15,9 @@ from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager, ExitStack, suppress
 from typing import IO
 
-from . import paths, repo
+from . import paths, pathsafety, repo
 from .errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
-from .workspace import STATE_DIR, Plan, TargetEntry
+from .workspace import STATE_DIR, STATE_NAME, Plan, TargetEntry, state_path
 
 CHUNK_SIZE = 1 << 18
 
@@ -37,6 +37,37 @@ def check_space(plan: Plan, root: str) -> None:
             "目标卷剩余空间不足。",
             f"需要 {need} 字节，可用 {free} 字节；请清理磁盘，或加 --only 缩小范围后重试。",
         )
+
+
+def check_containment(plan: Plan, root: str) -> None:
+    """写入/删除前检查标记路径与计划路径是否仍在工作区内。"""
+    guard = pathsafety.Guard(root)
+    marker = state_path(root)
+    escaped = guard.escapes(marker, follow_target=False)
+    if escaped:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"路径 {STATE_DIR}/{STATE_NAME} 经链接指向工作区之外：{escaped}。",
+            "请移除该链接或换一个工作区；本次未写入或删除任何文件。",
+        )
+    for write in plan.writes:
+        target = paths.join(root, write.path)
+        escaped = guard.escapes(target, follow_target=True)
+        if escaped:
+            raise McassetError(
+                EXIT_PARTIAL,
+                f"路径 {write.path} 经链接指向工作区之外：{escaped}。",
+                "请移除该链接或换一个工作区；本次未写入或删除任何文件。",
+            )
+    for relative in plan.removes:
+        target = paths.join(root, relative)
+        escaped = guard.escapes(target, follow_target=False)
+        if escaped:
+            raise McassetError(
+                EXIT_PARTIAL,
+                f"路径 {relative} 经链接指向工作区之外：{escaped}。",
+                "请移除该链接或换一个工作区；本次未写入或删除任何文件。",
+            )
 
 
 def _chunks(handle: IO[bytes]) -> Iterable[bytes]:

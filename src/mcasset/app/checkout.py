@@ -11,9 +11,9 @@ import os
 import time
 from dataclasses import dataclass, field
 
-from .. import clock, manifest, materialize, paths, settings, workspace
+from .. import clock, manifest, materialize, paths, pathsafety, settings, workspace
 from .. import repo as repo_mod
-from ..errors import EXIT_INDEX_MISSING, McassetError
+from ..errors import EXIT_CORRUPT, EXIT_INDEX_MISSING, EXIT_PARTIAL, McassetError
 from ..repo import RepoScan
 from . import Aborted, Event, steps, warn
 from .source import obtain_manifest, parse_scope_arg
@@ -75,6 +75,15 @@ def _run(request: Request, events: list[Event]) -> Result:
     jar_abs = paths.join(cfg.repo, jar_rel)
 
     state = workspace.load_state(root)
+    if state is not None:
+        bad = workspace.invalid_paths(state.files)
+        if bad:
+            raise McassetError(
+                EXIT_CORRUPT,
+                f"状态记录的路径 {bad[0]} 不在工作区内。",
+                "状态文件可能已损坏；本次未写入任何文件。"
+                "删除 .mcasset/ 后重新检出（必要时加 --adopt）。",
+            )
     steps.guard_dir(request.adopt, workspace.classify(root, cfg.repo, state), state, root)
 
     index, tried = repo_mod.resolve_index_of(cfg.repo, jar_rel)
@@ -104,10 +113,19 @@ def _run(request: Request, events: list[Event]) -> Result:
     exclude = parse_scope_arg(request.exclude, "--exclude")
     scope = manifest.Scope(only, exclude)
     target = scope.select(cached.files)
+    bad = pathsafety.unsafe_manifest_paths(target)
+    if bad:
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"清单中的路径不合法：{bad[0]}。",
+            "该路径可能逃出工作区；请加 --rebuild 重新生成清单，或删除该清单文件后重试。"
+            "若仍出现，请检查仓库的索引或 jar 是否被篡改。",
+        )
     for pattern in scope.unmatched(cached.files):
         events.append(warn(f'范围 "{pattern}" 未匹配任何文件。'))
 
     plan = workspace.plan(target, state, root, force=request.force)
+    materialize.check_containment(plan, root)
     materialize.check_space(plan, root)
 
     covered = 0
