@@ -2,7 +2,7 @@
 
 平台、路径、大小写等外部约束，以及为后续能力留的位置。
 
-> 本文件是[行为契约](README.md)的一部分，与 [`docs/requirement.md`](../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](README.md)的一部分，与 [`docs/acceptance.md`](../acceptance.md) 的验收标准配合使用。
 
 ## 兼容性
 

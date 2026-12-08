@@ -1,6 +1,6 @@
 # 架构
 
-> 行为契约以 [`docs/contract/`](contract/README.md) 为准，验收以 [`docs/requirement.md`](requirement.md) 为准。
+> 行为契约以 [`docs/contract/`](contract/README.md) 为准，验收以 [`docs/acceptance.md`](acceptance.md) 为准。
 > 本文解释模块划分、数据流与数据落点，不重复定义命令行为。
 
 ## 1. 分层

@@ -2,7 +2,7 @@
 
 工具产生的四个文件、格式兼容与损坏处理，以及磁盘落点。
 
-> 本文件是[行为契约](README.md)的一部分，与 [`docs/requirement.md`](../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](README.md)的一部分，与 [`docs/acceptance.md`](../acceptance.md) 的验收标准配合使用。
 
 
 ## 全局配置 `config.json`

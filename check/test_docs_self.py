@@ -56,13 +56,24 @@ def test_undefined_label_is_reported(tmp_path: Path) -> None:
     assert docs.broken_doc_refs(tmp_path)
 
 
+def test_label_defined_in_acceptance_is_recognized(tmp_path: Path) -> None:
+    """acceptance 是 AC/NFR/FR 的定义源；定义存在时引用不算悬空。"""
+    _write(
+        tmp_path,
+        "docs/acceptance.md",
+        "# 验收\n\n| 编号 | 验收项 |\n|---|---|\n| AC-01 | 配置 |\n",
+    )
+    _write(tmp_path, "docs/architecture.md", "见 AC-01。\n")
+    assert docs.stale_labels(tmp_path) == []
+
+
 def test_contract_number_ref_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "docs/contract/x.md", "见 2.1。\n")
     assert docs.broken_doc_refs(tmp_path)
 
 
 def test_missing_numbered_section_is_reported(tmp_path: Path) -> None:
-    _write(tmp_path, "docs/requirement.md", "## 1 范围\n\n见 9。\n")
+    _write(tmp_path, "docs/other.md", "## 1 范围\n\n见 9。\n")
     assert docs.broken_doc_refs(tmp_path)
 
 
@@ -85,5 +96,5 @@ def test_historical_docs_are_not_scanned(tmp_path: Path) -> None:
 
 def test_current_doc_is_scanned(tmp_path: Path) -> None:
     """排除列表之外的现行文档默认受检。"""
-    _write(tmp_path, "docs/requirement.md", "见 `src/mcasset/vanish.py`。\n")
+    _write(tmp_path, "docs/other.md", "见 `src/mcasset/vanish.py`。\n")
     assert docs.broken_doc_refs(tmp_path)

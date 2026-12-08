@@ -2,7 +2,7 @@
 
 把版本资源检出到当前目录，已检出时只处理差异。覆盖 FR-04、FR-05。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 | 参数 | 说明 |
 |---|---|

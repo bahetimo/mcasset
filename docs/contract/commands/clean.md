@@ -2,7 +2,7 @@
 
 删除本工具写入的快照文件，保留用户改动过的文件与用户自建文件。覆盖 FR-10。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 ## 参数
 
@@ -206,7 +206,7 @@
 
 ## 验收对应
 
-验收在 [`docs/requirement.md`](../../requirement.md) 第 11 章定义。本命令覆盖 FR-10，至少包括：
+验收在 [`docs/acceptance.md`](../../acceptance.md) 的「验收标准」定义。本命令覆盖 FR-10，至少包括：
 
 - 全量清理后快照文件全部消失、`.mcasset/` 消失、用户自建文件原样保留。
 - 改变内容（体积变化）的文件默认保留并计入跳过，`.mcasset/` 仍被删除。

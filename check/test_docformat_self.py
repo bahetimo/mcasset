@@ -256,9 +256,9 @@ def test_docs_map_missing_entry_is_reported(tmp_path: Path) -> None:
         tmp_path,
         "docs/README.md",
         "# 文档\n\n## 文档地图\n\n| 文件 | 内容 |\n|---|---|\n"
-        "| [`requirement.md`](requirement.md) | 需求 |\n",
+        "| [`acceptance.md`](acceptance.md) | 验收 |\n",
     )
-    _write(tmp_path, "docs/requirement.md", "# 需求\n")
+    _write(tmp_path, "docs/acceptance.md", "# 验收\n")
     _write(tmp_path, "docs/decisions.md", "# 决策\n")
     assert docformat.broken_doc_formats(tmp_path)
 

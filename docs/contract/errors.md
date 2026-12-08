@@ -2,7 +2,7 @@
 
 退出码的含义与优先级，以及错误、警告、提示的措辞规范。
 
-> 本文件是[行为契约](README.md)的一部分，与 [`docs/requirement.md`](../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](README.md)的一部分，与 [`docs/acceptance.md`](../acceptance.md) 的验收标准配合使用。
 
 ## 错误码
 

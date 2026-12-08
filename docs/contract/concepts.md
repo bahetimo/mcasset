@@ -2,7 +2,7 @@
 
 术语、动作词、产品边界与模块职责。
 
-> 本文件是[行为契约](README.md)的一部分，与 [`docs/requirement.md`](../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](README.md)的一部分，与 [`docs/acceptance.md`](../acceptance.md) 的验收标准配合使用。
 
 ## 术语
 

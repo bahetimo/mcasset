@@ -233,10 +233,10 @@ NUMBERED_DEF = re.compile(r"^#{2,4}\s+(FR|NFR|AC|G|NG|C|Q|R|A|D|X)-(\d+)", re.MU
 
 
 def label_definitions(root: Path | None = None) -> dict[str, set[int]]:
-    """编号定义集：requirement/decisions 的表格首列与编号标题，note 的编号行。"""
+    """编号定义集：acceptance/decisions 的表格首列与编号标题，note 的编号行。"""
     base = ROOT if root is None else root
     defined: dict[str, set[int]] = defaultdict(set)
-    for path in (base / "docs" / "requirement.md", base / "docs" / "decisions.md"):
+    for path in (base / "docs" / "acceptance.md", base / "docs" / "decisions.md"):
         if not path.is_file():
             continue
         text = prose_of(path)

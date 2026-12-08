@@ -21,15 +21,15 @@ CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify`
 
 | 文件 | 内容 | 地位 |
 |---|---|---|
-| `docs/requirement.md` | 需求、非功能要求、约束、假设与风险、验收标准（AC-01～AC-41） | 验收的唯一来源（第 11 章） |
+| `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-42）、追溯矩阵 | 验收的唯一来源 |
 | `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
 
 其余文档（`docs/decisions.md`、`docs/spec/`、`docs/note/`、`docs/STATUS.md`）的定位与阅读顺序见 [`docs/README.md`](docs/README.md)，不在这里重复。`ignore/` 是本地草稿，不进 git，也不得被契约文件引用。
 
-- **改行为先改文档**：验收标准变化写进 `requirement.md` 第 11 章，行为契约变化写进 `docs/contract/` 的对应文件；代码里不出现契约未定义的行为。
-- **任务规格不替代契约**：`docs/spec/` 只细化实现与记录决策；涉及契约变化时，先把改动回写 `docs/contract/` 或 `requirement.md`，再按规格实现；两者冲突以契约为准。
-- **编号不复用**：FR / NFR / AC / D / NG / X / Q / R / A / S 的编号只增不重排，删除的编号留空；S 编号的分配与登记见 `docs/note/README.md` 的注册表。
+- **改行为先改文档**：验收标准变化写进 `acceptance.md` 的「验收标准」，行为契约变化写进 `docs/contract/` 的对应文件；代码里不出现契约未定义的行为。
+- **任务规格不替代契约**：`docs/spec/` 只细化实现与记录决策；涉及契约变化时，先把改动回写 `docs/contract/` 或 `acceptance.md`，再按规格实现；两者冲突以契约为准。
+- **编号不复用**：FR / NFR / AC / D / NG / C / G / X / Q / R / A / S 的编号只增不重排，删除的编号留空；S 编号的分配与登记见 `docs/note/README.md` 的注册表。
 - **引用写法**：跨文档引用小节用「文件名 + 小节标题」——标题必须是目标文件里真实存在的 `##`/`###` 标题，不写章节号；`docs/contract/` 内禁止用章节号互引；代码符号用 `路径::名字`；note 用 `S-xx` 引用。
 - **注释不引用编号**：代码注释与 docstring 只说明这段代码做什么、为什么这样做，不写「见规格 x.y」「AC-xx」「NFR-xx」这类引用——契约一改它们就过期，代码本身不会；编号只出现在 `docs/` 与 `AGENTS.md`。
 - **同步更新**：修改代码时一并更新受影响的 `README.md`、`AGENTS.md` 与对应 `docs/` 文档，不留下与实现矛盾的描述。
@@ -150,12 +150,12 @@ docs/            文档体系，入口见 `docs/README.md`
 - 检查逻辑写成「输入根目录，返回违规列表」的函数放在 `check/` 下（代码类在 `kit.py`，引用类在 `docs.py`，格式类在 `docformat.py`，事实类在 `docfacts.py`），`check/test_gate_self.py`、`check/test_docs_self.py`、`check/test_docformat_self.py` 与 `check/test_docfacts_self.py` 用构造样本验证每条检查确实会失败——检查本身没有鉴别力时，全绿等于没检查。
 - 核心是**合成仓库工厂**：在临时目录造出 `versions/<实例>/<实例>.json`、`versions/<实例>/<实例>.jar`（`zipfile` 写几个小文件）、`assets/indexes/<id>.json`、`assets/objects/<xx>/<hash>`。
 - 必须覆盖：版本号优先级、索引三级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（声明式：范围外未改动的文件随之移除，被改动文件保留并计入跳过）、目录冲突、`stat` 短路的三种分支、清单失效重建。
-- 真实仓库只用于手工验收（需求 11.1 的 AC），不进测试套件、不进仓库。
+- 真实仓库只用于手工验收（验收基线的 AC），不进测试套件、不进仓库。
 - **CI 平台矩阵**：CI 在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.13 上跑同一套 `gate.py ci`；本地 `pre-push` 通常只覆盖一个平台，本地全绿不代表 CI 全绿。
 - **平台/环境敏感行为**：文件系统大小写、路径分隔符、控制台编码、ZIP 元数据、git 历史深度必须显式处理——测试按平台加条件或在双平台验证；跨平台产物要逐字节稳定（时间戳、条目顺序、`create_system` 等元数据固定），依赖 git 历史的检查要确保 CI 取到完整历史（`fetch-depth: 0`）。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。
 
-结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/requirement.md` 第 11 章。判据由 `check/test_architecture.py` 检查）：
+结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/acceptance.md` 的「验收标准」。判据由 `check/test_architecture.py` 检查）：
 
 - **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`；基础层（`paths` 等顶层模块）不导入任何上层。逐条见 `docs/spec/archive/module-layout.md` 的「目标结构与依赖方向」（归档规格，逐模块表在那里）。
 - **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。

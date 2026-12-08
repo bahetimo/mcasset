@@ -2,7 +2,7 @@
 
 配置仓库、扫描版本与索引、检查实例一致性。覆盖 FR-01、FR-02。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 | 项 | 内容 |
 |---|---|

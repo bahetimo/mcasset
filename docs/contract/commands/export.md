@@ -2,7 +2,7 @@
 
 把版本资源导出为单个压缩包；省略版本时把当前工作区的快照导出。覆盖 FR-06。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 | 参数 | 说明 |
 |---|---|
@@ -228,7 +228,7 @@
 
 ## 验收对应
 
-导出侧的验收在 [`docs/requirement.md`](../../requirement.md) 第 11 章定义。本命令至少覆盖：
+导出侧的验收在 [`docs/acceptance.md`](../../acceptance.md) 的「验收标准」定义。本命令至少覆盖：
 
 - AC-15：导出产物与同范围检出的路径集合、内容 SHA-1 一致。
 - AC-02、AC-06、AC-11、AC-20：按各自方法作用于导出产物（抽样 SHA-1、范围、长路径、中文与空格）。

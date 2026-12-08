@@ -2,7 +2,7 @@
 
 把用户输入映射到「版本 + 索引 + 实例」的全部规则，含回退与歧义处理。
 
-> 本文件是[行为契约](README.md)的一部分，与 [`docs/requirement.md`](../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](README.md)的一部分，与 [`docs/acceptance.md`](../acceptance.md) 的验收标准配合使用。
 
 
 ## 版本号来源优先级

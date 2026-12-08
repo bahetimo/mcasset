@@ -8,7 +8,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 | 文件 | 内容 | 性质 |
 |---|---|---|
-| [`requirement.md`](requirement.md) | 非功能要求、**验收标准（第 11 章）**、追溯矩阵 | 契约：验收的唯一来源 |
+| [`acceptance.md`](acceptance.md) | 非功能判据、**验收标准**、追溯矩阵 | 契约：验收的唯一来源 |
 | [`contract/`](contract/README.md) | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 契约：实现的唯一来源 |
 | [`decisions.md`](decisions.md) | 产品边界（NG）、外部约束（C）、已验证的前提（A）、设计决策（D）、被否决方案（X）、待决策（Q）与风险（R） | 说明 |
 | [`architecture.md`](architecture.md) | 模块分层、数据流、数据落点 | 说明 |
@@ -20,25 +20,25 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 按下面的顺序判定，冲突时上位覆盖下位：
 
-1. **`requirement.md` 第 11 章** —— 验收的唯一来源。任何"算不算通过"的问题只在这里回答。
+1. **`acceptance.md` 的「验收标准」** —— 验收的唯一来源。任何"算不算通过"的问题只在这里回答。
 2. **`contract/`** —— 行为实现的唯一来源。代码里不出现契约未定义的行为。
 3. **`spec/`（`archive/` 除外）** —— 把契约细化到可实现、可测试的程度，并记录当轮的决策。**不替代契约**：涉及契约变化时先回写 `contract/`，再按规格实现。归档的规格是历史记录，不参与判定。
 4. **`architecture.md`、`decisions.md`、`note/`、`STATUS.md`** —— 说明与过程记录，不是契约。
 
-两个契约冲突时：验收判据以 `requirement.md` 为准，行为细节以 `contract/` 为准，并把另一侧改到一致——不允许两边都"差不多对"。
+两个契约冲突时：验收判据以 `acceptance.md` 为准，行为细节以 `contract/` 为准，并把另一侧改到一致——不允许两边都"差不多对"。
 
 ## 三条阅读路径
 
 - **想用工具**：根目录 [`README.md`](../README.md) 的快速开始 → `contract/commands/` 里对应命令。
 - **想改代码**：[`architecture.md`](architecture.md) 的分层 → 相关契约文件 → [`spec/`](spec/README.md) 里同主题的历史规格。
-- **想验收**：[`requirement.md`](requirement.md) 第 11 章的 AC 表 → 按 AC 指向的契约文件确认行为 → 执行"方法"列的手工步骤。
+- **想验收**：[`acceptance.md`](acceptance.md) 的「验收标准」AC 表 → 按 AC 指向的契约文件确认行为 → 执行"方法"列的手工步骤。
 
 ## 改什么要同步改哪里
 
 | 改动 | 必须同步 |
 |---|---|
-| 验收判据 | `requirement.md` 第 11 章 + 第 12 章追溯矩阵 |
-| 命令参数或输出 | `contract/commands/<命令>.md` + 该 FR 的「可观察输出」 |
+| 验收判据 | `acceptance.md` 的「验收标准」+「追溯矩阵」 |
+| 命令参数或输出 | `contract/commands/<命令>.md` + `acceptance.md` 里对应的 AC |
 | 数据文件格式 | `contract/data-model.md`；不兼容时同步 `schema` 与兼容规则 |
 | 退出码或消息 | `contract/errors.md` + 受影响的 AC |
 | 检出算法或范围语义 | `contract/checkout-model.md` + AC-06 一类的判据 |

@@ -2,7 +2,7 @@
 
 报告当前目录工作区快照的版本、文件数，以及已修改与缺失的文件数。覆盖 FR-09。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 ## 参数
 
@@ -125,7 +125,7 @@
 
 ## 验收对应
 
-验收在 [`docs/requirement.md`](../../requirement.md) 第 11 章定义。本命令覆盖 FR-09，至少包括：
+验收在 [`docs/acceptance.md`](../../acceptance.md) 的「验收标准」定义。本命令覆盖 FR-09，至少包括：
 
 - 新检出的工作区报告记录数、0 个已修改、0 个缺失。
 - 改内容、删除文件、只 `touch` 三种情况分别计入已修改、缺失、未改动。

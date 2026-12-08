@@ -124,9 +124,9 @@ $ mcasset clean
 
 | 文件 | 内容 |
 |---|---|
-| [docs/requirement.md](docs/requirement.md) | 需求、约束、风险与验收标准 |
+| [docs/acceptance.md](docs/acceptance.md) | 非功能判据与验收标准 |
 | [docs/contract/](docs/contract/README.md) | 行为契约：术语、解析、数据模型、检出模型、命令规格、错误码 |
-| [docs/decisions.md](docs/decisions.md) | 设计决策与被否决方案 |
+| [docs/decisions.md](docs/decisions.md) | 产品边界、设计决策、待决策与风险 |
 | [docs/architecture.md](docs/architecture.md) | 模块分层、数据流、数据落点 |
 | [docs/STATUS.md](docs/STATUS.md) | 最新一次任务的状态快照 |
 

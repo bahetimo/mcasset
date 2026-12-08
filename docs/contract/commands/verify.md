@@ -2,7 +2,7 @@
 
 校验清单引用的内容是否仍存在于仓库，报告缺失、体积不符与无法校验的条目。覆盖 FR-08。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 ## 三种校验对象
 
@@ -257,7 +257,7 @@ jar 不存在时：
 
 ## 验收对应
 
-验收在 [`docs/requirement.md`](../../requirement.md) 第 11 章定义。本命令覆盖 FR-08，至少包括：
+验收在 [`docs/acceptance.md`](../../acceptance.md) 的「验收标准」定义。本命令覆盖 FR-08，至少包括：
 
 - 清单缓存不存在时拒绝校验，不重建、不写缓存。
 - 删除对象、删除 jar 条目、截断对象、截断 jar 条目四种破坏都能被报告，退出码 13。

@@ -2,7 +2,7 @@
 
 列出可检出的版本，支持分组、机器可读输出与截断控制。覆盖 FR-03。
 
-> 本文件是[行为契约](../README.md)的一部分，与 [`docs/requirement.md`](../../requirement.md) 的验收标准配合使用。
+> 本文件是[行为契约](../README.md)的一部分，与 [`docs/acceptance.md`](../../acceptance.md) 的验收标准配合使用。
 
 | 项 | 内容 |
 |---|---|
