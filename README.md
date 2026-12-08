@@ -22,6 +22,7 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 ./dev.sh verify 1.20.1                 # 校验该版本的清单引用
 ./dev.sh verify --total                # 校验全部清单缓存
 ./dev.sh status                        # 报告当前工作区快照状态
+./dev.sh clean                         # 清理当前工作区快照，保留改动与自建文件
 ```
 
 提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
@@ -36,7 +37,7 @@ Windows 的 cmd 与 PowerShell 用 `dev.cmd` 代替 `./dev.sh`，参数相同。
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
-当前 `cfg`、`list`、`checkout`、`export`、`diff`、`verify`、`status` 七条命令可用。
+当前 `cfg`、`list`、`checkout`、`export`、`diff`、`verify`、`status`、`clean` 八条命令可用。
 
 `cfg` 的输出示例：
 
@@ -103,6 +104,20 @@ $ mcasset diff 1.18.1 1.18.2
 
 `status` 只读当前工作区的 `.mcasset/state.json`，报告快照版本、文件数、已修改与缺失；不读配置、扫描结果或清单缓存，也不访问仓库。有改动仍退出 0，默认每类列表显示 20 行，`--all` 显示全部。
 
+`clean` 按状态记录逐条判定，删除未改动的文件与因删除而变空的目录，最后删除 `state.json` 与空的 `.mcasset/`。被改动过的文件默认保留并计入跳过，`--force` 才删除；用户自建文件与目录完全不碰。`--dry-run` 只报告不删任何东西。`.mcasset/` 删掉后该目录不再能增量检出，需要重新检出。
+
+```
+$ mcasset clean
+清理快照：1.20.1（索引 5）
+已删除 7835 个，强制删除 0 个，跳过 2 个，缺失 6 个
+释放 628.9 MB，耗时 12.1 秒
+注意：已删除 .mcasset/，该目录不再受本工具管理。
+警告：2 个文件已被修改，未删除：
+  assets/minecraft/textures/block/stone.png
+  assets/minecraft/lang/zh_cn.json
+如需删除，加 --force 重新执行。
+```
+
 ## 文档
 
 完整文档地图与权威层级见 [docs/README.md](docs/README.md)。常用的几份：
@@ -117,7 +132,7 @@ $ mcasset diff 1.18.1 1.18.2
 
 ## 范围
 
-当前提供七条命令：
+当前提供八条命令：
 
 ```
 mcasset cfg [路径]          配置仓库，扫描版本与索引
@@ -127,9 +142,8 @@ mcasset export [版本]       导出为 ZIP；省略版本时以当前工作区�
 mcasset diff <版本A> [版本B] 比较两个版本，或当前工作区与目标版本
 mcasset verify [版本]       校验清单引用；省略版本时取当前工作区
 mcasset status              报告当前工作区快照状态
+mcasset clean               清理当前工作区快照；改动文件默认保留
 ```
-
-`clean` 为后续版本。
 
 ## 技术约束
 

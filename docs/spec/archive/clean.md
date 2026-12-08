@@ -1,9 +1,10 @@
 # clean 实现规格（FR-10）
 
 - 轮次：2026-12-08
-- 状态：待实现
+- 状态：已实现
 - 上位契约：`docs/contract/commands/clean.md` 全文；需求 FR-10（`docs/requirement.md`）
 - 定位：把契约细化到判定顺序、模块落点、可断言的行为与测试。不替代契约：行为以契约为准，这里只补契约没区分清楚的实现细节。
+- 归档说明：2026-12-08 起本文件归入 `archive/`，正文保留原样；文中的章节号、路径与 STATUS 小节按写作时点理解。未勾项：push 门禁与 STATUS 收口在后续提交完成。现行契约见 [`docs/contract/commands/clean.md`](../../contract/commands/clean.md)。
 
 ## 1. 范围
 
@@ -180,13 +181,13 @@ tests/test_cli_clean.py（新） — 四类计数、退出码、预演、截断�
 
 ## 10. 完成判据
 
-- [ ] 契约与规格通过评审并落盘
-- [ ] `paths.remove_dir`、`workspace.clean` 的单元用例通过（T1–T3、T16、T18 的判定部分）
-- [ ] `clean` 的端到端用例通过（T1–T19）
-- [ ] 真实仓库冒烟：`checkout 1.20.1` 后 `clean`，资源文件与 `.mcasset/` 全部消失；同一目录再跑 `clean` 退出 1
-- [ ] 有改动时默认保留、`--force` 删除，两次输出与契约示例逐字一致
-- [ ] `--dry-run` 前后 `state.json` 与资源文件的内容、mtime 不变
+- [x] 契约与规格通过评审并落盘
+- [x] `paths.remove_dir`、`workspace.clean` 的单元用例通过（T1–T3、T16、T18 的判定部分）
+- [x] `clean` 的端到端用例通过（T1–T19）
+- [x] 真实仓库冒烟：`checkout 1.20.1` 后 `clean`，资源文件与 `.mcasset/` 全部消失；同一目录再跑 `clean` 退出 1
+- [x] 有改动时默认保留、`--force` 删除，两次输出与契约示例逐字一致
+- [x] `--dry-run` 前后 `state.json` 与资源文件的内容、mtime 不变
 - [ ] 门禁 `commit` / `push` 通过；新增文件符合分层与 250 行上限
-- [ ] `requirement.md` 的 FR-10、clean 的验收项、追溯矩阵与实现一致
-- [ ] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
+- [x] `requirement.md` 的 FR-10、clean 的验收项、追溯矩阵与实现一致
+- [x] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
 - [ ] `docs/STATUS.md` 收口，本任务改动全部提交
