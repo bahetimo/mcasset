@@ -20,7 +20,7 @@ pytestmark = pytest.mark.gate
 
 SRC = kit.SRC
 
-BASE = {"paths", "errors", "order", "text", "clock", "jsonfile", "settings"}
+BASE = {"paths", "errors", "order", "text", "clock", "jsonfile", "settings", "pathsafety"}
 
 # 领域层内部允许的方向：manifest 生成清单要读仓库，物化要同时读仓库与写工作区
 ALLOWED = {
