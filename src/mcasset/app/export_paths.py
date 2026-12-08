@@ -7,10 +7,9 @@
 from __future__ import annotations
 
 import os
-import re
 from collections.abc import Iterable, Mapping
 
-from .. import manifest, paths
+from .. import manifest, paths, pathsafety
 from ..errors import EXIT_NO_SPACE, EXIT_OUTPUT_EXISTS, EXIT_PARTIAL, EXIT_USAGE, McassetError
 
 
@@ -90,7 +89,7 @@ def check_output_not_in_state(output: str, state_paths: Iterable[str], root: str
 def check_safe_paths(target: Iterable[str]) -> None:
     """条目名的字面校验；命中即整次失败，不跳过、不静默产出残缺包。"""
     for path in target:
-        if _unsafe(path):
+        if not pathsafety.is_safe_relative(path):
             raise McassetError(
                 EXIT_PARTIAL,
                 f"清单中的路径不合法，无法安全导出：{path}。",
@@ -114,18 +113,6 @@ def check_space(sizes: Mapping[str, int], output: str, compress: bool) -> None:
 def _is_within(path: str, root: str) -> bool:
     parent = os.path.normcase(root.rstrip("/")) + os.sep
     return os.path.normcase(path).startswith(parent)
-
-
-def _unsafe(path: str) -> bool:
-    if not path or path.startswith(("/", "\\")):
-        return True
-    if re.match(r"^[A-Za-z]:", path):
-        return True
-    if "\\" in path:
-        return True
-    if any(part == ".." for part in path.split("/")):
-        return True
-    return any(ord(char) < 32 for char in path)
 
 
 def _free_at(path: str) -> int:

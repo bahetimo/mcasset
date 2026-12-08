@@ -120,6 +120,10 @@ def test_check_output_not_in_state(tmp_path: Path) -> None:
         "assets\\minecraft\\a.png",
         "assets/minecraft/../../evil.png",
         "assets/minecraft/\x01.png",
+        "assets//a.png",
+        "assets/./a.png",
+        "assets/minecraft/a:b.png",
+        "assets/minecraft/a\x7f.png",
     ],
 )
 def test_check_safe_paths_rejects(path: str) -> None:
