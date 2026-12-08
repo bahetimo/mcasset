@@ -197,6 +197,11 @@ def remove(path: str | os.PathLike[str]) -> None:
     os.remove(fs(path))
 
 
+def remove_dir(path: str | os.PathLike[str]) -> None:
+    """删除空目录。只用于已确认为空的目录，不做递归。"""
+    os.rmdir(fs(path))
+
+
 def stat_ns(path: str | os.PathLike[str]) -> tuple[int, int] | None:
     """返回 `(size, mtime_ns)`；文件不存在或不可访问时返回 `None`。
 

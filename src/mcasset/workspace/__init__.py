@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from . import compare, ranges
+from . import clean, compare, ranges
 from .audit import Audit
 from .judge import MTIME_TOLERANCE, Physical, classify, content_count, physical, same_repo
 from .model import DirStatus, Plan, Record, State, TargetEntry, Write
@@ -35,6 +35,7 @@ __all__ = [
     "TargetEntry",
     "Write",
     "classify",
+    "clean",
     "compare",
     "content_count",
     "differs",

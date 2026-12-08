@@ -113,9 +113,9 @@ src/mcasset/
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
     commands/     参数 → 请求
-      cfg.py list.py checkout.py export.py diff.py verify.py status.py
+      cfg.py list.py checkout.py export.py diff.py verify.py status.py clean.py
     render/       结果 → 文本
-      cfg.py list.py checkout.py export.py diff.py verify.py status.py
+      cfg.py list.py checkout.py export.py diff.py verify.py status.py clean.py
       common.py   共用索引提示
   app/
     __init__.py  事件类型 Event 与 Aborted
@@ -131,6 +131,7 @@ src/mcasset/
     verify.py    引用校验：三种仓库来源
     verify_model.py 校验请求、报告与结果
     status.py    工作区快照统计：版本、已修改与缺失
+    clean.py     工作区快照清理：判定、执行与标记处置
   repo/
     model.py     版本记录与扫描结果
     layout.py    目录约定与路径推导
@@ -151,6 +152,7 @@ src/mcasset/
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     audit.py     状态记录统计：已修改与缺失
+    clean.py     路径校验、四类判定与执行
     plan.py      八类计划与下一份状态
     ranges.py    子包推断、磁盘扫描与目标裁剪
     compare.py   目标 / 状态 / 磁盘的三集合分类

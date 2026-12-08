@@ -1,0 +1,207 @@
+"""`workspace.clean` 的判定与执行：路径校验、四类归类、父链与标记处置。"""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from mcasset import workspace
+from mcasset.workspace.clean import (
+    Cleaning,
+    classify,
+    execute,
+    invalid_paths,
+    remove_marker,
+)
+
+
+def _record(path: Path) -> workspace.Record:
+    data = path.read_bytes()
+    info = path.stat()
+    return workspace.Record(hashlib.sha1(data).hexdigest(), info.st_size, info.st_mtime_ns)
+
+
+def _state(records: dict[str, workspace.Record]) -> workspace.State:
+    return workspace.State(
+        repo="D:/Games/.minecraft",
+        version="1.20.1",
+        index="5",
+        checked_out_at="2026-12-01T10:00:00+08:00",
+        files=records,
+    )
+
+
+def _write(root: Path, relative: str, data: bytes) -> workspace.Record:
+    target = root / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    return _record(target)
+
+
+def test_invalid_paths_rejects_escape_and_absolute() -> None:
+    files = {
+        "assets/minecraft/textures/block/stone.png": workspace.Record("x"),
+        "assets/minecraft/lang/中文 空格.json": workspace.Record("x"),
+        "assets/minecraft/../../evil.png": workspace.Record("x"),
+        "/abs/evil.png": workspace.Record("x"),
+        "C:/abs/evil.png": workspace.Record("x"),
+        "C:relative.png": workspace.Record("x"),
+        "\\\\server\\share\\evil.png": workspace.Record("x"),
+        "assets//stone.png": workspace.Record("x"),
+        "assets/./stone.png": workspace.Record("x"),
+        "assets/stone.png/..": workspace.Record("x"),
+        "assets/\x00stone.png": workspace.Record("x"),
+        "": workspace.Record("x"),
+    }
+
+    bad = invalid_paths(files)
+
+    assert bad == sorted(
+        [
+            "assets/minecraft/../../evil.png",
+            "/abs/evil.png",
+            "C:/abs/evil.png",
+            "C:relative.png",
+            "\\\\server\\share\\evil.png",
+            "assets//stone.png",
+            "assets/./stone.png",
+            "assets/stone.png/..",
+            "assets/\x00stone.png",
+            "",
+        ]
+    )
+
+
+def test_classify_splits_four_categories(tmp_path: Path) -> None:
+    unchanged = _write(tmp_path, "a.txt", b"a")
+    modified = _write(tmp_path, "b.txt", b"b")
+    missing = _write(tmp_path, "c.txt", b"c")
+    state = _state({"a.txt": unchanged, "b.txt": modified, "c.txt": missing})
+    (tmp_path / "b.txt").write_bytes(b"b-changed")
+    (tmp_path / "c.txt").unlink()
+
+    result = classify(str(tmp_path), state)
+
+    assert result.deleted == ("a.txt",)
+    assert result.skipped == ("b.txt",)
+    assert result.missing == ("c.txt",)
+    assert result.forced == ()
+    assert result.size == 1
+    assert result.total == 3
+    assert not result.empty
+
+
+def test_classify_force_turns_modified_into_forced(tmp_path: Path) -> None:
+    unchanged = _write(tmp_path, "a.txt", b"a")
+    modified = _write(tmp_path, "b.txt", b"b")
+    state = _state({"a.txt": unchanged, "b.txt": modified})
+    (tmp_path / "b.txt").write_bytes(b"b-changed")
+
+    result = classify(str(tmp_path), state, force=True)
+
+    assert result.deleted == ("a.txt",)
+    assert result.forced == ("b.txt",)
+    assert result.skipped == ()
+    assert result.size == 1 + len(b"b-changed")
+
+
+def test_classify_directory_is_skipped_even_with_force(tmp_path: Path) -> None:
+    record = _write(tmp_path, "d.txt", b"d")
+    state = _state({"d.txt": record})
+    (tmp_path / "d.txt").unlink()
+    (tmp_path / "d.txt").mkdir()
+    (tmp_path / "d.txt" / "inner.txt").write_bytes(b"inner")
+
+    default = classify(str(tmp_path), state)
+    forced = classify(str(tmp_path), state, force=True)
+
+    assert default.skipped == ("d.txt",)
+    assert forced.skipped == ("d.txt",)
+    assert forced.forced == ()
+
+
+def test_classify_empty_state(tmp_path: Path) -> None:
+    result = classify(str(tmp_path), _state({}))
+
+    assert result.total == 0
+    assert result.empty
+
+
+def test_execute_removes_files_and_vacated_directories(tmp_path: Path) -> None:
+    _write(tmp_path, "assets/minecraft/a.png", b"a")
+    other = tmp_path / "assets" / "other"
+    other.mkdir(parents=True)
+    (other / "user.txt").write_bytes(b"user")
+    cleaning = Cleaning(
+        root=str(tmp_path),
+        deleted=("assets/minecraft/a.png",),
+        size=1,
+    )
+
+    execute(cleaning)
+
+    assert not (tmp_path / "assets/minecraft").exists()
+    assert (other / "user.txt").exists()
+    assert (tmp_path / "assets").is_dir()
+
+
+def test_execute_keeps_directory_with_user_file(tmp_path: Path) -> None:
+    record = _write(tmp_path, "assets/minecraft/a.png", b"a")
+    (tmp_path / "assets/minecraft/user.txt").write_bytes(b"user")
+    cleaning = classify(str(tmp_path), _state({"assets/minecraft/a.png": record}))
+
+    execute(cleaning)
+
+    assert not (tmp_path / "assets/minecraft/a.png").exists()
+    assert (tmp_path / "assets/minecraft/user.txt").exists()
+    assert (tmp_path / "assets/minecraft").is_dir()
+
+
+def test_execute_ignores_file_removed_meanwhile(tmp_path: Path) -> None:
+    _write(tmp_path, "a.txt", b"a")
+    cleaning = Cleaning(root=str(tmp_path), deleted=("a.txt",), size=1)
+    (tmp_path / "a.txt").unlink()
+
+    execute(cleaning)
+
+
+def test_remove_marker_deletes_state_and_empty_dir(tmp_path: Path) -> None:
+    (tmp_path / workspace.STATE_DIR).mkdir()
+    _write(tmp_path, f"{workspace.STATE_DIR}/{workspace.STATE_NAME}", b"{}")
+
+    outcome = remove_marker(str(tmp_path))
+
+    assert outcome.state_removed
+    assert outcome.marker_removed
+    assert not (tmp_path / workspace.STATE_DIR).exists()
+
+
+def test_remove_marker_keeps_non_empty_dir(tmp_path: Path) -> None:
+    directory = tmp_path / workspace.STATE_DIR
+    directory.mkdir()
+    _write(tmp_path, f"{workspace.STATE_DIR}/{workspace.STATE_NAME}", b"{}")
+    _write(tmp_path, f"{workspace.STATE_DIR}/extra.txt", b"extra")
+
+    outcome = remove_marker(str(tmp_path))
+
+    assert outcome.state_removed
+    assert not outcome.marker_removed
+    assert not (directory / workspace.STATE_NAME).exists()
+    assert (directory / "extra.txt").exists()
+
+
+def test_remove_marker_dry_run_touches_nothing(tmp_path: Path) -> None:
+    directory = tmp_path / workspace.STATE_DIR
+    directory.mkdir()
+    record = _write(tmp_path, f"{workspace.STATE_DIR}/{workspace.STATE_NAME}", b"{}")
+
+    outcome = remove_marker(str(tmp_path), dry_run=True)
+
+    assert outcome.state_removed
+    assert outcome.marker_removed
+    assert (directory / workspace.STATE_NAME).read_bytes() == b"{}"
+    assert _record(directory / workspace.STATE_NAME) == record
+
+
+def test_remove_marker_without_directory(tmp_path: Path) -> None:
+    assert remove_marker(str(tmp_path)) is None

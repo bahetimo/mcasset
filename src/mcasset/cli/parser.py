@@ -54,7 +54,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="命令：cfg / list / checkout / export / diff / verify / status。",
+        epilog="命令：cfg / list / checkout / export / diff / verify / status / clean。",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 
@@ -191,4 +191,14 @@ def build_parser() -> Parser:
         epilog="默认最多显示 20 行；用 --all 显示全部。",
     )
     status.add_argument("--all", action="store_true", help="已修改与缺失列表不截断")
+
+    clean = subparsers.add_parser(
+        "clean",
+        help="清理当前工作区快照",
+        description="删除本工具写入的快照文件，保留用户改动过的文件与自建文件。",
+        epilog="清理后 .mcasset/ 一并移除；用 --dry-run 只预览，不删任何文件。",
+    )
+    clean.add_argument("--force", action="store_true", help="删除被改动过的文件")
+    clean.add_argument("--dry-run", action="store_true", help="只计算并报告，不删任何文件")
+    clean.add_argument("--all", action="store_true", help="跳过与强制删除列表不截断")
     return parser

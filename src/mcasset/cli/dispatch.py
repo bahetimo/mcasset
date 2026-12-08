@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..errors import EXIT_OK
 from .commands import cfg as cfg_command
 from .commands import checkout as checkout_command
+from .commands import clean as clean_command
 from .commands import diff as diff_command
 from .commands import export as export_command
 from .commands import list as list_command
@@ -32,4 +33,6 @@ def run(parser: Parser, argv: list[str] | None) -> int:
         return verify_command.run(args)
     if args.command == "status":
         return status_command.run(args)
+    if args.command == "clean":
+        return clean_command.run(args)
     parser.error(f"未知命令：{args.command}")
