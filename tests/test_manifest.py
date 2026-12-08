@@ -10,7 +10,7 @@ import pytest
 from helpers.repo_factory import RepoFactory
 from mcasset import manifest
 from mcasset import repo as repo_mod
-from mcasset.errors import EXIT_CORRUPT, EXIT_SCHEMA_TOO_NEW, McassetError
+from mcasset.errors import EXIT_CORRUPT, EXIT_PARTIAL, EXIT_SCHEMA_TOO_NEW, McassetError
 
 JAR_FILES = {
     "assets/minecraft/textures/block/stone.png": b"stone",
@@ -173,6 +173,41 @@ def test_build_records_jar_metadata(tmp_path: Path) -> None:
     assert manifest_obj.jar_size == jar.stat().st_size
     assert manifest_obj.jar_mtime_ns == jar.stat().st_mtime_ns
     assert manifest_obj.jar_source == "Vanilla"
+
+
+def test_build_rejects_unsafe_index_path(tmp_path: Path) -> None:
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5", {"minecraft/../../../evil.txt": b"evil"})
+        .add_instance("Vanilla", client_version="1.20.1", index="5", jar_files={})
+        .build()
+    )
+
+    with pytest.raises(McassetError) as excinfo:
+        _build(root)
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert "assets/minecraft/../../../evil.txt" in excinfo.value.message
+
+
+def test_build_rejects_unsafe_jar_path(tmp_path: Path) -> None:
+    root = (
+        RepoFactory(tmp_path / "repo")
+        .add_index("5")
+        .add_instance(
+            "Vanilla",
+            client_version="1.20.1",
+            index="5",
+            jar_files={"assets/minecraft/../../../evil.txt": b"evil"},
+        )
+        .build()
+    )
+
+    with pytest.raises(McassetError) as excinfo:
+        _build(root)
+
+    assert excinfo.value.exit_code == EXIT_PARTIAL
+    assert "assets/minecraft/../../../evil.txt" in excinfo.value.message
 
 
 # --- 缓存读写与失效 -----------------------------------------------------------

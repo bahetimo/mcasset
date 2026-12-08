@@ -2,9 +2,21 @@
 
 from __future__ import annotations
 
-from .. import paths, repo
+from .. import paths, pathsafety, repo
+from ..errors import EXIT_PARTIAL, McassetError
 from ..repo import ASSETS_PREFIX
 from .model import Entry, Manifest
+
+_INVALID_HINT = "该路径可能逃出工作区或导出目录；请检查仓库的索引或 jar 是否被篡改。"
+
+
+def _reject_unsafe(name: str) -> None:
+    if not pathsafety.is_safe_manifest_path(name):
+        raise McassetError(
+            EXIT_PARTIAL,
+            f"清单中的路径不合法：{name}。",
+            _INVALID_HINT,
+        )
 
 
 def _keep(name: str) -> bool:
@@ -47,6 +59,7 @@ def build(
     missing: list[str] = []
 
     for full, digest, size in repo.iter_index_entries(repo_root, index):
+        _reject_unsafe(full)
         if not paths.is_file(repo.object_path(repo_root, digest)):
             missing.append(full)
             continue
@@ -59,6 +72,7 @@ def build(
             name = repo.member_name(info.filename)
             if not _keep(name):
                 continue
+            _reject_unsafe(name)
             with archive.open(info) as handle:
                 digest = paths.sha1_stream(handle)
             files[name] = Entry(digest, info.file_size, "jar")
