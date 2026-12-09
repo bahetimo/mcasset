@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from mcasset import __version__
 from mcasset.cli import main
 from mcasset.errors import EXIT_BAD_REPO, McassetError
 
@@ -16,6 +17,16 @@ def test_help_exits_zero(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--help"])
     assert excinfo.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_version_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
+    """版本号必须与包元数据一致，且不混入 stderr。"""
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--version"])
+    assert excinfo.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip() == f"mcasset {__version__}"
+    assert captured.err == ""
 
 
 def test_unknown_flag_exits_one(capsys: pytest.CaptureFixture[str]) -> None:

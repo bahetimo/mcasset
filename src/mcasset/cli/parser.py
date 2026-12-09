@@ -7,6 +7,7 @@ import re
 import sys
 from typing import NoReturn
 
+from .. import __version__
 from ..errors import EXIT_USAGE
 
 PROG = "mcasset"
@@ -55,6 +56,12 @@ def build_parser() -> Parser:
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
         epilog="命令：cfg / list / checkout / export / diff / verify / status / clean。",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="显示版本号并退出",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="命令")
 

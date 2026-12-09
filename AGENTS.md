@@ -157,7 +157,7 @@ docs/            文档体系，入口见 `docs/README.md`
 
 结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/acceptance.md` 的「验收标准」。判据由 `check/test_architecture.py` 检查）：
 
-- **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`；基础层（`paths` 等顶层模块）不导入任何上层。逐条见 `docs/spec/archive/module-layout.md` 的「目标结构与依赖方向」（归档规格，逐模块表在那里）。
+- **依赖方向**：`cli/` 不导入 `repo`、`manifest`、`workspace`、`materialize`；`app/` 不导入 `argparse` 与 `cli/`；`manifest/` 可导入 `repo/`，反向与横向均不允许；`workspace/` 不导入 `repo/`、`manifest/`；`materialize` 只导入 `repo/` 与 `workspace/`；基础层（`paths` 等顶层模块）不导入任何上层；包根的 `__version__` 是元数据叶子，各层可读。逐条见 `docs/spec/archive/module-layout.md` 的「目标结构与依赖方向」（归档规格，逐模块表在那里）。
 - **单文件规模**：`src/mcasset/` 下每个 `.py` 不超过 250 行。
 - **封装边界**：不导入别的模块的下划线名字，同包内也算——名字带下划线就是实现细节，被两个模块共用就该改成公开名字。
 - **输出边界**：`cli/commands/` 下不直接 `print`，输出经 `console` 分流，才能保证流与前缀唯一。

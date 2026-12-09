@@ -22,7 +22,7 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 
 ### 运行
 
-当前提供八条命令：
+`mcasset --version` 显示版本号。当前提供八条命令：
 
 ```
 mcasset cfg [路径]          配置仓库，扫描版本与索引
