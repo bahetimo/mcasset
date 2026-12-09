@@ -39,6 +39,7 @@
 | S-07 | state-legacy-record-writeback | 旧格式状态记录写回后无法再次读取 |
 | S-08 | structural-check-gaps | 两条结构约束没有对应的自动检查 |
 | S-09 | symlink-and-path-containment | 清单路径可以逃出工作区，符号链接会被跟随 |
+| S-10 | distribution-form | 构建分发形态与发布前置尚未定 |
 
 ## 每个文件的格式
 
