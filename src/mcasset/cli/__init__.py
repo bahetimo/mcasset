@@ -15,6 +15,7 @@ from .parser import build_parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    console.prepare_streams()
     parser = build_parser()
     try:
         return run(parser, argv)

@@ -12,6 +12,25 @@ from collections.abc import Iterable
 from ..app import Event
 
 
+def prepare_streams() -> None:
+    """把非控制台的 stdout/stderr 固定为 UTF-8。
+
+    控制台由 Windows 的 PEP 528 保证 UTF-8，不需要干预；管道与重定向走 locale，
+    中文 Windows 是 cp936，按 UTF-8 读的一方会看到乱码，GBK 编不了的字符还会让
+    print 直接抛异常。只改非控制台，控制台仍跟随终端编码。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if stream is None or stream.isatty():
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8")
+        except (ValueError, OSError):
+            continue
+
+
 def info(message: str) -> None:
     print(message)
 

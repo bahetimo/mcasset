@@ -149,4 +149,4 @@ $ mcasset clean
 | 平台 | Windows 优先，路径处理不硬编码分隔符；长路径不依赖系统设置（见 `docs/contract/compatibility.md`） |
 | 仓库 | **只读**。任何写入 `.minecraft` 路径的实现都违反 NFR-01 |
 | 退出码 | 见 `docs/contract/errors.md`。参数错误用 1，**不得**沿用 argparse 默认的 2（2 表示未配置/路径无效） |
-| 输出 | 正常走 stdout，错误与警告走 stderr；错误为两段式（发生了什么 + 下一步做什么），不输出堆栈 |
+| 输出 | 正常走 stdout，错误与警告走 stderr；错误为两段式（发生了什么 + 下一步做什么），不输出堆栈；非控制台（管道、重定向）统一 UTF-8 |

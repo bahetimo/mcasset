@@ -10,7 +10,7 @@
 | 编号 | 判据 | 规则所在 | 验收 |
 |---|---|---|---|
 | NFR-01 | 只读仓库：执行任何命令都不得修改仓库内文件的内容或 mtime | `contract/concepts.md`、`contract/README.md` | AC-04 |
-| NFR-02 | 离线可用：全部命令在断网环境下可完成 | —（无外部依赖） | AC-17 |
+| NFR-02 | 离线可用：全部命令在断网环境下可完成（约束运行期；获取与升级不受此限） | —（无外部依赖） | AC-17 |
 | NFR-03 | 幂等：同一版本连续检出的第二次不写入任何文件 | `contract/data-model.md`、`contract/checkout-model.md` | AC-09 |
 | NFR-04 | 中断可续：检出被终止后不留下状态记录，重跑不产生错乱 | `contract/checkout-model.md`、`contract/commands/checkout.md` | AC-18 |
 | NFR-05 | 性能：约 600 MB 的单版本首次检出与增量切换均不超过 60 秒，零差异重复检出不超过 10 秒（机械硬盘基准） | `contract/data-model.md`、`contract/checkout-model.md` | AC-21 |
@@ -18,6 +18,7 @@
 | NFR-07 | 错误可读：每条错误含「发生了什么 + 下一步做什么」，无裸堆栈 | `contract/errors.md` | AC-05、AC-14 |
 | NFR-08 | 可移植：Windows 优先，路径不硬编码分隔符，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20 |
 | NFR-09 | 路径包含：写入工作区的路径必须落在工作区内，不得因 `.`/`..` 或链接逃逸 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
+| NFR-10 | 输出编码确定：stdout/stderr 为终端时跟随终端编码，为管道或重定向时固定 UTF-8；编码失败不得中断命令 | `contract/README.md` 的「通用约定」 | AC-44 |
 
 **NFR-09 的边界**：只约束写入与删除；扫描按操作系统语义跟随目录链接。字面校验覆盖清单生成、检出目标、状态记录与导出；链接包含检查覆盖写入与删除，含 `.mcasset/state.json` 标记路径。
 
@@ -77,10 +78,11 @@
 | AC-41 | 清理预演与输出 | 记录 `state.json` 与资源文件的内容、mtime 后执行 `clean --dry-run`；21 个改动文件分别执行默认与 `--all`；在 `.mcasset/` 放入额外文件后执行 | 预演输出「将删除」与「（预演，未删除任何文件）」，状态与文件内容、mtime 不变；21 条默认 20 行 + 截断提示，`--all` 全量；`.mcasset/` 非空时状态记录被删、目录保留并输出「目录标记保留」 |
 | AC-42 | 链接包含 | 工作区 `assets/minecraft/textures` 为指向外部目录的 junction/符号链接，执行检出；状态记录位于外部 junction 下，执行 `clean` 与 `clean --dry-run`；`.mcasset` 为指向外部目录的 junction | 检出退出 8、外部无新文件、未创建 `.mcasset`；清理均退出 11、外部文件不变；`.mcasset/state.json` 标记路径同样按检出 8 / 清理 11 拒绝 |
 | AC-43 | 版本可见 | 执行 `mcasset --version`，与 `pyproject.toml` 的 `version` 比对 | stdout 单行 `mcasset <版本>`，退出 0，stderr 为空；版本号与 `pyproject.toml` 一致 |
+| AC-44 | 非控制台输出编码 | 在代码页 936 的控制台，用 Python 以 UTF-8 解码捕获 `mcasset --help` 的输出；再把 `--help` 重定向到文件后按字节检查 | 解码成功、无替换字符、含中文；重定向文件为 UTF-8 无 BOM；同一环境下的 `--version` 与错误消息同样可解码 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
-扩展组覆盖 FR-06–FR-10、NFR-09 与发布相关的补充验收项，均不属于 MVP 验收。AC-17 起的补充验收项按编号规则追加，因此 MVP 组的编号不连续。
+扩展组覆盖 FR-06–FR-10、NFR-09、NFR-10 与发布相关的补充验收项，均不属于 MVP 验收。AC-17 起的补充验收项按编号规则追加，因此 MVP 组的编号不连续。
 
 ## 追溯矩阵
 
@@ -107,3 +109,4 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | NFR-07 | 错误可读 | `contract/errors.md` | AC-05、AC-14 |
 | NFR-08 | 可移植 | `contract/compatibility.md` | AC-11、AC-20 |
 | NFR-09 | 路径包含 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
+| NFR-10 | 输出编码 | `contract/README.md` 的「通用约定」 | AC-44 |
