@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory, minimal_repo
-from mcasset import cli
+from mcasset import cli, paths
 from mcasset.cli import menu
 from mcasset.cli.menu_spec import Field, Item, build_argv, split_options
 from mcasset.errors import EXIT_OK
@@ -338,6 +338,38 @@ def test_menu_retry_cancel_with_q_keeps_failure(
     script = "\n3\n1.20.1\n" + "\n" * 5 + "q\n0\n"
     code = _menu(monkeypatch, script)
     assert code == 7
+
+
+def test_menu_ctrl_c_leaves_session_cleanly(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = minimal_repo(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    monkeypatch.chdir(work)
+
+    def interrupt(prompt: str = "") -> str:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("builtins.input", interrupt)
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    assert cli.main(["menu"]) == 1
+    assert Path.cwd() == work
+
+
+def test_menu_switches_to_long_workspace_path(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = minimal_repo(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    capsys.readouterr()
+    deep = tmp_path.joinpath(*(f"深层目录{i:02d}" for i in range(30)))
+    paths.makedirs(str(deep))
+    assert len(str(deep)) > 260
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, f"{deep}\n0\n")
+    out = capsys.readouterr().out
+    assert code == EXIT_OK
+    assert paths.display(str(deep)) in out
 
 
 def test_split_options_keeps_quotes_and_backslashes() -> None:
