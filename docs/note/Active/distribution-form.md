@@ -36,7 +36,7 @@
 |---|---|---|---|
 | P1 | `mcasset --version` | 功能 + 契约 | 分发后用户无法自证版本；且既有 docstring 已预设该命令 |
 | P2 | 输出编码、离线边界与 Python 前提 | 契约 + 入口一行 | 管道与重定向目前按 cp936 输出，中文乱码、非 GBK 字符直接崩；NFR-02 只约束运行期，获取与升级要联网；A-04 应标注「仅 wheel 渠道」 |
-| P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录 |
+| P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录。menu 已按 D-35 固定工作区、按 D-38 对独立可执行文件的安装目录给出提示；双击路径本身仍待 P8 落地后确认 |
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 |
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 |
@@ -53,7 +53,7 @@
 ## 待验证
 
 - PyInstaller 与 Nuitka 的真实体积、onedir / onefile 的体积差与启动开销。本轮尝试安装 PyInstaller 实测，命令在等待确认时超时，**没有跑成**，现有数字只能按同类纯标准库 CLI 的经验值估（onefile 约 8–12 MB、onedir 约 10–15 MB，启动额外 0.05–1.5 s）。
-- cwd 语义的三个方案（拒绝双击 / 加 `--workspace` 参数 / 固定 cwd 的启动器）对契约的改动面，**留待后续讨论**。
+- cwd 语义的三个方案（拒绝双击 / 加 `--workspace` 参数 / 固定 cwd 的启动器）：menu 已按第三种落一版（D-35 固定工作区、D-38 安装目录提示），全局 `--workspace` 与双击行为仍**留待后续讨论**。
 - 真控制台（双击 exe 或 cmd 窗口，stdout 是 console handle）的中文显示未实测：本工具环境的 stdout 始终是管道，只能依据 PEP 528 推断为 UTF-8 + WriteConsoleW 正常；PyInstaller console 模式下是否完全继承该行为，待打包后实测。
 
 ## 结论

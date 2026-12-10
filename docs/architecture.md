@@ -100,6 +100,12 @@
 
 路径校验排在任何删除之前：`clean` 不可逆，不能删到一半才发现某条记录指向工作区之外。状态最后删：它是「哪些文件是工具写的」唯一凭据，中途失败后凭据还在，重跑时已删条目按「缺失」跳过、接着清。判定不读配置、扫描结果或清单缓存，也不访问仓库——仓库被移走或配置被改之后仍应能清理手上的工作区。`--dry-run` 走完整条判定与标记预测，不执行任何删除。
 
+### menu
+
+`cli.dispatch`（无参数且标准输入是终端，或显式 `menu`）→ `cli.menu.start` → `app.cfg.current()` 检查配置与仓库（缺配置就经 `menu_item.run_once` 调一次 `cfg`）→ `menu_workspace.select`（默认启动目录，`e` 用当前工作区作默认值；先查与仓库重叠、再查是否等于可执行文件所在目录，命中即确认）→ `os.chdir` 到工作区（退出时恢复启动目录）→ `_loop` 打印菜单并读编号。
+
+每条命令由 `menu_item.run_item` 收束：`menu_check.refresh()` 重读扫描结果 → 逐字段 `console.ask` + `menu_check.check`（版本走 `app.steps.resolve_version`、实例走 `app.steps.pick_instance`、范围走 `app.source.parse_scope_arg`、仓库路径走 `paths.is_dir`）→ 一行附加选项经 `menu_spec.split_options` 切分 → `menu_spec.build_argv` 组装 → 危险操作先 `将执行：…` 再确认 → `boundary.guard` 执行并把退出码记入 `session.last`。落在 `RETRY_CODES` 的失败问 `参数可调整后重试？(Y/n)：`，默认按上次输入重来。菜单自身不判断业务规则：索引、空间、目录冲突、引用缺失都由命令报告。
+
 ## 4. 目录布局
 
 ```
@@ -120,6 +126,12 @@ src/mcasset/
     parser.py    子命令定义与中文报错
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
+    menu.py      引导菜单：启动检查、工作区与编号循环
+    menu_spec.py 菜单表、argv 组装与附加选项切分
+    menu_model.py 会话状态、MenuExit 与可重试退出码
+    menu_check.py 字段就地校验（版本、实例、范围、目录）
+    menu_workspace.py 工作区选择、风险目录确认与恢复
+    menu_item.py 字段收集、执行、危险确认与失败重试
     commands/     参数 → 请求
       cfg.py list.py checkout.py export.py diff.py verify.py status.py clean.py
     render/       结果 → 文本
@@ -169,6 +181,7 @@ tests/
   conftest.py    公共夹具（MCASSET_HOME 隔离）
   helpers/       合成仓库工厂、快照工具
   golden/        命令输出快照 14 份
+  test_cli_menu.py 引导菜单：入口、工作区、校验、重试与退出码
   test_*.py      按模块划分的行为用例
 check/
   gate.py        门禁入口：commit / push / ci / commit-msg
@@ -205,4 +218,5 @@ docs/
 | `verify`：版本 / 省略版本 / `--total`、引用核对、汇总与只读 | 已实现 |
 | `status`：状态统计、两种无状态消息、截断与只读 | 已实现 |
 | `clean`：按状态精确删除、保留改动与自建、父链空目录、标记处置与预演 | 已实现 |
+| `menu`：启动配置引导、工作区与风险确认、编号执行、字段校验、重试与退出码 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |

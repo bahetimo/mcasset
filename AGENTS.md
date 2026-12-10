@@ -15,7 +15,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
-CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify` / `status` / `clean`）及其参数、输出、退出码契约见 `docs/contract/commands/`。
+CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify` / `status` / `clean` / `menu`）及其参数、输出、退出码契约见 `docs/contract/commands/`。不带参数在终端中运行 `mcasset` 等价于 `mcasset menu`：先检查配置与仓库，再选工作区，按编号执行上述命令；字段先就地校验，命令失败按退出码询问是否重试。菜单层不判断业务规则，索引、空间与目录冲突由命令报告。
 
 ## 文档记录规范
 
@@ -139,7 +139,7 @@ docs/            文档体系，入口见 `docs/README.md`
 
 所有文件访问统一走 `paths.py`，长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
 
-分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「约束」。当前进度：八条命令均已可用。
+分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「约束」。当前进度：八条命令与引导菜单均已可用。
 
 完整架构说明见 `docs/architecture.md`。
 

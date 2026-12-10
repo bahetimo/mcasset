@@ -55,7 +55,7 @@ def build_parser() -> Parser:
     parser = Parser(
         prog=PROG,
         description="从本地已安装的 Minecraft 版本中提取资源。",
-        epilog="命令：cfg / list / checkout / export / diff / verify / status / clean。",
+        epilog="命令：cfg / list / checkout / export / diff / verify / status / clean / menu。",
     )
     parser.add_argument(
         "--version",
@@ -208,4 +208,11 @@ def build_parser() -> Parser:
     clean.add_argument("--force", action="store_true", help="删除被改动过的文件")
     clean.add_argument("--dry-run", action="store_true", help="只计算并报告，不删任何文件")
     clean.add_argument("--all", action="store_true", help="跳过与强制删除列表不截断")
+
+    subparsers.add_parser(
+        "menu",
+        help="进入交互式引导菜单",
+        description="逐项引导配置仓库、选择工作区，并按编号执行其他命令。",
+        epilog="无参数运行 mcasset 时，在终端中也会进入本菜单。",
+    )
     return parser

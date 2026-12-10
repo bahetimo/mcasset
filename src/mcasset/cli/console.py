@@ -40,6 +40,12 @@ def error(message: str) -> None:
     print(message, file=sys.stderr)
 
 
+def ask(prompt: str) -> str:
+    """提示并读取一行；输入结束与 Ctrl+C 原样抛出，由调用方按上下文处理。"""
+    print(prompt, end="", flush=True)
+    return input()
+
+
 def warn(message: str) -> None:
     print(f"警告：{message}", file=sys.stderr)
 
