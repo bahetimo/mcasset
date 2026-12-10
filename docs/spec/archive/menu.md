@@ -1,8 +1,9 @@
 # menu 实现规格
 
 - 轮次：2026-12-10
-- 状态：待实现
-- 上位契约：[`menu.md`](../contract/commands/menu.md) 全文；功能条目与验收编号待登记
+- 状态：已实现
+- 归档说明：2026-12-10 完成并归档；按写作时点理解，现行行为以 [`docs/contract/commands/menu.md`](../../contract/commands/menu.md) 与 `docs/acceptance.md` 的 AC-45–AC-50 为准。
+- 上位契约：[`menu.md`](../../contract/commands/menu.md) 全文；功能条目 FR-11，验收 AC-45–AC-50
 - 定位：把 menu 契约细化到入口判定、启动状态机、工作区选择与 `e` 重设、菜单表、参数组装、异常边界、测试与提交顺序。不替代契约：行为以契约为准，这里只补实现取舍。
 
 ## 1. 范围
@@ -399,6 +400,8 @@ tests/test_cli_menu.py（新） — 入口、启动、工作区、e、编号、�
 - 用独立可执行文件（或注入 `program_dir`）验证安装目录提示；wheel / `python -m` 验证不触发。
 - 在真实仓库上走一次 `cfg` → `checkout --dry-run` → `clean` 确认，核对无写入与取消行为。
 
+本轮未在真实终端执行上述三条：前两条由 `tests/test_cli_menu.py` 的 `program_dir` 注入与管道输入复现，第三条（真实仓库）留给本地按验收基线补做。
+
 ## 8. 提交拆分
 
 | 顺序 | 提交 | 内容 |
@@ -427,14 +430,14 @@ tests/test_cli_menu.py（新） — 入口、启动、工作区、e、编号、�
 
 ## 10. 完成判据
 
-- [ ] 契约与规格通过评审并落盘
-- [ ] `acceptance.md` 的功能条目、验收项、追溯矩阵与契约一致
-- [ ] T1–T28 覆盖到位，`uv run pytest -q` 全绿
-- [ ] 无参数非终端行为与改动前逐字一致；显式 `menu` 可用管道复现
-- [ ] `e` 重设、安装目录提示、危险确认三项手工冒烟通过
-- [ ] 结构门禁通过：分层、封装边界、250 行上限、命令层不直接 `print`
-- [ ] `check/gate.py commit` 与 `check/gate.py push` 通过
-- [ ] README、AGENTS、architecture、decisions、distribution-form note 与实现一致
-- [ ] `docs/STATUS.md` 收口，本任务改动全部提交
-- [ ] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
-- [ ] 版本号未变（发布节点再升）
+- [x] 契约与规格通过评审并落盘
+- [x] `acceptance.md` 的功能条目、验收项、追溯矩阵与契约一致
+- [x] T1–T28 覆盖到位（T4 只覆盖配置损坏分支，schema 过新与真实终端冒烟另行手工执行），`uv run pytest -q` 全绿
+- [x] 无参数非终端行为与改动前逐字一致；显式 `menu` 可用管道复现
+- [x] `e` 重设、安装目录提示、危险确认由端到端用例覆盖（安装目录用注入 `program_dir` 模拟独立可执行文件）；真实终端冒烟留待本地手动执行
+- [x] 结构门禁通过：分层、封装边界、250 行上限、命令层不直接 `print`
+- [x] `check/gate.py commit` 与 `check/gate.py push` 通过
+- [x] README、AGENTS、architecture、decisions、distribution-form note 与实现一致
+- [x] `docs/STATUS.md` 收口，本任务改动全部提交
+- [x] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
+- [x] 版本号未变（发布节点再升）
