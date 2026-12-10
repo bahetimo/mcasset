@@ -24,6 +24,7 @@
 | [`commands/verify.md`](commands/verify.md) | FR-08 | 校验清单引用的内容是否仍存在于仓库 |
 | [`commands/status.md`](commands/status.md) | FR-09 | 报告工作区快照的版本、文件数、已修改与缺失文件数 |
 | [`commands/clean.md`](commands/clean.md) | FR-10 | 删除快照文件，保留用户改动与自建文件 |
+| [`commands/menu.md`](commands/menu.md) | FR-11 | 检查配置、选择工作区、按编号执行子命令 |
 
 ## 通用约定
 
@@ -55,6 +56,7 @@
 | [`commands/verify.md`](commands/verify.md) | `verify` 的三种校验对象、校验内容、输出与退出码 |
 | [`commands/status.md`](commands/status.md) | `status` 的参数、统计口径、输出与退出码 |
 | [`commands/clean.md`](commands/clean.md) | `clean` 的参数、清理口径、删除顺序、输出与退出码 |
+| [`commands/menu.md`](commands/menu.md) | `menu` 的入口、启动检查、工作区、编号与参数提示、退出码 |
 | [`data-model.md`](data-model.md) | 四个文件（配置 / 扫描 / 清单 / 状态）、schema 兼容、损坏处理、目录布局 |
 | [`checkout-model.md`](checkout-model.md) | 范围限定、八类计划、目录状态、写入顺序、清单生成 |
 | [`errors.md`](errors.md) | 退出码表与优先级、错误/警告/提示的措辞规范 |

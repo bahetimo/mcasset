@@ -79,10 +79,16 @@
 | AC-42 | 链接包含 | 工作区 `assets/minecraft/textures` 为指向外部目录的 junction/符号链接，执行检出；状态记录位于外部 junction 下，执行 `clean` 与 `clean --dry-run`；`.mcasset` 为指向外部目录的 junction | 检出退出 8、外部无新文件、未创建 `.mcasset`；清理均退出 11、外部文件不变；`.mcasset/state.json` 标记路径同样按检出 8 / 清理 11 拒绝 |
 | AC-43 | 版本可见 | 执行 `mcasset --version`，与 `pyproject.toml` 的 `version` 比对 | stdout 单行 `mcasset <版本>`，退出 0，stderr 为空；版本号与 `pyproject.toml` 一致 |
 | AC-44 | 非控制台输出编码 | 在代码页 936 的控制台，用 Python 以 UTF-8 解码捕获 `mcasset --help` 的输出；再把 `--help` 重定向到文件后按字节检查 | 解码成功、无替换字符、含中文；重定向文件为 UTF-8 无 BOM；同一环境下的 `--version` 与错误消息同样可解码 |
+| AC-45 | 引导菜单首次配置 | 清空 `MCASSET_HOME` 后在终端执行无参数 `mcasset`；输入仓库路径、回车接受默认工作区，再输入 `0` | 进入菜单；`cfg` 执行并输出配置与扫描结果；`config.json` 与 `repo-scan.json` 生成；工作区提示的默认值是启动目录；退出 0 |
+| AC-46 | 菜单工作区与 `e` | 在两个目录间用 `e` 切换，分别执行 `checkout --dry-run`；再测取消（`q`）与退出 | 命令落在切换后的目录，原目录未被写入；`e` 取消保留原工作区；退出后进程当前目录恢复为启动目录 |
+| AC-47 | 风险目录提示 | 把工作区设为仓库本身、仓库内子目录、仓库父目录；再用独立可执行文件运行，把工作区设为该文件所在目录 | 三种重叠都输出说明并询问 `仍要使用？`，默认不进入；确认后才继续；`python -m` 与 wheel 入口不触发安装目录提示 |
+| AC-48 | 字段就地校验 | 输入不存在的版本、不存在的实例、带全角逗号的 `--only`、不存在的仓库路径 | 每项都输出与命令一致的错误并重新提示同一字段；期间不执行任何命令、不写文件 |
+| AC-49 | 失败后重试 | 在非空且无快照的目录执行 `checkout`，退出 7 后回车重试并在附加选项补 `--adopt`；另一轮在重试提示输入 `n` | 前者重新收集参数、上次输入作为默认值、补开关后成功且退出码记 0；后者回菜单，退出码保留 7 |
+| AC-50 | 菜单非交互与退出码 | 无参数且标准输入为管道执行一次；`menu` 用预置输入执行 `list`、`status`（空目录）、`clean` 并取消确认；再执行 `menu --help` | 无参数输出顶层帮助并退出 0；`menu` 可读管道，读到结束按正常退出；退出码取最后一次子命令；`clean` 取消后目录不变；`menu --help` 退出 0 且不进入菜单 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
-扩展组覆盖 FR-06–FR-10、NFR-09、NFR-10 与发布相关的补充验收项，均不属于 MVP 验收。AC-17 起的补充验收项按编号规则追加，因此 MVP 组的编号不连续。
+扩展组覆盖 FR-06–FR-11、NFR-09、NFR-10 与发布相关的补充验收项，均不属于 MVP 验收。AC-17 起的补充验收项按编号规则追加，因此 MVP 组的编号不连续。
 
 ## 追溯矩阵
 
@@ -100,6 +106,7 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | FR-08 | 引用校验 | `contract/commands/verify.md` | AC-34–AC-36 |
 | FR-09 | 状态查询 | `contract/commands/status.md` | AC-37、AC-38 |
 | FR-10 | 清理快照 | `contract/commands/clean.md` | AC-39–AC-41 |
+| FR-11 | 交互引导 | `contract/commands/menu.md` | AC-45–AC-50 |
 | NFR-01 | 只读 | `contract/concepts.md`、`contract/README.md` | AC-04 |
 | NFR-02 | 离线 | —（无外部依赖） | AC-17 |
 | NFR-03 | 幂等 | `contract/data-model.md`、`contract/checkout-model.md` | AC-09、AC-13 |
