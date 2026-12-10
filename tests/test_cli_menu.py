@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -240,6 +241,103 @@ def test_menu_help_does_not_enter_menu(home: Path, monkeypatch: pytest.MonkeyPat
         cli.main(["menu", "--help"])
     assert stopped.value.code == EXIT_OK
     assert "逐项引导配置仓库" in capsys.readouterr().out
+
+
+def test_menu_reports_broken_config(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    home.mkdir(exist_ok=True)
+    (home / "config.json").write_text("{not json", encoding="utf-8")
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, "")
+    assert code == 11
+    assert "config.json" in capsys.readouterr().err
+
+
+def test_menu_reprompts_cfg_when_saved_repo_missing(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    old = minimal_repo(tmp_path / "old")
+    new = minimal_repo(tmp_path / "new", version="1.21.8")
+    cli.main(["cfg", str(old)])
+    capsys.readouterr()
+    shutil.rmtree(old)
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, f"\n{new}\n\n0\n")
+    captured = capsys.readouterr()
+    assert code == EXIT_OK
+    assert "目录不存在" in captured.err
+    assert "配置已保存" in captured.out
+
+
+def test_menu_creates_missing_workspace(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = minimal_repo(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    capsys.readouterr()
+    target = tmp_path / "fresh"
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, f"{target}\n\n0\n")
+    out = capsys.readouterr().out
+    assert code == EXIT_OK
+    assert "目录不存在，创建？(Y/n)：" in out
+    assert target.is_dir()
+
+
+def test_menu_q_exits_and_clean_skips_confirm_on_dry_run(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = _repo_with_files(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    monkeypatch.chdir(work)
+    assert cli.main(["checkout", "1.20.1"]) == EXIT_OK
+    capsys.readouterr()
+    code = _menu(monkeypatch, "\n8\n--dry-run\nq\n")
+    out = capsys.readouterr().out
+    assert code == EXIT_OK
+    assert "确认执行？" not in out
+    assert (work / "assets" / "minecraft" / "textures" / "block" / "stone.png").is_file()
+
+
+def test_menu_subcommand_help_returns_to_menu(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = minimal_repo(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    capsys.readouterr()
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, "\n2\n--help\n0\n")
+    captured = capsys.readouterr()
+    assert code == EXIT_OK
+    assert "usage: mcasset list" in captured.out
+
+
+def test_menu_accepts_english_comma_scope(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = _repo_with_files(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    capsys.readouterr()
+    monkeypatch.chdir(work)
+    code = _menu(monkeypatch, "\n3\n1.20.1\nVanilla\ntextures,lang\n\n--dry-run\n0\n")
+    captured = capsys.readouterr()
+    assert code == EXIT_OK
+    assert "全角逗号" not in captured.err
+    assert "（预演，未写入任何文件）" in captured.out
+
+
+def test_menu_retry_cancel_with_q_keeps_failure(
+    home: Path, tmp_path: Path, work: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    repo = _repo_with_files(tmp_path / "repo")
+    cli.main(["cfg", str(repo)])
+    (work / "notes.txt").write_text("mine", encoding="utf-8")
+    capsys.readouterr()
+    monkeypatch.chdir(work)
+    script = "\n3\n1.20.1\n" + "\n" * 5 + "q\n0\n"
+    code = _menu(monkeypatch, script)
+    assert code == 7
 
 
 def test_split_options_keeps_quotes_and_backslashes() -> None:
