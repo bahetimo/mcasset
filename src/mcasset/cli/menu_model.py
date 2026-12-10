@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from ..errors import EXIT_OK
 
 RETRY_CODES = frozenset({1, 4, 7, 9, 12})
@@ -25,7 +27,7 @@ class Session:
 
     def __init__(self, launch: str, program_dir: str | None) -> None:
         self.repo = ""
-        self.scan = None
+        self.scan: Any = None
         self.launch = launch
         self.workspace = launch
         self.last = EXIT_OK
