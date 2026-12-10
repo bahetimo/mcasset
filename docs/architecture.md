@@ -116,6 +116,7 @@ src/mcasset/
   settings.py    全局配置：位置与 config.json
   cli/
     __init__.py  异常边界与退出码
+    boundary.py  异常边界：guard 与 report 把异常折算成退出码
     parser.py    子命令定义与中文报错
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放

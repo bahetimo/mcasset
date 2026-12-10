@@ -35,6 +35,11 @@ def info(message: str) -> None:
     print(message)
 
 
+def error(message: str) -> None:
+    """错误消息整段写 stderr；`错误：` 前缀由调用方带来。"""
+    print(message, file=sys.stderr)
+
+
 def warn(message: str) -> None:
     print(f"警告：{message}", file=sys.stderr)
 
