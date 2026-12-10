@@ -29,11 +29,12 @@
 | `880eb55` | 落地菜单：六个 `menu_*` 模块、`console.ask()`、parser 注册与 dispatch 的 TTY 分流；同步 README、AGENTS、architecture、distribution-form note |
 | `8f6fd9e` | 补 7 条用例：配置损坏、仓库失效重配、工作区创建、`--dry-run` 免确认、`--help` 回菜单、英文逗号范围、重试中 `q` 取消 |
 | `dfff601` | 补 2 条用例：Ctrl+C 中断以 1 退出并恢复 cwd；超过 260 字符的工作区仍能 `chdir` |
+| `50d642f` | `Session.scan` 标注 `Any`：push 门禁的 mypy 报初值 `None` 与扫描结果不兼容 |
 | 本文件 | 收口任务状态，规格改「已实现」并归档 |
 
 ## 结束后
 
-- HEAD：`dfff601`（本文件提交的父提交）
+- HEAD：`50d642f`（本文件提交的父提交）
 - 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
 - 测试：`pytest -q` → 660 passed, 5 skipped；`pytest -m gate -q` → 222 passed
 - 核对：
@@ -49,3 +50,4 @@
 - `architecture` 的 `boundary.py` 目录树行提前到重构提交：`docfacts` 要求目录树与代码同一次提交，否则该提交的 CI 会判「列了不存在的文件」或「缺少源文件」。
 - `menu.py` 首版 377 行超出单文件上限，按职责拆成 `menu_spec` / `menu_check` / `menu_model` / `menu_workspace` / `menu_item` 五个模块，规格的「实现落点」已按拆分记录。
 - 字段校验没有另立规则：版本、实例、范围与仓库路径直接调用 `app.steps`、`app.source` 与 `paths` 的既有函数；重试只看退出码 1/4/7/9/12，判断逻辑不复制。
+- 收口走了「占位 + 只回填」两步：push 门禁的 mypy 在收口提交之后才发现类型缺陷，于是先提交修复，再用一个只改 STATUS 的提交回填「结束后」的 HEAD。
