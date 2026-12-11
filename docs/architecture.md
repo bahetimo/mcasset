@@ -121,11 +121,12 @@ src/mcasset/
   jsonfile.py    读取 JSON、拒绝 schema、断言字段
   settings.py    全局配置：位置与 config.json
   cli/
-    __init__.py  异常边界与退出码
+    __init__.py  异常边界、退出码与冻结入口
     boundary.py  异常边界：guard 与 report 把异常折算成退出码
     parser.py    子命令定义与中文报错
     dispatch.py  命令名 → 用例
     console.py   两条输出出口与事件重放
+    pause.py     独立可执行文件的退出等待：控制台归属与停留
     menu.py      引导菜单：启动检查、工作区与编号循环
     menu_spec.py 菜单表、argv 组装与附加选项切分
     menu_model.py 会话状态、MenuExit 与可重试退出码
