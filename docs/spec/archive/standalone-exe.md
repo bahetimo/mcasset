@@ -1,8 +1,9 @@
 # 独立可执行文件构建 实现规格（S-10 的 P8）
 
 - 轮次：2026-12-11
-- 状态：待实现
-- 上位契约：[`contract/README.md`](../contract/README.md) 的「通用约定」；[`contract/commands/menu.md`](../contract/commands/menu.md) 的「入口」与「输出与退出码」；[`acceptance.md`](../acceptance.md) 的 AC-47，以及新增的退出等待验收（编号在回写时分配）；[`note/Active/distribution-form.md`](../note/Active/distribution-form.md) 的「P8 的实现约束（已验证的坑）」
+- 状态：已实现
+- 归档说明：2026-12-11 实现并归档；按写作时点理解，等待回车的现行规则以 [`contract/README.md`](../../contract/README.md) 的「通用约定」为准，构建与判据以 `check/package.py`、`check/gate.py` 为准。未勾项：T14 的 GitHub 手动触发要等 workflow 推到远端才能跑，STATUS 收口在归档后随任务收尾完成。
+- 上位契约：[`contract/README.md`](../../contract/README.md) 的「通用约定」；[`contract/commands/menu.md`](../../contract/commands/menu.md) 的「入口」与「输出与退出码」；[`acceptance.md`](../../acceptance.md) 的 AC-47，以及新增的退出等待验收（编号在回写时分配）；[`note/Active/distribution-form.md`](../../note/Active/distribution-form.md) 的「P8 的实现约束（已验证的坑）」
 - 定位：把 S-10 的 P8 细化成可执行、可自检的构建与验证步骤，并冻结三处已拍板的取舍：Windows x64 单平台 onefile、exe 不参与字节复现、独占控制台时退出等回车。不替代契约：等待回车的规则以「通用约定」为准，这里只写落点与判据。
 
 ## 1. 范围
@@ -250,14 +251,14 @@ res/icon.ico（可选，单独提交）  — 图标；缺失时构建照常
 
 ## 10. 完成判据
 
-- [ ] 本规格通过评审并冻结
-- [ ] `uv run pytest -q` 全绿，T1–T8 有对应用例
-- [ ] `gate.py package` 在 Windows 上全绿，输出 4.2 第 10 步的汇总
-- [ ] 双击 exe 与终端运行两种场景符合 4.6（T9、T10）
-- [ ] 资源版本读回等于 `pyproject.toml` 的版本
-- [ ] 体积与启动在阈值内，且阈值来自实测而非经验值
+- [x] 本规格通过评审并冻结
+- [x] `uv run pytest -q` 全绿，T1–T8 有对应用例（725 passed / 5 skipped；T1–T8 在 `tests/test_cli_pause.py` 与 `check/test_package_self.py`）
+- [x] `gate.py package` 在 Windows 上全绿，输出 4.2 第 10 步的汇总（6.2 MiB、启动中位数 1.112 秒、SHA-256）
+- [x] 双击 exe 与终端运行两种场景符合 4.6（T9、T10；新控制台里进程停在等待，`CREATE_NEW_CONSOLE` 模拟双击；管道 `--version` 立即返回）
+- [x] 资源版本读回等于 `pyproject.toml` 的版本（`FileVersion` 与 `ProductVersion` 都是 `0.1.0`）
+- [x] 体积与启动在阈值内，且阈值来自实测而非经验值
 - [ ] `exe.yml` 手动触发通过并上传产物
-- [ ] 契约、验收、决策、note、README、architecture、AGENTS 与实现一致
-- [ ] 版本号未变（发布节点再升）
+- [x] 契约、验收、决策、note、README、architecture、AGENTS 与实现一致
+- [x] 版本号未变（发布节点再升）
 - [ ] `docs/STATUS.md` 收口，本任务改动全部提交
 

@@ -60,7 +60,7 @@
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 与 P8 的构建入口 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 未开始 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
-| P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已实现：规格 `standalone-exe.md`，`gate.py package` 全绿；等待回车在 `cli/pause.py`；每周构建与图标随后提交 |
+| P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
 ### P4 发布门禁的取舍（已定）
 
