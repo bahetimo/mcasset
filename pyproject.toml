@@ -13,6 +13,9 @@ dependencies = []
 mcasset = "mcasset.cli:main"
 
 [dependency-groups]
+build = [
+    "pyinstaller==6.22.3",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.17,<0.18",
@@ -21,7 +24,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

@@ -71,6 +71,7 @@ uv run --no-sync python check/gate.py package
 ```
 
 - `uv sync` 用 `--locked`：锁文件与 `pyproject.toml` 不一致时直接失败，不静默改写。
+- 索引指向镜像时（`UV_DEFAULT_INDEX` 或配置里的默认索引），锁文件的 `source` 与之不符，`--locked` 会判定过期；用同一个变量覆盖成 `https://pypi.org/simple` 再同步，锁文件本身不改写。
 - `uv run` 用 `--no-sync`：普通 `uv run` 会把 `uv.lock` 的包源改写成镜像，工作树当场变脏。
 - 非 Windows 执行时报「独立可执行只构建 Windows x64」并退出 1，不静默跳过。
 - 解释器不是 3.10 时报告实际版本与期望值，退出 1。

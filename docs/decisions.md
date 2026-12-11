@@ -91,6 +91,7 @@
 | D-37 | 菜单的字段校验复用 `app.steps` / `app.source`，失败重试只看退出码 | 版本与范围判定只能有一份实现，复制规则会在改解析时产生两套结论；重试不需要命令提供预检模式 |
 | D-38 | 程序所在目录提示只对独立可执行文件生效 | 双击 exe 时当前目录常是安装目录；wheel 与 `python -m` 的 `sys.executable` 指向解释器，判定没有意义 |
 | D-39 | 独立可执行文件独占控制台时，退出前等待回车 | 双击时控制台随进程消失，错误与结果来不及看。判据是控制台里每个进程都是本程序：`isatty` 区分不了终端与双击，数进程也不行（onefile 有 bootloader 与应用两个进程）。终端、管道与重定向不等待，避免脚本被阻塞 |
+| D-40 | 构建工具链固定到具体版本：`pyinstaller==6.22.3`、`hatchling==1.33.0` | 定时构建变红要能归因。PyInstaller 的 bootloader 在 wheel 内，锁 wheel 即锁 bootloader，不需要 MSVC；`[build-system]` 不写版本时，`uv build` 每次隔离构建都现解最新 hatchling，同一提交的构建输入就不再固定 |
 
 ## 已否决方案
 
