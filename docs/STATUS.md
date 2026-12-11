@@ -6,49 +6,49 @@
 
 ## 任务
 
-- 目标：新增 `menu` 子命令——无参数在终端进入引导菜单，先检查配置与仓库、确认工作区，再按编号执行八条命令；字段就地校验，失败可按退出码重试
-- 判据：AC-45–AC-50 全部可复现；契约、规格、验收、代码与文档一致；commit / push 门禁通过
-- 方式：契约与验收先行并同次提交，其次规格，再抽共用异常边界，最后落地菜单与测试；测试按「功能」与「边界」两次提交
+- 目标：新增发布门禁 `check/gate.py release`——在推送前的全部检查之上，构建两次比对一致性、判定 wheel 与 sdist 内容、校验 tag、装进干净环境跑四条冒烟
+- 判据：规格 `docs/spec/archive/release-gate.md` 的「完成判据」；判据全部可复现，commit / push 门禁通过
+- 方式：先写规格并冻结判据，再落纯判定与自检，最后接阶段与文档回写；规格随收口归档
 - 分支：`main`
-- 时间：2026-12-10
+- 时间：2026-12-11
 
 ## 开始前
 
-- HEAD：`3c07144`（`main`）
-- 工作区：干净；八条命令可用；menu 的契约草案、规格草案、验收与决策已改在本地但未提交
-- 现状：无参数 `mcasset` 一律打印帮助；异常处理内联在 `cli/__init__.py`，菜单无法复用；`console` 没有 `ask`
-- 测试：以 `main` 的 620 passed / 5 skipped、208 条 gate 用例为基线
+- HEAD：`924c4e4`（`main`），note S-10 已记录 P4 的四层判据与五条取舍
+- 工作区：干净；`dist/` 已在 `.gitignore`；仓库无 tag、无发布 workflow
+- 现状：`check/gate.py` 只有 commit / push / ci / commit-msg 四个阶段，没有任何「产物是否正确」的判据
+- 测试：以 `main` 的 660 passed / 5 skipped、222 条 gate 用例为基线
+- 实测前提：`uv pip install --no-index` 能离线装本地 wheel；装好后 `--version`、裸调用+管道、空目录 `status`、`--help` 重定向四条都符合契约
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `1bb8fd6` | 新增 `contract/commands/menu.md` 并登记清单；验收补 AC-45–AC-50 与 FR-11 追溯行；决策补 D-35–D-38 |
-| `c1126b7` | 新增 `docs/spec/menu.md`：启动状态机、工作区与 `e`、菜单表与 argv 组装、字段校验、失败重试、T1–T28 与提交拆分 |
-| `a3cc2fd` | 抽出 `cli/boundary.py` 的 `guard` / `report`，`console` 增加 `error()`；现有输出、退出码与事件顺序不变 |
-| `880eb55` | 落地菜单：六个 `menu_*` 模块、`console.ask()`、parser 注册与 dispatch 的 TTY 分流；同步 README、AGENTS、architecture、distribution-form note |
-| `8f6fd9e` | 补 7 条用例：配置损坏、仓库失效重配、工作区创建、`--dry-run` 免确认、`--help` 回菜单、英文逗号范围、重试中 `q` 取消 |
-| `dfff601` | 补 2 条用例：Ctrl+C 中断以 1 退出并恢复 cwd；超过 260 字符的工作区仍能 `chdir` |
-| `50d642f` | `Session.scan` 标注 `Any`：push 门禁的 mypy 报初值 `None` 与扫描结果不兼容 |
-| `797105c` | 门禁的 vulture 忽略清单加 `whitespace_split` / `escape`：`shlex` 的开关属性只赋值不读取 |
-| 本文件 | 收口任务状态，规格改「已实现」并归档 |
+| `64b85ba` | 新增 `check/release.py` 与 37 条元测试：wheel 白名单、sdist 黑名单、tag、两次构建、冒烟断言；`kit` 抽出 `declared_version` 复用版本正则；`architecture` 目录树补一行 |
+| `2afe35c` | 新增 `docs/spec/release-gate.md`：四层判据、九步顺序、纯判定规则、四条冒烟、T1–T11 与提交拆分 |
+| `016c63c` | `gate.py` 新增 `release` 阶段与编排；联调修正三处判据（空管道代替 DEVNULL、菜单提示语判定、`--no-sync` 调用）；AGENTS、README、architecture 同步 |
+| `2a387a5` | 规格改「已实现」并归档；note S-10 的 P4 标为已完成，补两条实测事实 |
+| 本文件 | 收口任务状态 |
 
 ## 结束后
 
-- HEAD：`797105c`（本文件提交的父提交）
-- 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本
-- 测试：`pytest -q` → 660 passed, 5 skipped；`pytest -m gate -q` → 222 passed
+- HEAD：`2a387a5`（本文件提交的父提交）
+- 工作区：干净，任务改动全部提交；`uv.lock` 已恢复，未进入版本；`dist/` 是构建产物，不进 git
+- 测试：`pytest -q` → 697 passed, 5 skipped；`pytest -m gate -q` → 259 passed
 - 核对：
   - `check/gate.py commit` 通过：lint、格式、语义检查
-  - `check/gate.py push` 通过：再加类型、死代码、全量测试、STATUS 收口与逐提交 import
-  - 管道冒烟：`mcasset menu` 完成一次配置引导、一次 `list`、一次 `e`、退出 0；`mcasset` 经管道仍打印帮助
+  - `check/gate.py push` 通过：再加类型、死代码、全量测试、STATUS 收口与逐提交 import（19 个）
+  - `check/gate.py release`：未打 tag 时在 tag 判定处失败；临时打 annotated tag `v0.1.0` 后全绿，输出 `mcasset-0.1.0-py3-none-any.whl` 与 SHA-256，退出 0；验证后已删除该 tag
+  - 工作树有不干净改动时，release 第一步即失败，不进入构建
   - 未升版本号：不是发布节点
-- 说明：真实终端连续冒烟与真实仓库的 `cfg → checkout --dry-run → clean` 未在本机执行，留给本地按验收基线补做
+- 说明：`release` 一次全绿约 160 秒，其中 push 全量约 100 秒，构建、装环境与冒烟约 20 秒
 
 ## 与规格/计划的偏差
 
-- 规格 §8 的六个提交最终是八个：契约与验收必须同次提交——契约正文引用 FR-11 与 AC-45–AC-50，只提交契约会被文档检查判为未定义编号；测试按「功能」与「边界」拆成两笔，便于回滚。
-- `architecture` 的 `boundary.py` 目录树行提前到重构提交：`docfacts` 要求目录树与代码同一次提交，否则该提交的 CI 会判「列了不存在的文件」或「缺少源文件」。
-- `menu.py` 首版 377 行超出单文件上限，按职责拆成 `menu_spec` / `menu_check` / `menu_model` / `menu_workspace` / `menu_item` 五个模块，规格的「实现落点」已按拆分记录。
-- 字段校验没有另立规则：版本、实例、范围与仓库路径直接调用 `app.steps`、`app.source` 与 `paths` 的既有函数；重试只看退出码 1/4/7/9/12，判断逻辑不复制。
-- 收口走了「占位 + 只回填」两步：push 门禁在收口提交之后才暴露两处问题（mypy 的类型标注、vulture 的忽略清单），各自单独提交，再用只改 STATUS 的提交回填「结束后」的 HEAD。
+- 规格 §8 计划三笔提交，实际四笔：规格单独一笔先落盘，联调修复折进阶段提交（未推送前 amend），归档与 note 一笔，STATUS 最后一笔。
+- 冒烟的 stdin 从 `DEVNULL` 改为空管道：Windows 的 NUL 是字符设备，`isatty()` 返回真，裸调用会误进菜单、退出码变成 2。
+- 无参数用例的禁止标记从「引导菜单」改为「请选择命令」：顶层帮助正文本来就会提到「引导菜单」，原判据会误报。
+- 调用方式加了 `--no-sync`：普通 `uv run` 会把 `uv.lock` 的包源改写成镜像，工作树当场变脏，而 release 第一步就是工作树检查。已同步 AGENTS、README 与规格。
+- 完成判据里「六个判定函数」改为「六类判定」：版本镜像复用 `kit.version_mismatch`，没有另写一份。
+- 归档时 STATUS 尚未收口，该判据保持未勾，并在归档说明里标注「未勾项」。
+- `architecture` 的目录树行与 `release.py` 同一次提交：`docfacts` 要求目录树与代码一致，否则该提交自己的门禁就过不去。
