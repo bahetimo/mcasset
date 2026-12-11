@@ -3,7 +3,7 @@
 - 编号：S-10
 - 状态：Active
 - 提出：2026-12-09
-- 关联：NFR-02、NFR-05、A-04、FR-11；`pyproject.toml`、`check/gate.py`、`check/test_version.py`、`src/mcasset/cli/parser.py`、`src/mcasset/cli/console.py`、`docs/contract/compatibility.md`、`docs/contract/commands/menu.md`、`docs/spec/archive/release-gate.md`
+- 关联：NFR-02、NFR-05、A-04、FR-11；`pyproject.toml`、`check/gate.py`、`check/release.py`、`src/mcasset/cli/parser.py`、`src/mcasset/cli/console.py`、`src/mcasset/cli/menu.py`、`docs/contract/compatibility.md`、`docs/contract/commands/menu.md`、`docs/spec/archive/release-gate.md`
 
 ## 已知事实
 
@@ -15,16 +15,20 @@
 - 把 wheel 装进独立的工具目录后，`mcasset --help` 正常，中文输出正常；空目录执行 `status` 退出 1 并给出两段式消息。
 - `mcasset --version` 原先不存在（报「无法识别的参数」退出 1），与 `check/test_version.py` 模块说明的假设不一致；P1 已补上，现在输出 `mcasset <版本>`。
 - `mcasset --help` 冷启动 575 ms（用 PowerShell 包裹进程测得，含进程创建开销，不是纯 import 时间）。
-- 仓库没有 tag，也没有发布 workflow；`.github/workflows/ci.yml` 只有 `check`（3.10/3.13 × ubuntu/windows）与 `messages` 两个 job。
+- 仓库没有 tag，也没有发布 workflow；`.github/workflows/ci.yml` 只有 `check`（3.10/3.13 × ubuntu/windows，push 到 main 与 PR 触发）与 `messages` 两个 job，没有 tag 触发。
 - README 只有「开发环境」一节，没有「安装」；`pyproject.toml` 已有 `[project.scripts]` 入口，`__main__.py` 支持 `python -m mcasset`。
 - `src/` 下没有 `__file__`、`importlib.resources` 或包内数据文件依赖，打包时不会漏数据文件。
 - 编码实测：本机的 `PYTHONUTF8=1` 只存在于 Process 级（运行时注入），User 与 Machine 级为空——普通用户机器默认 `utf8_mode=0`。强制 `-X utf8=0` 后 `sys.stdout.encoding` 变成 `gbk`、`locale.getpreferredencoding(False)` 变成 `cp936`，同一句中文经 PowerShell 管道输出立刻乱码；重定向到文件的首字节是 `D6 D0`（GBK 的「中」）。
-- 同一环境下向 stdout 写 emoji 直接抛 `UnicodeEncodeError: 'gbk' codec can't encode character`，不是乱码而是中断。`src/mcasset/cli/console.py` 直接 `print`，没有任何编码兜底。
+- 同一环境下向 stdout 写 emoji 直接抛 `UnicodeEncodeError: 'gbk' codec can't encode character`，不是乱码而是中断。P2 之前 `src/mcasset/cli/console.py` 直接 `print`，没有编码兜底。
 - `uv pip install --no-index` 能把本地 wheel 装进干净环境（166 ms），`uv venv` 0.3 s、安装 1.7 s。「零运行期依赖」因此可以直接断言，不需要联网。
 - 装好的 wheel 上四条冒烟都符合契约：`--version` 输出 `mcasset 0.1.0` 退出 0；裸调用且 stdin 是管道时打印 usage 退出 0；空目录 `status` 退出 1 且两段式消息完整；`--help` 重定向到文件后按 UTF-8 可解码并含中文。
 - PowerShell 把原生命令接进管道（`& mcasset status 2>&1 | Select-Object`）之后读到的 `$LASTEXITCODE` 是 0 而不是 1：退出码会被管道吃掉。发布冒烟不能写在 workflow 的 shell 里，必须在 Python 的 `subprocess` 里收 `returncode`。
 - Windows 上把 `subprocess.DEVNULL` 当 stdin 时，子进程的 `sys.stdin.isatty()` 返回真（NUL 是字符设备）。冒烟要模拟「管道」必须给空管道 `input=b""`，否则裸调用会进菜单，退出码变成 2。
 - `gate.py release` 在本机一次全绿约 160 秒：push 全量约 100 秒，两次构建、装环境与四条冒烟约 20 秒，其余是逐提交 import 与 git 检查。
+- PyInstaller 6.22.3 + Python 3.10.20 实测（探针在临时目录，未进仓库；装的是 `dist/` 里的 wheel）：onedir 14.0 MB / 51 个文件 / 构建 15.6 s / 启动中位 0.217 s；onefile 6.1 MB / 构建 12.1 s / 启动中位 0.884 s。对照 wheel 的控制台脚本 98.6 KiB / 0.58 s。
+- 两种形态的四条冒烟全过（含 `--help` 重定向后按 UTF-8 严格解码），说明 P2 的流重配置在 PyInstaller 下仍然生效；`中文 目录` 这类带中文与空格的路径下运行正常；`warn-mcasset.txt` 里没有 mcasset 相关的缺模块记录。
+- frozen 菜单的风险检查端到端成立：造假仓库后在 exe 所在目录跑 `menu`，输出「工作区位于 mcasset 所在目录……仍要使用？(y/N)」，拒绝后回到提示、退出 1。`src/mcasset/cli/menu.py` 用 `getattr(sys, "frozen", False)` 与 `os.path.dirname(sys.executable)` 判定程序目录，onefile 下该判据成立。
+- 仓库没有任何 `.ico` 资源；`pyproject.toml` 没有 build 依赖组，PyInstaller 尚未出现在 `uv.lock`。
 
 ## 当前猜想
 
@@ -33,6 +37,10 @@
 - **制品两轨并行**：wheel 给有 Python 的用户，独立可执行给没有 Python 的用户，文档按有无 Python 分流说明。体积大小不作为取舍依据——即使打包体积很大，也是两份都发、让用户各取所需。
 - **渠道只做 GitHub Release**：不评估 PyPI、TestPyPI、conda、Homebrew、Scoop/WinGet。wheel 作为 Release 附件与独立可执行并列下载。
 - **发布时点后移**：先完成下面的前置事项，再讨论版本号与首发形态；不先发 pre-release 试水。
+- **独立可执行只做 Windows x64、只发 onefile**：Linux/macOS 用户按有 Python 处理，走 wheel；Windows 用户拿单文件即可用。onedir 不产——要发就得打压缩包，而 onefile 的启动代价（0.884 s vs 0.217 s）对一次性 CLI 调用可接受。
+- **版本资源与图标一起做**：spec 是 Python 脚本，构建时读 `pyproject.toml` 的版本生成 VSVersionInfo 传给 `EXE(version=...)`，FileVersion / ProductVersion 跟版本号走。
+- **护栏数值按本轮实测确定**，不用经验值拍脑袋。
+- **CI 漂移策略参照同类项目**：不进每次 push，走「发布 + 定时」。
 - **已排除的形态**：容器（要读宿主 `.minecraft`，挂载与 Windows 路径成本高）、zipapp（仍要 Python，且没有版本记录）、Nuitka（需要 MSVC 工具链，构建数分钟，收益只有启动快一点）。
 
 ### 发布前置草案
@@ -43,10 +51,10 @@
 | P2 | 输出编码、离线边界与 Python 前提 | 契约 + 入口一行 | 管道与重定向目前按 cp936 输出，中文乱码、非 GBK 字符直接崩；NFR-02 只约束运行期，获取与升级要联网；A-04 应标注「仅 wheel 渠道」 | 已完成，58a494e |
 | P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录。menu 已按 D-35 固定工作区、按 D-38 对独立可执行文件的安装目录给出提示；双击路径本身仍待 P8 落地后确认 | 已完成，`commands/menu.md`，880eb55 起 |
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
-| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 |
+| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 与 P8 的构建入口 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 未开始 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
-| P8 | 独立可执行构建 | 工程 | 需要 spec、每平台构建与冒烟；依赖 P3 先定语义 | 未开始 |
+| P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 进行中：形态定 onefile，实测与调研完成，规格待写 |
 
 ### P4 发布门禁的取舍（已定）
 
@@ -59,22 +67,41 @@
 - sdist 黑名单优先于 wheel 白名单：wheel 只打 `src/mcasset`，sdist 打整个源码树，是唯一会把 `.env`、`.var/` 这类本地数据漏进包里的渠道。
 - exe 冒烟留到 P8：冒烟矩阵独立成一组，将来复用同一组命令、只换被测可执行文件。
 
+### P8 的 CI 形态（建议，待确认）
+
+- 触发三种，构建步骤完全相同，差别只在何时跑、是否发布：`push: tags v*` 跑全量 `release --with-exe` 并上传产物；每周 `schedule` 只构建、冒烟、过护栏，不上传；`workflow_dispatch` 手动补跑。
+- 不进每次 push 的理由：`uv.lock` 把 PyInstaller 锁死，同一提交的构建输入不变，每次 push 重建拿不到新信号；真正的漂移来自 runner 镜像更新与上游包被 yank，以周为窗口暴露就够。代码层面的失败已被 `ci.yml` 的 Windows 矩阵覆盖，所以定时红的归因是干净的。
+- 周构建红不是噪音：它是「runner 环境变了、发布当天才发现」的唯一提前量。看三次再决定是否把 cron 拉长到每月，或把 `windows-latest` 换成 `windows-2022` 把环境也锁死。
+- 阶段要拆：`release` 的第一组判据是「HEAD 上恰好一个 `v<版本>` tag」，定时跑 main 的最新提交必然失败。需新增 `package` 阶段——构建 wheel → 打 exe → 四条冒烟 → 体积/启动护栏，不判 tag 与 sdist。`gate.py` 只加一个分支，判据在 `check/release.py` 里复用。
+- workflow 拆两个文件：`exe.yml` 只管构建（三种触发，产出 `dist/`），**不是 required check**，红了不阻塞 PR；`release.yml` 归 P5，`push: tags v*` 触发，调用 `exe.yml` 拿产物，算 `SHA256SUMS` 并建 Release。本地与 CI 跑同一条 `gate.py` 命令。
+- 阈值建议 15 MB / 3 s 硬失败：对当前 6.1 MB / 0.87 s 约有 2.5 与 3.4 倍余量，够接住「误引一个大依赖」（会直接跳到 20 MB 以上）与「启动路径变重」，又不至于因 runner 慢半拍误报。启动时间取三次中位数。
+- 产物命名 `mcasset-<版本>-windows-x64.exe`。
+
+### P8 的实现约束（已验证的坑）
+
+- `actions/checkout` 默认 `fetch-depth: 1`、`fetch-tags: false`，`git tag --points-at HEAD` 会是空的，tag 判定必然误报；workflow 必须显式 `fetch-tags: true`。
+- CI 上量启动要先预热一次再计时：onefile 首次运行要把自身解压到临时目录，冷启动显著高于稳定值，不预热会让 3 s 阈值误报。
+- `pyinstaller` 要进 `pyproject.toml` 的 build 依赖组并锁进 `uv.lock`，这是「每周构建输入不变」的前提；升级 PyInstaller 是一次需要单独提交与说明的动作。
+- 图标还缺一个 `.ico` 资源，来源未定：由用户提供，或生成一个中性方块图标占位。图标文件与门禁代码分开提交。
+
 ### 顺序与依赖
 
 - P1、P2 已完成；P3 由 menu 落地。三者都不再阻塞后续。
-- P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4。
+- P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4，也要 P8 的构建入口。
 - P6 与 P8 可以并行：前者是文档，后者是打包工程。
 - P7 贯穿始终，不阻塞开发，但阻塞「宣布 1.0.0」。
 
 ## 待验证
 
-- PyInstaller 与 Nuitka 的真实体积、onedir / onefile 的体积差与启动开销。本轮尝试安装 PyInstaller 实测，命令在等待确认时超时，**没有跑成**，现有数字只能按同类纯标准库 CLI 的经验值估（onefile 约 8–12 MB、onedir 约 10–15 MB，启动额外 0.05–1.5 s）。
-- 双击独立可执行文件时的实际 cwd 与 PyInstaller 启动链（onedir / onefile 的进程关系不同）：menu 的风险检查按 `sys.executable` 与 cwd 判定，P8 打包后要复核这条判据在两种模式下都成立。
-- 真控制台（双击 exe 或 cmd 窗口，stdout 是 console handle）的中文显示未实测：本工具环境的 stdout 始终是管道，只能依据 PEP 528 推断为 UTF-8 + WriteConsoleW 正常；PyInstaller console 模式下是否完全继承该行为，待打包后实测。
-- `uv lock` / `uv run` 会把 `uv.lock` 的包源改写成阿里云镜像；每次跑门禁后都要 `git restore uv.lock`，发布 workflow 若在 CI 里跑 `uv` 是否出现同类改写尚未验证。
+- 真控制台（双击 exe 或 cmd 窗口，stdout 是 console handle）的中文显示：管道与重定向已实测 UTF-8 正常，console handle 仍只按 PEP 528 推断为 UTF-8 + WriteConsoleW，PyInstaller console 模式下是否完全继承待实测。
+- 未签名 exe 的 SmartScreen / 杀软误报实际表现：同类项目普遍不签，预期是用户需要点「仍要运行」，但没实测过。
+- GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
+- CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
+- 发布 workflow 在 CI 里跑 `uv build` 是否也会改写 `uv.lock` 的包源：现有 `uv sync --locked` 不写锁，`uv build` 未验证。
+- 仓库的 public / private 状态未确认，影响 Release 附件的获取方式（浏览器下载 vs 需要登录）。
 
 ## 结论
 
 （未解决）
 
-本轮已收敛：制品两轨（wheel + 独立可执行）、渠道只 GitHub Release、发布时点后移到前置完成之后、P4 的四层判据与五条取舍。P1–P4 已落地，P5–P8 未开始。未决：独立可执行的实际体积、仓库可见性与下载可达性、双击 exe 的 cwd。正式的产品决议待前置完成后再落 `decisions.md`。
+本轮新增收敛：独立可执行定 Windows x64 单平台、onefile 单发；版本资源与图标一起做；护栏数值按实测；CI 走「tag + 每周 + 手动」并参照同类项目，不进每次 push。P8 的实测与同类项目调研已完成，规格未写。待确认：阈值 15 MB / 3 s、触发频率的最终形态、图标来源。P5–P7 未开始。正式的产品决议待前置完成后再落 `decisions.md`。
