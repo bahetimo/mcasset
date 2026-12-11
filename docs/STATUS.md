@@ -14,7 +14,7 @@
 
 ## 开始前
 
-- HEAD：`9938c8c`（`main`），note S-10 已记录 P8 的三次构建实测、控制台归属实测与三条已定取舍
+- HEAD：`e278390`（`main`），note S-10 已记录 P8 的三次构建实测、控制台归属实测与三条已定取舍
 - 工作区：干净；`dist/` 已在 `.gitignore`；`res/` 里有一组未跟踪的候选图标
 - 现状：`check/gate.py` 只有 commit / push / ci / release / commit-msg，没有任何「这个提交能不能打包」的判据；`pyproject.toml` 没有 build 依赖组，PyInstaller 不在 `uv.lock`
 - 测试：以 `main` 的 699 passed / 5 skipped、259 条 gate 用例为基线
@@ -29,11 +29,12 @@
 | `30ad96a` | 新增 `check/package.py`（构建输入、调用 PyInstaller、四项判据）与 15 条元测试，`gate.py` 加 `package` 阶段；README、AGENTS、architecture、note、D-41 至 D-43 与 Q-02、R-06，规格图标落点改 `res/` |
 | `216b300` | 新增 `.github/workflows/exe.yml`：手动、`workflow_call` 与每周一触发，3.10.20 上跑 `gate.py package` 并上传产物 |
 | `fbdf21b` | 新增 `res/icon.ico`（16–256 六档，像素风）；`.gitattributes` 标记 `*.ico` 为二进制，architecture 补 `res/` |
-| 本文件 | 规格归档并标「已实现」、note 的 P8 写提交哈希、任务状态收口 |
+| `fe0b89c` | 规格归档并标「已实现」、note 的 P8 写提交哈希、STATUS 整体重写 |
+| 本文件 | 只改 STATUS：「开始前」与「结束后」的哈希对齐到当前提交，变更说明补上 `fe0b89c` 与本次修正两行 |
 
 ## 结束后
 
-- HEAD：`fbdf21b`（本文件提交的父提交）
+- HEAD：`fe0b89c`（本文件提交的父提交）
 - 工作区：干净，任务改动全部提交；`dist/` 是构建产物、不进 git；`uv.lock` 保持 pypi 源
 - 测试：`pytest -q` → 725 passed, 5 skipped；`pytest -m gate -q` → 276 passed
 - 核对：
@@ -46,7 +47,7 @@
 
 ## 与规格/计划的偏差
 
-- 规格 §8 计划七笔提交，实际八笔：多出的一笔是按用户要求先删掉 note 里同类项目的构建流水线表格（`9b46fa5`），其余与计划一致——规格先行（`9938c8c`），等待回车、依赖、门禁、流程、图标各一笔，STATUS 最后收口。
+- 规格 §8 计划七笔提交，实际八笔：多出的一笔是任务开始前补记 S-10 实测的 `beba5b0`，不属于本任务的实现；其余与计划一致——规格先行（`e278390`），等待回车、依赖、门禁、流程、图标各一笔，STATUS 最后收口。
 - 产物名不在 `.spec` 里靠 `name=` 拼：PyInstaller 的 `name=` 只给无后缀主名，改为构建后把 `mcasset.exe` 改名成 `mcasset-<版本>-windows-x64.exe`，`package.rename` 承担这一步。
 - 规格 §5 原写图标放 `packaging/`，按用户要求改到 `res/`；图标提交同时把归档规格的落点改齐。
 - 图标 16 档由 32 档最近邻降采样：按 512 稿缩放会在这一档糊成一团，最近邻保住轮廓；其余五档沿用原始帧。
