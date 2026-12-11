@@ -8,6 +8,7 @@
 # 二进制：不做换行转换，不做文本 diff
 *.png binary
 *.jpg binary
+*.ico binary
 *.ogg binary
 *.jar binary
 *.zip binary

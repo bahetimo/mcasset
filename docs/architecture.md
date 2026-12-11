@@ -193,6 +193,8 @@ check/
   docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
   docfacts.py    文档事实检查：目录树与退出码
   test_*.py      结构、注释、常量、文档与版本检查，以及验证检查本身的元测试
+res/
+  icon.ico       独立可执行文件的图标（16 / 32 / 48 / 64 / 128 / 256 六档）
 docs/
   README.md      文档地图与权威层级
 ```
