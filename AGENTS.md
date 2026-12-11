@@ -13,6 +13,8 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | `uv run python check/gate.py commit` | 提交前门禁：lint、格式、语义检查（钩子会自动调用） |
 | `uv run python check/gate.py push` | 推送前门禁：再加类型、死代码、全量测试与逐提交 import |
 | `uv run --no-sync python check/gate.py release` | 发布门禁：先跑完推送前的全部检查，再构建两次比对、检查产物内容、装进干净环境冒烟 |
+| `uv sync --group build --locked` | 装上打包工具链（PyInstaller 6.22.3），只在构建独立可执行前需要 |
+| `uv run --no-sync python check/gate.py package` | 构建 Windows x64 单文件并跑冒烟与四项判据；不进提交与推送门禁 |
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 

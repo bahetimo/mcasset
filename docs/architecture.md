@@ -185,8 +185,9 @@ tests/
   test_cli_menu.py 引导菜单：入口、工作区、校验、重试与退出码
   test_*.py      按模块划分的行为用例
 check/
-  gate.py        门禁入口：commit / push / ci / release / commit-msg
+  gate.py        门禁入口：commit / push / ci / release / package / commit-msg
   release.py     发布产物判定：内容白名单、tag、两次构建与冒烟断言
+  package.py     独立可执行：构建输入、调用 PyInstaller 与产物判定
   kit.py         检查共用：收集源文件、解析 AST
   docs.py        文档引用检查：路径、符号、链接、标题、编号
   docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
@@ -221,4 +222,5 @@ docs/
 | `status`：状态统计、两种无状态消息、截断与只读 | 已实现 |
 | `clean`：按状态精确删除、保留改动与自建、父链空目录、标记处置与预演 | 已实现 |
 | `menu`：启动配置引导、工作区与风险确认、编号执行、字段校验、重试与退出码 | 已实现 |
+| 独立可执行：`gate.py package` 构建 Windows x64 单文件、四条冒烟、版本资源、体积与启动判据 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |

@@ -8,6 +8,7 @@
                                              STATUS 收口核对、逐提交 import
     python check/gate.py ci          CI 用，与 push 相同
     python check/gate.py release     发布前：push 再加产物判定与安装冒烟
+    python check/gate.py package     构建独立可执行并判定它（不做发布判定）
     python check/gate.py commit-msg <文件>          校验一条提交信息
     python check/gate.py commit-msg-range <base> <head>   校验一段提交
 """
@@ -15,6 +16,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import io
 import os
 import re
@@ -23,12 +25,17 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as distribution_version
 from pathlib import Path
 
 import kit
+import package
 import release
 
 ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
 
 TYPES = (
     "feat",
@@ -478,6 +485,108 @@ def release_stage() -> int:
     return 0
 
 
+# --- 打包门禁 -----------------------------------------------------------------
+
+# 与发布门禁的区别：这里只回答「这个提交能不能打包、包对不对」。不判 tag、
+# 不查工作树、不跑 push()——那些是发布的事。判据在 package.py，这里只编排。
+
+EXE_PATTERN = "mcasset-*-windows-x64.exe"
+
+
+def _package_report(problems: list[str]) -> int:
+    for item in problems:
+        print(f"打包门禁未通过：{item}", file=sys.stderr)
+    return 1
+
+
+def pyinstaller_version() -> str:
+    try:
+        return distribution_version("pyinstaller")
+    except PackageNotFoundError:
+        return "未安装"
+
+
+def clean_exe() -> int:
+    """只清 exe；release 的清理模式是 whl 与 tar.gz，两者互不干扰。"""
+    try:
+        DIST.mkdir(exist_ok=True)
+        for path in DIST.glob(EXE_PATTERN):
+            path.unlink()
+    except OSError as error:
+        print(f"清理 dist 失败：{error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def startup_samples(target: Path, tmp: Path) -> list[float]:
+    """预热一次再取三次 `--version` 的耗时：onefile 首次要自解压，不预热会虚高。"""
+    home = tmp / "timing"
+    home.mkdir(exist_ok=True)
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONUTF8"}
+    env["MCASSET_HOME"] = str(home)
+    command = [str(target), "--version"]
+
+    def once() -> float:
+        start = time.perf_counter()
+        subprocess.run(command, input=b"", capture_output=True, env=env, check=False)
+        return time.perf_counter() - start
+
+    once()
+    return [once() for _ in range(package.SAMPLES)]
+
+
+def package_stage() -> int:
+    if os.name != "nt":
+        print("独立可执行只构建 Windows x64：当前平台不是 Windows。", file=sys.stderr)
+        return 1
+    if sys.version_info[:2] != (3, 10):
+        print(
+            f"独立可执行要求 Python 3.10，当前是 {sys.version.split()[0]}；"
+            "先运行 uv sync --group build --locked。",
+            file=sys.stderr,
+        )
+        return 1
+    if importlib.util.find_spec("PyInstaller") is None:
+        print("找不到 PyInstaller：先运行 uv sync --group build --locked。", file=sys.stderr)
+        return 1
+    version = kit.declared_version()
+    if version is None:
+        return _package_report(["找不到版本号：pyproject.toml 缺少 version"])
+    mismatch = kit.version_mismatch()
+    problems = [mismatch] if mismatch else []
+    problems += package.version_problems(version)
+    if problems:
+        return _package_report(problems)
+    code = clean_exe()
+    if code:
+        return code
+
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        icon = ROOT / "res" / "icon.ico"
+        spec = package.prepare(work, SRC, version, icon if icon.is_file() else None)
+        code = package.launch(spec, work, DIST)
+        if code:
+            return code
+        exe = package.rename(DIST, version)
+        if not exe.is_file():
+            return _package_report([f"构建没有产出 {exe.name}"])
+        problems = smoke_problems(exe, work, version)
+        samples = startup_samples(exe, work)
+        problems += package.resource_problems(exe, version)
+        problems += package.size_problems(exe.stat().st_size)
+        problems += package.startup_problems(samples)
+        problems += package.warn_problems(package.warnings(work))
+        if problems:
+            return _package_report(problems)
+        print(f"打包门禁通过：{exe.name}")
+        print(f"解释器 {sys.version.split()[0]}，PyInstaller {pyinstaller_version()}")
+        print(f"体积 {exe.stat().st_size / 1024 / 1024:.1f} MiB（上限 15.0）")
+        print(f"启动中位数 {package.median(samples):.3f} 秒（上限 3.0，采样三次）")
+        print(f"SHA-256：{_sha256(exe)}")
+    return 0
+
+
 # --- 入口 -----------------------------------------------------------------------
 
 
@@ -492,6 +601,8 @@ def main(argv: list[str]) -> int:
         return push()
     if stage == "release":
         return release_stage()
+    if stage == "package":
+        return package_stage()
     if stage == "commit-msg" and rest:
         return message(rest[0])
     if stage == "commit-msg-range" and len(rest) == 2:

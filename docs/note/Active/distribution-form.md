@@ -28,7 +28,13 @@
 - PyInstaller 6.22.3 + Python 3.10.20 实测（探针在临时目录，未进仓库；装的是 `dist/` 里的 wheel）：onedir 14.0 MB / 51 个文件 / 构建 15.6 s / 启动中位 0.217 s；onefile 6.1 MB / 构建 12.1 s / 启动中位 0.884 s。对照 wheel 的控制台脚本 98.6 KiB / 0.58 s。
 - 两种形态的四条冒烟全过（含 `--help` 重定向后按 UTF-8 严格解码），说明 P2 的流重配置在 PyInstaller 下仍然生效；`中文 目录` 这类带中文与空格的路径下运行正常；`warn-mcasset.txt` 里没有 mcasset 相关的缺模块记录。
 - frozen 菜单的风险检查端到端成立：造假仓库后在 exe 所在目录跑 `menu`，输出「工作区位于 mcasset 所在目录……仍要使用？(y/N)」，拒绝后回到提示、退出 1。`src/mcasset/cli/menu.py` 用 `getattr(sys, "frozen", False)` 与 `os.path.dirname(sys.executable)` 判定程序目录，onefile 下该判据成立。
-- 仓库没有任何 `.ico` 资源；`pyproject.toml` 没有 build 依赖组，PyInstaller 尚未出现在 `uv.lock`。
+- `pyproject.toml` 原来没有 build 依赖组，PyInstaller 也不在 `uv.lock` 里；本轮补上并钉住版本（见下）。
+- 三次 onefile 构建（同机、同工具链、同源码，从 `src/` 直接打包）：6,429,616 / 6,430,528 / 6,430,003 字节，三个 SHA-256 全不同；PE 头 TimeDateStamp 就是构建时刻。加不加 `--clean` 都一样，说明变的不只时间戳字段。exe 因此不参与「两次构建同哈希」。
+- 未传 `EXE(version=...)` 时 `(Get-Item exe).VersionInfo.FileVersion` 为空；传入版本资源后读回 `0.1.0`，构建时写、运行时读两条路径都对得上。
+- onefile 的控制台归属实测：在终端里运行时控制台有 3 个进程（两个 probe.exe 与 pwsh.exe）；用 `CREATE_NEW_CONSOLE` 模拟双击时只有 2 个，且都是 probe.exe，进程停在等回车。判据只能是「每个进程都是本程序」，`isatty` 与进程数都不成立。
+- 图标定在 `res/icon.ico`：16 / 32 / 48 / 64 / 128 / 256 六档，像素风「草方块 → 箭头 → 文件夹」，透明底；16 档由 32 档最近邻降采样，避免缩成一团。
+- 工具链已锁：`[dependency-groups] build = ["pyinstaller==6.22.3"]`、`[build-system] requires = ["hatchling==1.33.0"]`，都进了 `uv.lock`。
+- `gate.py package` 实测通过：产物 6.2 MiB（上限 15 MiB）、启动中位数 1.112 秒（预热后采样三次，上限 3 秒）、资源版本读回 `0.1.0`、无涉及本程序的缺失模块警告。
 
 ## 当前猜想
 
@@ -54,7 +60,7 @@
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 与 P8 的构建入口 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 未开始 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
-| P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 进行中：形态定 onefile，实测与调研完成，规格待写 |
+| P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已实现：规格 `standalone-exe.md`，`gate.py package` 全绿；等待回车在 `cli/pause.py`；每周构建与图标随后提交 |
 
 ### P4 发布门禁的取舍（已定）
 
@@ -67,14 +73,14 @@
 - sdist 黑名单优先于 wheel 白名单：wheel 只打 `src/mcasset`，sdist 打整个源码树，是唯一会把 `.env`、`.var/` 这类本地数据漏进包里的渠道。
 - exe 冒烟留到 P8：冒烟矩阵独立成一组，将来复用同一组命令、只换被测可执行文件。
 
-### P8 的 CI 形态（建议，待确认）
+### P8 的 CI 形态（已定）
 
-- 触发三种，构建步骤完全相同，差别只在何时跑、是否发布：`push: tags v*` 跑全量 `release --with-exe` 并上传产物；每周 `schedule` 只构建、冒烟、过护栏，不上传；`workflow_dispatch` 手动补跑。
+- 单一构建入口：`gate.py package`。本地、手动触发与周构建跑同一条命令，`release` 不再新增 `--with-exe`；发布流程将来用 `workflow_call` 取现成产物，不重建。
 - 不进每次 push 的理由：`uv.lock` 把 PyInstaller 锁死，同一提交的构建输入不变，每次 push 重建拿不到新信号；真正的漂移来自 runner 镜像更新与上游包被 yank，以周为窗口暴露就够。代码层面的失败已被 `ci.yml` 的 Windows 矩阵覆盖，所以定时红的归因是干净的。
 - 周构建红不是噪音：它是「runner 环境变了、发布当天才发现」的唯一提前量。看三次再决定是否把 cron 拉长到每月，或把 `windows-latest` 换成 `windows-2022` 把环境也锁死。
-- 阶段要拆：`release` 的第一组判据是「HEAD 上恰好一个 `v<版本>` tag」，定时跑 main 的最新提交必然失败。需新增 `package` 阶段——构建 wheel → 打 exe → 四条冒烟 → 体积/启动护栏，不判 tag 与 sdist。`gate.py` 只加一个分支，判据在 `check/release.py` 里复用。
+- 阶段已拆好：`package` 负责「能不能打包、包对不对」，`release` 继续只管发布。`release` 的第一组判据是「HEAD 上恰好一个 `v<版本>` tag」，定时跑 main 的最新提交必然失败，所以两者不能合并。判据落在新的 `check/package.py`，`gate.py` 只做编排，不并入 `push`。
 - workflow 拆两个文件：`exe.yml` 只管构建（三种触发，产出 `dist/`），**不是 required check**，红了不阻塞 PR；`release.yml` 归 P5，`push: tags v*` 触发，调用 `exe.yml` 拿产物，算 `SHA256SUMS` 并建 Release。本地与 CI 跑同一条 `gate.py` 命令。
-- 阈值建议 15 MB / 3 s 硬失败：对当前 6.1 MB / 0.87 s 约有 2.5 与 3.4 倍余量，够接住「误引一个大依赖」（会直接跳到 20 MB 以上）与「启动路径变重」，又不至于因 runner 慢半拍误报。启动时间取三次中位数。
+- 阈值定 15 MiB / 3 s 硬失败：对实测 6.2 MiB / 1.1 s 约有 2.4 与 2.7 倍余量，够接住「误引一个大依赖」，又不至于因 runner 慢半拍误报。启动时间取三次中位数，先预热一次。
 - 产物命名 `mcasset-<版本>-windows-x64.exe`。
 
 ### P8 的实现约束（已验证的坑）
@@ -82,7 +88,7 @@
 - `actions/checkout` 默认 `fetch-depth: 1`、`fetch-tags: false`，`git tag --points-at HEAD` 会是空的，tag 判定必然误报；workflow 必须显式 `fetch-tags: true`。
 - CI 上量启动要先预热一次再计时：onefile 首次运行要把自身解压到临时目录，冷启动显著高于稳定值，不预热会让 3 s 阈值误报。
 - `pyinstaller` 要进 `pyproject.toml` 的 build 依赖组并锁进 `uv.lock`，这是「每周构建输入不变」的前提；升级 PyInstaller 是一次需要单独提交与说明的动作。
-- 图标还缺一个 `.ico` 资源，来源未定：由用户提供，或生成一个中性方块图标占位。图标文件与门禁代码分开提交。
+- 图标已定 `res/icon.ico`，构建时存在就传 `icon=`；图标文件与门禁代码分开提交，换图不需要动代码。
 
 ### 顺序与依赖
 
@@ -104,4 +110,4 @@
 
 （未解决）
 
-本轮新增收敛：独立可执行定 Windows x64 单平台、onefile 单发；版本资源与图标一起做；护栏数值按实测；CI 走「tag + 每周 + 手动」并参照同类项目，不进每次 push。P8 的实测与同类项目调研已完成，规格未写。待确认：阈值 15 MB / 3 s、触发频率的最终形态、图标来源。P5–P7 未开始。正式的产品决议待前置完成后再落 `decisions.md`。
+本轮新增收敛：P8 已落地——Windows x64 单文件、3.10 构建、exe 不进字节复现、独占控制台等回车、单一构建入口 `gate.py package`、图标 `res/icon.ico`；产品取舍落进 `decisions.md`（D-39–D-43、Q-02、R-06）。待观察：周构建在 runner 上的启动数值、未签名 exe 的拦截反馈。P5–P7 未开始。

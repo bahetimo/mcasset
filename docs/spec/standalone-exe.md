@@ -55,7 +55,7 @@
 | 5 | 独占控制台时退出前等回车；终端、管道、重定向不等 | 双击时窗口随进程消失，错误信息来不及看；`isatty` 区分不了终端与双击 |
 | 6 | 控制台归属按「进程列表里全是本程序」判定，不按进程数 | onefile 实测有 bootloader 与应用两个进程，双击场景就是 2 个；按 `== 1` 判定永远不会触发 |
 | 7 | 等待只加在冻结入口，不动 `main()` | `--version`、`--help` 与参数错误走 `SystemExit`，绕不过 `main()` 的返回值；入口包装是唯一覆盖全部退出路径的位置 |
-| 8 | 图标不参与判据：`packaging/mcasset.ico` 存在就传 `icon=`，缺失照常构建 | 图标来源未定（待决策条目），不该让一个资源缺失阻塞构建 |
+| 8 | 图标不参与判据：`res/icon.ico` 存在就传 `icon=`，缺失照常构建 | 图标是外观不是行为，不该让一个资源缺失阻塞构建 |
 | 9 | exe 从 `src/` 直接构建，不先装 wheel | `package` 不依赖 `release` 的产物；exe 不需要 dist-info |
 | 10 | `exe.yml` 只做每周、手动与 `workflow_call`，不进 push / PR | 同一提交的构建输入不变，每次 push 重建没有新信号；代码层失败已被 `ci.yml` 的 Windows 矩阵覆盖 |
 
@@ -179,7 +179,7 @@ raise SystemExit(entry())
 | `docs/note/Active/distribution-form.md` | P8 标为已完成并写提交哈希；把实测结论（三次构建三哈希、3.10、等回车、单一入口）写回；删掉 `release --with-exe` 的建议 |
 | `AGENTS.md` | 「命令」表加 `uv sync --group build --locked` 与 `uv run --no-sync python check/gate.py package` 两行 |
 | `README.md` | 「开发环境」补构建 exe 的两条命令与耗时量级 |
-| `docs/architecture.md` | `check/` 说明加 `package` 阶段；目录结构补 `packaging/`；`cli` 层补等待模块与冻结入口 |
+| `docs/architecture.md` | `check/` 说明加 `package` 阶段；目录结构补 `res/`；`cli` 层补等待模块与冻结入口 |
 | `docs/STATUS.md` | 任务收口时整体重写 |
 
 ## 6. 实现落点
@@ -193,7 +193,7 @@ check/test_package_self.py（新）      — 每条判定的失败样本与通�
 check/gate.py（改）                   — 阶段表加 package；package() 编排与汇总
 .github/workflows/exe.yml（新）       — 三种触发、固定 3.10.20、上传产物
 pyproject.toml（改）                  — [dependency-groups] build = ["pyinstaller==6.22.3"]；[build-system] requires = ["hatchling==1.33.0"]
-packaging/mcasset.ico（可选，单独提交） — 图标；缺失时构建照常
+res/icon.ico（可选，单独提交）  — 图标；缺失时构建照常
 ```
 
 - 打包判定模块不导入 `src/mcasset`；版本读取复用 `kit`。
@@ -230,7 +230,7 @@ packaging/mcasset.ico（可选，单独提交） — 图标；缺失时构建照
 | 3 | `build(deps): 固定构建工具链并增加打包依赖组` | `pyproject.toml` 的 build 组与 hatchling 版本；`uv.lock`；决策「工具链固定」 |
 | 4 | `feat(release): 增加独立可执行文件打包门禁` | 打包判定模块、自检、`gate.py` 阶段；其余三条决策、待决策与风险；note、README、architecture、AGENTS |
 | 5 | `ci: 增加独立可执行文件构建流程` | `exe.yml` |
-| 6 | `build(release): 增加独立可执行文件图标`（可选） | `packaging/mcasset.ico`；本轮拿不到图标就不做该提交 |
+| 6 | `build(release): 增加独立可执行文件图标` | `res/icon.ico` |
 | 7 | `docs: 收口独立可执行文件任务` | `STATUS.md`、本文件状态与归档、note 的 P8 提交哈希 |
 
 - 第 1 个提交只有本文件：方案先落地可追溯，后面每个提交都以冻结后的条款为准，不再边做边改方案。
@@ -243,7 +243,7 @@ packaging/mcasset.ico（可选，单独提交） — 图标；缺失时构建照
 - **字节可复现**：不做。若将来要做，先解决 PE 时间戳与内嵌归档顺序，另立任务。
 - **签名与信任**：不签。SmartScreen 提示与杀软误报记一条风险；真要补信任，优先考虑 build provenance，而不是自签名。
 - **`SHA256SUMS` 与 Release**：P5。本轮只打印 SHA-256 供人核对。
-- **图标来源**：待决策。机制已就位，资源缺失不影响构建。
+- **图标来源**：已在 `res/icon.ico` 定稿（像素风：草方块 → 箭头 → 文件夹，16–256 六档）；缺失时构建照常，所以换图不需要动代码。
 - **CI 启动阈值**：本机 0.884 秒，runner 首跑未知；若周构建因启动超限变红，先看三次采样与镜像，再调阈值，不直接放宽到 5 秒。
 - **`windows-latest` 是否换 `windows-2022`**：暂不换。换掉等于关掉最后一个漂移信号源；若连续因镜像变红，再评估，并把触发频率降为每月或只在发版时构建。
 - **onedir 备用形态**：实测 14 MB / 51 文件 / 0.217 秒。若 onefile 的杀软误报成为现实问题，它是现成退路，但要重新定义「程序所在目录」与 P6 的用户文档。
@@ -260,3 +260,4 @@ packaging/mcasset.ico（可选，单独提交） — 图标；缺失时构建照
 - [ ] 契约、验收、决策、note、README、architecture、AGENTS 与实现一致
 - [ ] 版本号未变（发布节点再升）
 - [ ] `docs/STATUS.md` 收口，本任务改动全部提交
+

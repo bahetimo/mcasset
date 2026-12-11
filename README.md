@@ -20,6 +20,15 @@ cp .env.example .env                   # 首次：把配置目录指到仓库内
 
 `dev.sh` / `dev.cmd` 只是给 `mcasset` 套上 `--env-file .env`，让开发期的配置落在 `.var/mcasset`，不碰 `%APPDATA%`。直接 `uv run mcasset` 不会加载 `.env`，会退回全局目录；分发产物里没有这两个脚本，也没有 `.env`，始终使用全局目录。
 
+构建独立可执行（Windows x64 单文件，需要 Python 3.10）：
+
+```bash
+uv sync --group build --locked                       # 装上 PyInstaller 6.22.3
+uv run --no-sync python check/gate.py package        # 构建并判定，约一分钟
+```
+
+产物是 `dist/mcasset-<版本>-windows-x64.exe`。这个阶段只回答「这个提交能不能打包、包对不对」：四条冒烟、资源版本读回、体积上限 15 MiB、启动中位数上限 3 秒、缺失模块警告；不判 tag、不查工作树，也不进提交与推送门禁。
+
 ### 运行
 
 `mcasset --version` 显示版本号。当前提供八条命令，另有引导菜单：
