@@ -170,15 +170,22 @@ _VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.MULTILINE)
 _MIRROR = re.compile(r'^__version__\s*=\s*"([^"]+)"', re.MULTILINE)
 
 
+def declared_version(root: Path | None = None) -> str | None:
+    """`pyproject.toml` 的版本；读不到时为 None。"""
+    base = ROOT if root is None else root
+    found = _VERSION.search((base / "pyproject.toml").read_text(encoding="utf-8"))
+    return found.group(1) if found else None
+
+
 def version_mismatch(root: Path | None = None) -> str | None:
     """`pyproject.toml` 的版本与 `__version__` 必须一致。"""
     base = ROOT if root is None else root
-    declared = _VERSION.search((base / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = declared_version(base)
     mirrored = _MIRROR.search(
         (base / "src" / "mcasset" / "__init__.py").read_text(encoding="utf-8")
     )
     if declared is None or mirrored is None:
         return "找不到版本号：pyproject.toml 或 __init__.py 缺少声明"
-    if declared.group(1) != mirrored.group(1):
-        return f"版本号不一致：pyproject {declared.group(1)}，__init__ {mirrored.group(1)}"
+    if declared != mirrored.group(1):
+        return f"版本号不一致：pyproject {declared}，__init__ {mirrored.group(1)}"
     return None
