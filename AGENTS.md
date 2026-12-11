@@ -12,6 +12,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | `uv run pytest -q` | 运行全部用例：`tests/` 是被测行为，`check/` 是代码检查 |
 | `uv run python check/gate.py commit` | 提交前门禁：lint、格式、语义检查（钩子会自动调用） |
 | `uv run python check/gate.py push` | 推送前门禁：再加类型、死代码、全量测试与逐提交 import |
+| `uv run --no-sync python check/gate.py release` | 发布门禁：先跑完推送前的全部检查，再构建两次比对、检查产物内容、装进干净环境冒烟 |
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
@@ -49,6 +50,7 @@ CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify`
 ### 约束
 
 - 提交前门禁必须通过：`git config core.hooksPath .githooks` 之后由钩子自动跑 `check/gate.py commit`；推送前钩子再跑全量。门禁挡下时先修问题，不要用 `--no-verify` 绕过。
+- 发布前在 `main` 上跑 `check/gate.py release`：它先跑完推送前的全部检查，再验证产物并打印 wheel 的 SHA-256；通过后才打 annotated tag `v<version>`。产物落在 `dist/`，不进 git。用 `uv run --no-sync` 调——`uv run` 会把 `uv.lock` 改写成镜像源，工作树就不干净了，门禁第一步就会挡下。
 - 提交信息由 `commit-msg` 钩子校验：Conventional Commits 格式，标题之外必须有正文，标题不超过 72 字符。
 - 对受影响的命令做一次手工冒烟（门禁只证明既有断言没坏，不证明新行为对）。
 - **提交按最小改动原子拆分**：一个提交只完成一件可独立验证的事；功能、重构、文档、格式化不混在同一提交，跨模块的改动能独立成立就分别提交。已经提交的历史不追溯拆分。

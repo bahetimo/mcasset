@@ -14,7 +14,7 @@ git config core.hooksPath .githooks     # 启用提交前门禁（每个克隆�
 cp .env.example .env                   # 首次：把配置目录指到仓库内的 .var/
 ```
 
-提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。CI 调同一个脚本，本地与远程不会漂移。
+提交与推送各有一道门禁，判据都在 `check/gate.py`：提交前跑 lint、格式与语义检查（约 5 秒），推送前再加上类型、死代码、全量测试与逐提交 import（约 20 秒）。发布前再跑 `uv run --no-sync python check/gate.py release`：先跑完推送前的全部检查，再构建两次比对哈希、检查 wheel 与 sdist 的内容、装进干净环境跑四条冒烟（约一分钟），产物落在 `dist/`。这里用 `--no-sync`：普通的 `uv run` 会把 `uv.lock` 改写成镜像源，工作树就不干净了。CI 调同一个脚本，本地与远程不会漂移。
 
 开发期的配置与冒烟工作区都在 `.var/` 下：配置在 `.var/mcasset`，工作区在 `.var/workspace/<名字>`，不带 `-at` 时用 `default`。`-at` 只接受已存在的目录——冒烟工作区通常保留着上次检出的内容，自动新建会掩盖路径写错。
 

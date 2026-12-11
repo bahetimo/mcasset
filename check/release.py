@@ -159,7 +159,7 @@ class Case:
 CASES: tuple[Case, ...] = (
     Case("版本", ("--version",), 0, stdout_is="mcasset {version}"),
     Case("帮助与编码", ("--help",), 0, stdout_has=("从本地已安装",)),
-    Case("无参数非终端", (), 0, stdout_has=("usage",), stdout_lacks=("引导菜单",)),
+    Case("无参数非终端", (), 0, stdout_has=("usage",), stdout_lacks=("请选择命令",)),
     Case(
         "空目录状态", ("status",), 1, stderr_has=("不是已检出的工作区", "请先执行"), cwd_empty=True
     ),

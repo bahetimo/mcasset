@@ -184,7 +184,7 @@ tests/
   test_cli_menu.py 引导菜单：入口、工作区、校验、重试与退出码
   test_*.py      按模块划分的行为用例
 check/
-  gate.py        门禁入口：commit / push / ci / commit-msg
+  gate.py        门禁入口：commit / push / ci / release / commit-msg
   release.py     发布产物判定：内容白名单、tag、两次构建与冒烟断言
   kit.py         检查共用：收集源文件、解析 AST
   docs.py        文档引用检查：路径、符号、链接、标题、编号

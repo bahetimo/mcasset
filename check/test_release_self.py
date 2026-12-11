@@ -163,7 +163,8 @@ def test_smoke_reports_missing_piece() -> None:
 
 
 def test_smoke_rejects_menu_in_bare_output() -> None:
-    assert release.smoke_problems(_BARE_CASE, 0, "usage: mcasset 引导菜单".encode(), b"", VERSION)
+    menu = "usage: mcasset\n请选择命令（0 退出，e 重设工作区）：\n"
+    assert release.smoke_problems(_BARE_CASE, 0, menu.encode(), b"", VERSION)
 
 
 def test_smoke_reports_traceback() -> None:

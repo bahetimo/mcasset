@@ -1,26 +1,32 @@
-"""门禁入口：提交、推送与 CI 共用一套判据。
+"""门禁入口：提交、推送、CI 与发布共用一套判据。
 
-三处调用同一个脚本，判据只有一份：钩子挡得住的，CI 也挡得住；CI 放过的，
+四处调用同一个脚本，判据只有一份：钩子挡得住的，CI 也挡得住；CI 放过的，
 本地不会更严。
 
     python check/gate.py commit      提交前：lint、格式、语义检查
     python check/gate.py push        推送前：再加类型、死代码、全量测试、
                                              STATUS 收口核对、逐提交 import
     python check/gate.py ci          CI 用，与 push 相同
+    python check/gate.py release     发布前：push 再加产物判定与安装冒烟
     python check/gate.py commit-msg <文件>          校验一条提交信息
     python check/gate.py commit-msg-range <base> <head>   校验一段提交
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 from pathlib import Path
+
+import kit
+import release
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -311,6 +317,167 @@ def message_range(base: str, head: str) -> int:
     return failed
 
 
+# --- 发布门禁 -----------------------------------------------------------------
+
+# 发布判据分四层：工作树与 tag 属于「环境前提」，产物内容属于「纯判定」，
+# 装进干净环境属于「构建验证」，四条命令属于「冒烟」。纯判定都在 release.py，
+# 这里只负责把它们串起来。
+
+DIST = ROOT / "dist"
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _single(directory: Path, pattern: str) -> Path | None:
+    """目录里恰好一个匹配才算确定；零个或多个都交给调用方报错。"""
+    found = sorted(directory.glob(pattern))
+    return found[0] if len(found) == 1 else None
+
+
+def _report(problems: list[str]) -> int:
+    for item in problems:
+        print(f"发布门禁未通过：{item}", file=sys.stderr)
+    return 1
+
+
+def worktree_problems() -> list[str]:
+    """发布必须对着一个干净的提交：脏树构建出的东西复现不了。"""
+    result = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        return ["git status 失败：不在 git 仓库里？"]
+    return [f"工作树不干净：{line}" for line in result.stdout.splitlines() if line.strip()]
+
+
+def head_tags() -> list[tuple[str, str]]:
+    """HEAD 上的 tag 与 objecttype：annotated 是 tag，轻量 tag 是 commit。"""
+    listed = subprocess.run(
+        ["git", "tag", "--points-at", "HEAD"], cwd=ROOT, capture_output=True, text=True
+    ).stdout.split()
+    entries: list[tuple[str, str]] = []
+    for name in listed:
+        kind = subprocess.run(
+            ["git", "for-each-ref", f"refs/tags/{name}", "--format=%(objecttype)"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        entries.append((name, kind))
+    return entries
+
+
+def clean_dist() -> int:
+    """只清本工具产出的两种模式，不碰 dist/ 里的其他文件。"""
+    try:
+        DIST.mkdir(exist_ok=True)
+        for pattern in ("mcasset-*.whl", "mcasset-*.tar.gz"):
+            for path in DIST.glob(pattern):
+                path.unlink()
+    except OSError as error:
+        print(f"清理 dist 失败：{error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def install(uv: str, wheel: Path, env_dir: Path) -> Path | None:
+    """把 wheel 装进干净环境，返回它的命令行入口；任一步失败返回 None。"""
+    if _run([uv, "venv", str(env_dir)]):
+        return None
+    binary = env_dir / ("Scripts" if os.name == "nt" else "bin")
+    python = binary / ("python.exe" if os.name == "nt" else "python")
+    if _run([uv, "pip", "install", "--python", str(python), "--no-index", str(wheel)]):
+        return None
+    return binary / ("mcasset.exe" if os.name == "nt" else "mcasset")
+
+
+def smoke_problems(target: Path, tmp: Path, version: str) -> list[str]:
+    """四条用例都跑一遍：退出码、关键内容与编码一起判。"""
+    home = tmp / "home"
+    empty = tmp / "empty"
+    home.mkdir()
+    empty.mkdir()
+    # 本机可能带着 PYTHONUTF8=1；去掉它，才是普通用户机器的默认状态。
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONUTF8"}
+    env["MCASSET_HOME"] = str(home)
+    problems: list[str] = []
+    for case in release.CASES:
+        # 用空管道而不是 DEVNULL：Windows 的 NUL 是字符设备，isatty() 会返回真，
+        # 无参数调用就会误进菜单。
+        result = subprocess.run(
+            [str(target), *case.argv],
+            cwd=empty if case.cwd_empty else ROOT,
+            input=b"",
+            capture_output=True,
+            env=env,
+        )
+        problems += release.smoke_problems(
+            case, result.returncode, result.stdout, result.stderr, version
+        )
+    return problems
+
+
+def release_stage() -> int:
+    uv = shutil.which("uv")
+    if uv is None:
+        print("发布门禁需要 uv，见 README 的「开发环境」。", file=sys.stderr)
+        return 1
+    problems = worktree_problems()
+    if problems:
+        return _report(problems)
+    code = push()
+    if code:
+        return code
+    version = kit.declared_version()
+    if version is None:
+        return _report(["找不到版本号：pyproject.toml 缺少 version"])
+    mismatch = kit.version_mismatch()
+    if mismatch is not None:
+        return _report([mismatch])
+    code = clean_dist()
+    if code:
+        return code
+
+    with tempfile.TemporaryDirectory() as tmp:
+        again = Path(tmp) / "again"
+        code = _run([uv, "build", "--out-dir", str(DIST)])
+        if code:
+            return code
+        code = _run([uv, "build", "--out-dir", str(again)])
+        if code:
+            return code
+
+        wheel = _single(DIST, "mcasset-*.whl")
+        other = _single(again, "mcasset-*.whl")
+        sdist = _single(DIST, "mcasset-*.tar.gz")
+        if wheel is None or other is None or sdist is None:
+            return _report(
+                ["构建产物缺失或重复：dist 与临时目录各应有 1 个 wheel，dist 应有 1 个 sdist"]
+            )
+        problems = release.digest_problems(
+            (wheel.name, _sha256(wheel)), (other.name, _sha256(other))
+        )
+        entries, points = release.wheel_entries(wheel)
+        problems += release.wheel_problems(entries, points, version)
+        problems += release.sdist_problems(release.sdist_entries(sdist))
+        problems += release.tag_problems(head_tags(), version)
+        if problems:
+            return _report(problems)
+
+        target = install(uv, wheel, Path(tmp) / "env")
+        if target is None:
+            return 1
+        problems = smoke_problems(target, Path(tmp), version)
+        if problems:
+            return _report(problems)
+
+        print(f"发布门禁通过：{wheel.name}")
+        print(f"SHA-256：{_sha256(wheel)}")
+    return 0
+
+
 # --- 入口 -----------------------------------------------------------------------
 
 
@@ -323,6 +490,8 @@ def main(argv: list[str]) -> int:
         return commit()
     if stage in ("push", "ci"):
         return push()
+    if stage == "release":
+        return release_stage()
     if stage == "commit-msg" and rest:
         return message(rest[0])
     if stage == "commit-msg-range" and len(rest) == 2:

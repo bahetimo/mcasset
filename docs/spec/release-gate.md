@@ -62,9 +62,10 @@
 ### 4.1 阶段入口
 
 ```text
-uv run python check/gate.py release
+uv run --no-sync python check/gate.py release
 ```
 
+- 用 `--no-sync`：普通的 `uv run` 会把 `uv.lock` 的包源改写成镜像，工作树当场变脏，第 1 步就过不去。
 - 未知阶段仍打印错误并退出 2，与现有行为一致。
 - `_configure_stdio()` 已在 `__main__` 里调用，中文输出不受影响。
 
@@ -128,7 +129,7 @@ uv run python check/gate.py release
 |---|---|---|---|
 | 版本 | `mcasset --version` | 0 | stdout 去空白后恰好等于 `mcasset <version>` |
 | 帮助与编码 | `mcasset --help`，stdout 重定向到文件 | 0 | 文件按 UTF-8 **严格**解码成功，且含「从本地已安装」 |
-| 无参数非终端 | `mcasset`，stdin 给空管道 | 0 | stdout 含 `usage`，不含 `引导菜单` |
+| 无参数非终端 | `mcasset`，stdin 给空管道 | 0 | stdout 含 `usage`，不含 `请选择命令`（菜单的提示语；顶层帮助里出现「引导菜单」是正常的） |
 | 空目录状态 | `mcasset status`，cwd 是空临时目录 | 1 | stderr 含「不是已检出的工作区」，且含第二行「请先执行」 |
 
 - 所有用例都断言 stdout 与 stderr 不含 `Traceback (most recent call last)`。
@@ -150,7 +151,7 @@ SHA-256：<64 位十六进制>
 
 | 文档 | 回写内容 |
 |---|---|
-| `AGENTS.md` | 「命令」表加 `uv run python check/gate.py release` 一行；「版本管理」的提交/推送门禁段落补一句：发布前在 `main` 上跑 release，再打 tag |
+| `AGENTS.md` | 「命令」表加 `uv run --no-sync python check/gate.py release` 一行；「版本管理」的提交/推送门禁段落补一句：发布前在 `main` 上跑 release，再打 tag |
 | `docs/architecture.md` | `check/` 的说明里把 `gate.py` 的阶段由 `commit / push / ci / commit-msg` 改成含 `release`；补一行发布判定模块 |
 | `README.md` | 「提交与推送各有一道门禁」一段补 release 的用途与耗时量级 |
 | `docs/note/Active/distribution-form.md` | P4 状态改为已完成并写提交哈希 |
