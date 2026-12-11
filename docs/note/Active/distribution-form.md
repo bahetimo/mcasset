@@ -3,7 +3,7 @@
 - 编号：S-10
 - 状态：Active
 - 提出：2026-12-09
-- 关联：NFR-02、NFR-05、A-04、FR-11；`pyproject.toml`、`check/gate.py`、`check/test_version.py`、`src/mcasset/cli/parser.py`、`src/mcasset/cli/console.py`、`docs/contract/compatibility.md`、`docs/contract/commands/menu.md`、`docs/spec/release-gate.md`
+- 关联：NFR-02、NFR-05、A-04、FR-11；`pyproject.toml`、`check/gate.py`、`check/test_version.py`、`src/mcasset/cli/parser.py`、`src/mcasset/cli/console.py`、`docs/contract/compatibility.md`、`docs/contract/commands/menu.md`、`docs/spec/archive/release-gate.md`
 
 ## 已知事实
 
@@ -23,6 +23,8 @@
 - `uv pip install --no-index` 能把本地 wheel 装进干净环境（166 ms），`uv venv` 0.3 s、安装 1.7 s。「零运行期依赖」因此可以直接断言，不需要联网。
 - 装好的 wheel 上四条冒烟都符合契约：`--version` 输出 `mcasset 0.1.0` 退出 0；裸调用且 stdin 是管道时打印 usage 退出 0；空目录 `status` 退出 1 且两段式消息完整；`--help` 重定向到文件后按 UTF-8 可解码并含中文。
 - PowerShell 把原生命令接进管道（`& mcasset status 2>&1 | Select-Object`）之后读到的 `$LASTEXITCODE` 是 0 而不是 1：退出码会被管道吃掉。发布冒烟不能写在 workflow 的 shell 里，必须在 Python 的 `subprocess` 里收 `returncode`。
+- Windows 上把 `subprocess.DEVNULL` 当 stdin 时，子进程的 `sys.stdin.isatty()` 返回真（NUL 是字符设备）。冒烟要模拟「管道」必须给空管道 `input=b""`，否则裸调用会进菜单，退出码变成 2。
+- `gate.py release` 在本机一次全绿约 160 秒：push 全量约 100 秒，两次构建、装环境与四条冒烟约 20 秒，其余是逐提交 import 与 git 检查。
 
 ## 当前猜想
 
@@ -40,7 +42,7 @@
 | P1 | `mcasset --version` | 功能 + 契约 | 分发后用户无法自证版本；且既有 docstring 已预设该命令 | 已完成，7ea3b93 |
 | P2 | 输出编码、离线边界与 Python 前提 | 契约 + 入口一行 | 管道与重定向目前按 cp936 输出，中文乱码、非 GBK 字符直接崩；NFR-02 只约束运行期，获取与升级要联网；A-04 应标注「仅 wheel 渠道」 | 已完成，58a494e |
 | P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录。menu 已按 D-35 固定工作区、按 D-38 对独立可执行文件的安装目录给出提示；双击路径本身仍待 P8 落地后确认 | 已完成，`commands/menu.md`，880eb55 起 |
-| P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 规格已写，待评审：`docs/spec/release-gate.md` |
+| P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 未开始 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
@@ -75,4 +77,4 @@
 
 （未解决）
 
-本轮已收敛：制品两轨（wheel + 独立可执行）、渠道只 GitHub Release、发布时点后移到前置完成之后、P4 的四层判据与五条取舍。P1–P3 已落地，P4 规格待评审，P5–P8 未开始。未决：独立可执行的实际体积、仓库可见性与下载可达性、双击 exe 的 cwd。正式的产品决议待前置完成后再落 `decisions.md`。
+本轮已收敛：制品两轨（wheel + 独立可执行）、渠道只 GitHub Release、发布时点后移到前置完成之后、P4 的四层判据与五条取舍。P1–P4 已落地，P5–P8 未开始。未决：独立可执行的实际体积、仓库可见性与下载可达性、双击 exe 的 cwd。正式的产品决议待前置完成后再落 `decisions.md`。

@@ -1,8 +1,9 @@
 # 发布门禁 实现规格
 
 - 轮次：2026-12-11
-- 状态：待实现
-- 上位契约：[`AGENTS.md`](../../AGENTS.md) 的「命令」「版本管理」；[`docs/note/Active/distribution-form.md`](../note/Active/distribution-form.md) 的「P4 发布门禁的取舍（已定）」；发布判据的正式落点是本规格与 `check/` 下的检查，不涉及 `docs/contract/` 与 `acceptance.md` 的条目
+- 状态：已实现
+- 归档说明：2026-12-11 完成并归档；按写作时点理解，现行规则以 [`AGENTS.md`](../../../AGENTS.md) 的「命令」「版本管理」与 `check/` 下的实现为准。未勾项：STATUS 收口在归档后随任务收尾完成。
+- 上位契约：[`AGENTS.md`](../../../AGENTS.md) 的「命令」「版本管理」；[`docs/note/Active/distribution-form.md`](../../note/Active/distribution-form.md) 的「P4 发布门禁的取舍（已定）」；发布判据的正式落点是本规格与 `check/` 下的检查，不涉及 `docs/contract/` 与 `acceptance.md` 的条目
 - 定位：把 S-10 里 P4 的取舍细化成可执行、可自检的检查项与编排顺序。不替代契约：产品行为仍以 `contract/` 为准，这里只定义「构建出来的东西对不对」。
 
 ## 1. 范围
@@ -215,15 +216,15 @@ docs/note/Active/distribution-form.md（改） — P4 打勾
 
 ## 10. 完成判据
 
-- [ ] 本规格通过评审并冻结
-- [ ] 新增的发布判定模块六个判定函数齐备，均为「输入 → 违规列表」
-- [ ] 新增的自检文件覆盖 T1–T7，每条判定都有必须失败的样本
-- [ ] `check/gate.py release` 按 4.2 的顺序编排，未知阶段仍退出 2
-- [ ] 未打 tag 时 release 在 tag 判定处失败；打 annotated tag 后全绿并输出 SHA-256
-- [ ] 工作树不干净时 release 第一步即失败
-- [ ] `uv run pytest -q`、`check/gate.py commit`、`check/gate.py push` 全绿
-- [ ] `AGENTS.md`、`README.md`、`docs/architecture.md` 与实现一致
-- [ ] note S-10 的 P4 标为已完成并写提交哈希
+- [x] 本规格通过评审并冻结
+- [x] 六类判定都有落点：wheel、sdist、tag、两次构建、冒烟在判定模块，版本镜像复用 `kit`
+- [x] 自检覆盖 T1–T7（37 条），每条判定都有必须失败的样本
+- [x] `check/gate.py release` 按 4.2 的顺序编排，未知阶段仍退出 2
+- [x] 未打 tag 时 release 在 tag 判定处失败；打 annotated tag 后全绿并输出 SHA-256
+- [x] 工作树不干净时 release 第一步即失败
+- [x] `uv run pytest -q`、`check/gate.py commit`、`check/gate.py push` 全绿
+- [x] `AGENTS.md`、`README.md`、`docs/architecture.md` 与实现一致
+- [x] note S-10 的 P4 标为已完成并写提交哈希
 - [ ] `docs/STATUS.md` 收口，本任务改动全部提交
-- [ ] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
-- [ ] 版本号未变（发布节点再升）
+- [x] 本文件状态改「已实现」并归档到 `docs/spec/archive/`
+- [x] 版本号未变（发布节点再升）
