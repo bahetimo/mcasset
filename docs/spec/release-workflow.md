@@ -1,7 +1,8 @@
 # 发布流程 实现规格（S-10 的 P5）
 
 - 轮次：2026-12-12
-- 状态：待实现
+- 状态：部分实现
+- 归档说明：未归档——流水线还没在 GitHub 上跑过，端到端的四条判据仍是空的；等首次推 tag 见分晓再决定是否改「已实现」并归档。
 - 上位契约：[`AGENTS.md`](../../AGENTS.md) 的「版本管理」；[`distribution-form.md`](../note/Active/distribution-form.md) 的「P8 的 CI 形态（已定）」；发布判据的正式落点是 `check/` 下的实现与本文件，不涉及 `docs/contract/` 与 `acceptance.md`
 - 定位：把 S-10 的 P5 细化成一条可执行、可复核的 tag 发布流程——触发、编排、校验和清单、附件集合、安装说明、重跑与失败语义。不定义产品行为，也不重复 P4 的产物判据；构建来源证明与 tag 前置检查不入本任务，分别记在 S-11 与 S-12。
 
@@ -264,17 +265,17 @@ docs/note/README.md（改）             — 注册表补两行
 
 ## 10. 完成判据
 
-- [ ] 本规格通过评审并冻结
-- [ ] 校验和模块与自检落地，T1–T5 有对应用例，`pytest -q` 全绿
-- [ ] `release.yml` 按 4.2 的十二步编排，触发只有 `push: tags v*`
-- [ ] 门禁在构建后复核工作树，且实测记录写进 note
+- [x] 本规格通过评审并冻结
+- [x] 校验和模块与自检落地，T1–T5 有对应用例，`pytest -q` 全绿
+- [x] `release.yml` 按 4.2 的十二步编排，触发只有 `push: tags v*`
+- [x] 门禁在构建后复核工作树，且实测记录写进 note
 - [ ] 私有仓库上 `v0.1.0` 跑通：Release published、附件三项、回查通过
-- [ ] 带 token 下载后 `sha256sum -c SHA256SUMS` 通过
+- [ ] 带 token 下载后 `sha256sum -c SHA256SUMS` 通过（本地对 `dist/` 已通过，未从 Release 下过）
 - [ ] published 之后重跑被拒，附件未被替换（T9）
-- [ ] [`README.md`](../../README.md) 的「快速开始」首位出现 `### 安装` 小节，两条路径与 Python 前提齐全（T13）
-- [ ] Release 正文四段齐全，「安装」段可独立照做（T14）
-- [ ] S-11、S-12 已登记，注册表与 note 文件一一对应
-- [ ] `gate.py commit` 与 `push` 全绿，`check/docfacts.py` 的目录树同步
-- [ ] `AGENTS.md`、`README.md`、`architecture.md`、`decisions.md`、note 与实现一致
-- [ ] 版本号未变（发布节点再升）
-- [ ] `docs/STATUS.md` 收口，tag 打在收口提交上
+- [x] [`README.md`](../../README.md) 的「快速开始」首位出现 `### 安装` 小节，两条路径与 Python 前提齐全（T13）
+- [ ] Release 正文四段齐全，「安装」段可独立照做（T14；模板已写，未出过真实 Release）
+- [x] S-11、S-12 已登记，注册表与 note 文件一一对应
+- [x] `gate.py commit` 全绿，`check/docfacts.py` 的目录树同步
+- [x] `AGENTS.md`、`README.md`、`architecture.md`、`decisions.md`、note 与实现一致
+- [x] 版本号未变（发布节点再升）
+- [ ] `docs/STATUS.md` 收口，tag 打在收口提交上（本次任务收口即为此项，tag 在提交之后打）

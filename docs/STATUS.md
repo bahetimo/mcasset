@@ -6,50 +6,47 @@
 
 ## 任务
 
-- 目标：落地 S-10 的 P8——独立可执行文件构建：Windows x64 单文件、Python 3.10 构建、exe 不参与字节复现、独占控制台时退出前等回车，配套 `gate.py package` 门禁、`exe.yml` 每周构建、版本资源与图标
-- 判据：规格 `docs/spec/archive/standalone-exe.md` 的「完成判据」；commit / push 门禁通过
-- 方式：先把方案冻结成规格，再落等待回车与打包门禁，最后接构建流程、图标与文档回写；规格随收口归档
+- 目标：落地 S-10 的 P5（发布 workflow）并把 P6（安装说明）一并带出——`release.yml` 由 tag 触发、复用 `exe.yml` 取独立可执行、生成 `SHA256SUMS`、draft 回查后转正；README 增「安装」小节，Release 正文给完整说明
+- 判据：规格 `docs/spec/release-workflow.md` 的「完成判据」；commit / push 门禁通过
+- 方式：先冻结规格与两条未定项，再落校验和模块、门禁复核、发布流程与安装说明；端到端判据留给首次推 tag
 - 分支：`main`
-- 时间：2026-12-11
+- 时间：2026-12-12
 
 ## 开始前
 
-- HEAD：`e278390`（`main`），note S-10 已记录 P8 的三次构建实测、控制台归属实测与三条已定取舍
-- 工作区：干净；`dist/` 已在 `.gitignore`；`res/` 里有一组未跟踪的候选图标
-- 现状：`check/gate.py` 只有 commit / push / ci / release / commit-msg，没有任何「这个提交能不能打包」的判据；`pyproject.toml` 没有 build 依赖组，PyInstaller 不在 `uv.lock`
-- 测试：以 `main` 的 699 passed / 5 skipped、259 条 gate 用例为基线
-- 实测前提：同机同工具链连续三次 onefile 构建字节都不同；`CREATE_NEW_CONSOLE` 下控制台只有两个本程序进程
+- HEAD：`8e20fed`（`main`），比 `origin/main` 领先 30 个提交
+- 工作区：干净；`dist/` 里留着上一轮的 wheel、sdist 与 exe
+- 现状：`check/gate.py` 有 commit / push / ci / release / package / commit-msg 六个阶段，`release` 已能构建并判定产物但只由人本地手跑；仓库无 tag，`ci.yml` 只在 push 到 main 与 PR 时触发；`README.md` 只有「开发环境」，没有安装说明
+- 实况：仓库是 private，Release 附件匿名不可下载；`exe.yml` 从未在远端跑过
+- 测试：以 `main` 的 740 passed / 6 skipped、291 条 gate 用例为基线
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `dce8094` | 新增 `cli/pause.py` 与 `cli.entry()`：控制台里每个进程都是本程序才等回车，`SystemExit` 由入口取成返回码；11 条等待用例；契约「通用约定」、AC-51、D-39 |
-| `ebbd9bd` | `[dependency-groups] build` 加 `pyinstaller==6.22.3`，`[build-system]` 的 hatchling 钉到 1.33.0，`uv.lock` 以 pypi 源同步（新增 6 个包，无源改写）；D-40 |
-| `30ad96a` | 新增 `check/package.py`（构建输入、调用 PyInstaller、四项判据）与 15 条元测试，`gate.py` 加 `package` 阶段；README、AGENTS、architecture、note、D-41 至 D-43 与 Q-02、R-06，规格图标落点改 `res/` |
-| `216b300` | 新增 `.github/workflows/exe.yml`：手动、`workflow_call` 与每周一触发，3.10.20 上跑 `gate.py package` 并上传产物 |
-| `fbdf21b` | 新增 `res/icon.ico`（16–256 六档，像素风）；`.gitattributes` 标记 `*.ico` 为二进制，architecture 补 `res/` |
-| `fe0b89c` | 规格归档并标「已实现」、note 的 P8 写提交哈希、STATUS 整体重写 |
-| 本文件 | 只改 STATUS：「开始前」与「结束后」的哈希对齐到当前提交，变更说明补上 `fe0b89c` 与本次修正两行 |
+| `611faa7` | 新增 `docs/spec/release-workflow.md`（十二步编排、清单格式、附件集合、draft 语义），以及 S-11（构建来源证明的引入时机）与 S-12（tag 合规检查能否前置）；注册表补两行 |
+| `c00c007` | 新增 `check/sums.py` 与 15 条元测试：每个模式恰好命中一个普通文件，清单为 `<摘要><两空格><文件名>`、UTF-8 无 BOM、LF，写文件自己完成不走 shell 重定向；architecture 的 `check/` 树同步 |
+| `7baca59` | 发布门禁在构建后再复核一次工作树；实测 `uv build` 不改工作树，结论写进 S-10 的已知事实，对应待验证条目删除 |
+| `6f87b89` | 新增 `release.yml` 与 `release-notes.md`：tag 触发、`workflow_call` 取 exe、draft 回查后转正；D-44 至 D-47、Q-03；AGENTS 命令表与版本管理同步 |
+| `7043fb7` | README 的「快速开始」首位加「安装」小节，「开发环境」之后加「发布」小节 |
+| 本文件 | 只改 STATUS：五节整体重写，「结束后」填本次任务的终点提交 |
 
 ## 结束后
 
-- HEAD：`fe0b89c`（本文件提交的父提交）
-- 工作区：干净，任务改动全部提交；`dist/` 是构建产物、不进 git；`uv.lock` 保持 pypi 源
-- 测试：`pytest -q` → 725 passed, 5 skipped；`pytest -m gate -q` → 276 passed
+- HEAD：`7043fb7`（本文件提交的父提交）
+- 工作区：干净，任务改动全部提交；`dist/` 是构建产物与演练用的 `SHA256SUMS`，不进 git；本地演练用的 `v0.1.0` tag 已删除，尚未推送任何 tag
+- 测试：`pytest -q` → 740 passed, 6 skipped；`pytest -m gate -q` → 291 passed, 1 skipped
 - 核对：
-  - `check/gate.py commit` 每次提交前通过：lint、格式、语义检查
-  - `check/gate.py package` 通过：产物 6.2 MiB、启动中位数 1.112 秒、`FileVersion` 与 `ProductVersion` 读回 `0.1.0`、无涉及本程序的缺失模块警告，并打印 SHA-256
-  - 新控制台（`CREATE_NEW_CONSOLE`，等效双击）里 `status` 四秒后仍在运行，说明停在等回车；管道 `--version` 一点零秒返回 `mcasset 0.1.0`
-  - `check/gate.py push` 通过：类型、死代码、全量测试、STATUS 收口与逐提交 import
-  - 未升版本号：不是发布节点
-- 说明：`package` 一次约四十秒，其中构建约二十秒，其余是四条冒烟与三次预热后计时
+  - `check/gate.py commit` 每笔提交前通过：lint、格式、语义检查
+  - `check/gate.py release` 在本地临时 tag 上通过：两次构建同哈希、wheel 与 sdist 内容判定、干净环境安装、四条冒烟、tag 判定，末尾打印 `a88634ef…`
+  - `check/sums.py` 对真实产物生成清单后 `sha256sum -c SHA256SUMS` 两项均 OK，首字节是摘要而非 BOM
+  - 构建后的工作树复核通过：`uv build` 之后 `git status --porcelain` 为空
+  - 未升版本号：发布节点再升
+- 说明：`release.yml` 的端到端判据（`workflow_call` 取 exe、附件回查、draft 转正、重跑被拒）本地无法验证，要等首次推 tag 才见分晓，因此规格停在「部分实现」、不归档
 
 ## 与规格/计划的偏差
 
-- 规格 §8 计划七笔提交，实际八笔：多出的一笔是任务开始前补记 S-10 实测的 `beba5b0`，不属于本任务的实现；其余与计划一致——规格先行（`e278390`），等待回车、依赖、门禁、流程、图标各一笔，STATUS 最后收口。
-- 产物名不在 `.spec` 里靠 `name=` 拼：PyInstaller 的 `name=` 只给无后缀主名，改为构建后把 `mcasset.exe` 改名成 `mcasset-<版本>-windows-x64.exe`，`package.rename` 承担这一步。
-- 规格 §5 原写图标放 `packaging/`，按用户要求改到 `res/`；图标提交同时把归档规格的落点改齐。
-- 图标 16 档由 32 档最近邻降采样：按 512 稿缩放会在这一档糊成一团，最近邻保住轮廓；其余五档沿用原始帧。
-- `--log-level WARN` 没压住 PyInstaller 启动时那几行 `INFO`，属于上游行为，不影响判据，未处理。
-- 归档时未勾两项：`exe.yml` 的 GitHub 手动触发要等推送到远端才能跑，STATUS 收口在归档后随任务收尾完成。
+- 规格 §8 计划七笔提交，实际六笔：S-11 与 S-12 并入第一笔。分开提交会让规格所在的提交引用未定义的编号，`check/docs.py` 在那一版上必然报悬空——宁可合并，也不在历史里留一个过不了检查的提交。
+- 规格 §4.4 只说「模板文件」，本轮把落点定成 `.github/release-notes.md`：与 workflow 放在一起，改文案不必动 YAML。
+- 规格状态写「部分实现」而不是「已实现」：四条端到端判据要真跑流水线，未验就不勾，也不归档。
+- 本地演练时 `git tag -a v0.1.0` 被执行了两次（第一次的产物未落到 HEAD），随后删除重打；演练结束已删除该 tag，远端从未收到它。

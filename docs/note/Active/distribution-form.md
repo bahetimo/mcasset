@@ -58,8 +58,8 @@
 | P2 | 输出编码、离线边界与 Python 前提 | 契约 + 入口一行 | 管道与重定向目前按 cp936 输出，中文乱码、非 GBK 字符直接崩；NFR-02 只约束运行期，获取与升级要联网；A-04 应标注「仅 wheel 渠道」 | 已完成，58a494e |
 | P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录。menu 已按 D-35 固定工作区、按 D-38 对独立可执行文件的安装目录给出提示；双击路径本身仍待 P8 落地后确认 | 已完成，`commands/menu.md`，880eb55 起 |
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
-| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 未开始，依赖 P4 与 P8 的构建入口 |
-| P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 未开始 |
+| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 代码已完成：611faa7、c00c007、7baca59、6f87b89；本地 `gate.py release` 全绿，流水线本身待首次推 tag 才见分晓，规格仍停在「部分实现」 |
+| P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地，7043fb7：README 的「安装」小节给两条路径，「发布」正文给完整步骤 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
 | P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
@@ -94,8 +94,8 @@
 ### 顺序与依赖
 
 - P1、P2 已完成；P3 由 menu 落地。三者都不再阻塞后续。
-- P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4，也要 P8 的构建入口。
-- P6 与 P8 可以并行：前者是文档，后者是打包工程。
+- P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4 与 P8 的构建入口，已完成。
+- P6 与 P8 可以并行：前者是文档，后者是打包工程；P6 实际随 P5 一起落地。
 - P7 贯穿始终，不阻塞开发，但阻塞「宣布 1.0.0」。
 
 ## 待验证
@@ -104,10 +104,13 @@
 - 未签名 exe 的 SmartScreen / 杀软误报实际表现：同类项目普遍不签，预期是用户需要点「仍要运行」，但没实测过。
 - GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
 - CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
-- 仓库的 public / private 状态未确认，影响 Release 附件的获取方式（浏览器下载 vs 需要登录）。
+- Release 附件的匿名可下载性：仓库当前是 private，本轮只能用带 token 的 `gh release download` 验证；转 public 之后再验一次匿名链接。
+- 发布 workflow 在 CI 上的实际表现（`workflow_call` 取 exe、附件回查、draft 转正）：本地只验到 `gate.py release` 全绿，流水线本身要等第一次推 tag 才知道。
 
 ## 结论
 
 （未解决）
 
-本轮新增收敛：P8 已落地——Windows x64 单文件、3.10 构建、exe 不进字节复现、独占控制台等回车、单一构建入口 `gate.py package`、图标 `res/icon.ico`；产品取舍落进 `decisions.md`（D-39–D-43、Q-02、R-06）。待观察：周构建在 runner 上的启动数值、未签名 exe 的拦截反馈。P5–P7 未开始。
+本轮新增收敛：P8 已落地——Windows x64 单文件、3.10 构建、exe 不进字节复现、独占控制台等回车、单一构建入口 `gate.py package`、图标 `res/icon.ico`；产品取舍落进 `decisions.md`（D-39–D-43、Q-02、R-06）。待观察：周构建在 runner 上的启动数值、未签名 exe 的拦截反馈。
+
+下一轮新增收敛：P5 与 P6 已落地——`release.yml` 由 tag 触发、`workflow_call` 取 exe、`check/sums.py` 生成 sha256sum 兼容的清单、draft 回查后转正、发布门禁在构建后复核工作树（实测 `uv build` 不改工作树，该检查是回归防线），安装说明落在 README 的「安装」小节与 Release 正文。本地 `gate.py release` 通过，wheel SHA-256 为 `a88634ef…`。取舍落进 `decisions.md`（D-44–D-47、Q-03）；两处未定项另立 S-11、S-12。**P7 仍未开始，S-10 因此保持 Active。**
