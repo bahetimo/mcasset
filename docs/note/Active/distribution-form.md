@@ -38,6 +38,7 @@
 - `uv build` 不改写工作树：本轮实测（2026-12-12）构建 sdist 与 wheel 之后 `git status --porcelain` 为空，`uv.lock` 的包源没有被改写。发布门禁因此在构建后再查一次工作树——今天它是恒真的回归防线，不是修缺陷。
 - `actions/checkout` 会把触发用的 tag ref 覆盖成轻量 ref：它先按 `refs/tags/*` 取一次，再为「检出确切的 SHA」用 `+<sha>:refs/tags/<tag>` 补取一次，后者的 `+` 强制把同名 ref 改成直接指向提交，annotated 对象被甩掉。因此 CI 里 `git cat-file -t <tag>` 返回 `commit`、`%(contents)` 退化成提交信息。本地复现与修复均已验证：补一条 `git fetch --tags --force origin` 即恢复；真正的轻量 tag 在远端就是提交，补取后仍然判得出。首次推 `v0.1.0` 正是倒在这里（`tag v0.1.0 是轻量 tag`），release workflow 已补该步骤。
 - 发布流水线端到端跑通（2026-12-12，`v0.1.1`）：`exe` job 经 `workflow_call` 产出并上传 artifact；`publish` 的取回步骤打印 `t [tag update] v0.1.1 -> v0.1.1`，门禁通过后建 draft、上传三项、回查名字与体积、转正为 published。同一份源码在 CI 与本机构建出的 wheel，SHA-256 都是 `797de5a9…`，跨机器复现成立；exe 在 CI 上是 6,649,863 字节、本地 6,453,145 字节，差异来自构建环境，符合 D-42。
+- 原生命令的输出在 PowerShell 里是「每行一个元素」的数组：`$m = git for-each-ref …` 拿到的是 `System.Object[]`，把它直接传给 `String.Replace` 会被按空格拼成一行，段内换行全丢。`v0.1.1` 的 Release 正文因此把「变更」整段压成一行，渲染成了一大段；显式按 LF 拼回去（`-join` 加换行符）才还原。另有一层麻烦：本机 PowerShell 5.1 把 UTF-8 的原生输出按 GBK 解码，双字节还会吃掉换行字节，pwsh 7 上没有——同一段脚本在两种宿主上的表现不一致，本地复现只能验结构、不能验中文。
 
 ## 当前猜想
 

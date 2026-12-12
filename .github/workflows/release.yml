@@ -62,7 +62,9 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
-          $message = git for-each-ref "refs/tags/$env:GITHUB_REF_NAME" --format='%(contents)'
+          # git 的输出在这里是「每行一个元素」的数组，直接塞进字符串会被按空格拼成一行，
+          # 段内换行全丢；显式按 LF 拼回去，空元素保留下来就是段落之间的空行。
+          $message = (git for-each-ref "refs/tags/$env:GITHUB_REF_NAME" --format='%(contents)') -join "`n"
           $body = (Get-Content -Raw -Encoding utf8 .github/release-notes.md).Replace('<版本>', $version).Replace('{{message}}', $message.Trim())
           [IO.File]::WriteAllText("$PWD/notes.md", $body, [Text.UTF8Encoding]::new($false))
       # draft 对普通用户不可见，重跑可以覆盖；转正之后不再改动
