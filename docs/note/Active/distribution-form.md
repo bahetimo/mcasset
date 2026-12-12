@@ -36,6 +36,7 @@
 - 工具链已锁：`[dependency-groups] build = ["pyinstaller==6.22.3"]`、`[build-system] requires = ["hatchling==1.33.0"]`，都进了 `uv.lock`。
 - `gate.py package` 实测通过：产物 6.2 MiB（上限 15 MiB）、启动中位数 1.112 秒（预热后采样三次，上限 3 秒）、资源版本读回 `0.1.0`、无涉及本程序的缺失模块警告。
 - `uv build` 不改写工作树：本轮实测（2026-12-12）构建 sdist 与 wheel 之后 `git status --porcelain` 为空，`uv.lock` 的包源没有被改写。发布门禁因此在构建后再查一次工作树——今天它是恒真的回归防线，不是修缺陷。
+- `actions/checkout` 会把触发用的 tag ref 覆盖成轻量 ref：它先按 `refs/tags/*` 取一次，再为「检出确切的 SHA」用 `+<sha>:refs/tags/<tag>` 补取一次，后者的 `+` 强制把同名 ref 改成直接指向提交，annotated 对象被甩掉。因此 CI 里 `git cat-file -t <tag>` 返回 `commit`、`%(contents)` 退化成提交信息。本地复现与修复均已验证：补一条 `git fetch --tags --force origin` 即恢复；真正的轻量 tag 在远端就是提交，补取后仍然判得出。首次推 `v0.1.0` 正是倒在这里（`tag v0.1.0 是轻量 tag`），release workflow 已补该步骤。
 
 ## 当前猜想
 

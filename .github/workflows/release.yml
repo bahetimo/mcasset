@@ -36,6 +36,11 @@ jobs:
           # STATUS 收口核对与逐提交 import 都没有历史可查
           fetch-depth: 0
           fetch-tags: true
+      # checkout 为了「检出确切的 SHA」会用 `+<sha>:refs/tags/<tag>` 再补取一次，
+      # 把本地同名 tag ref 覆盖成直接指向提交的轻量 ref，annotated 对象被甩掉；
+      # 按 tag 重新取一次才拿回来——tag 判定与 Release 的「变更」段都要这个对象。
+      - name: 取回 annotated tag 对象
+        run: git fetch --tags --force origin
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.10"

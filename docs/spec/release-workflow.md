@@ -82,7 +82,7 @@ on: push: tags: ["v*"]
 | 序 | 步骤 | 失败时 |
 |---|---|---|
 | 1 | `exe` job：调 `exe.yml`，产出 `mcasset-<版本>-windows-x64.exe` 并上传 artifact | `publish` 不运行，整条流水线红 |
-| 2 | `publish`：`checkout`，`fetch-depth: 0` 与 `fetch-tags: true` | 退出 |
+| 2 | `publish`：`checkout`（`fetch-depth: 0` 与 `fetch-tags: true`），再 `git fetch --tags --force` 取回 annotated tag 对象 | 退出 |
 | 3 | `setup-uv` 固定 Python 3.10，`uv sync --locked` | 退出 |
 | 4 | `uv run --no-sync python check/gate.py release`：工作树、push 全套、两次构建、产物判定、安装冒烟、tag 判定 | 透传退出码，不建 Release |
 | 5 | `actions/download-artifact` 取 `mcasset-windows-x64` 到 `dist` | 退出 |
@@ -95,6 +95,7 @@ on: push: tags: ["v*"]
 | 12 | 打印版本、附件名、各附件 SHA-256 | 退出 0 |
 
 - 第 4 步在第 5 步之前：`gate.py release` 的 `clean_dist()` 只清 `mcasset-*.whl` 与 `mcasset-*.tar.gz`，现在不匹配 exe，但顺序固定下来，将来清理模式扩了也不会误删已下载的产物。
+- 第 2 步的第二次 fetch 不是冗余：`checkout` 在检出确切 SHA 时会用 `+<sha>:refs/tags/<tag>` 补取一次，把本地同名 tag ref 覆盖成直接指向提交的轻量 ref，annotated 对象被甩掉。不补这一步，tag 判据会误报「轻量 tag」，Release 的「变更」段也会退化成提交信息。补取之后判据依然有效——真正的轻量 tag 在远端就是提交，取回来还是提交。
 - `exe` 与 `publish` 是 `needs` 关系，不是同 job：独立可执行在 Windows 上构建，发布判定自己也需要 Windows，串行两次 checkout 是刻意接受的成本。
 - 第 7 步的删除要带 `--cleanup-tag=false`：draft 重建不能动 tag，tag 是这次发布的身份。
 - 第 9 步的 `--clobber` 只对 draft 有意义；第 11 步之后重跑会在第 7 步就被拒，不会走到覆盖。
