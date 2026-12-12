@@ -188,6 +188,7 @@ check/
   gate.py        门禁入口：commit / push / ci / release / package / commit-msg
   release.py     发布产物判定：内容白名单、tag、两次构建与冒烟断言
   package.py     独立可执行：构建输入、调用 PyInstaller 与产物判定
+  sums.py        发布附件校验和清单：条目选择与 sha256sum 兼容的文本
   kit.py         检查共用：收集源文件、解析 AST
   docs.py        文档引用检查：路径、符号、链接、标题、编号
   docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
