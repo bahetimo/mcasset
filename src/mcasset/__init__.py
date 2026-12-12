@@ -3,4 +3,4 @@
 产品边界与验收见 docs/acceptance.md 与 docs/decisions.md，行为契约见 docs/contract/。
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
