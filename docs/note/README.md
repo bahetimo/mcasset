@@ -40,6 +40,8 @@
 | S-08 | structural-check-gaps | 两条结构约束没有对应的自动检查 |
 | S-09 | symlink-and-path-containment | 清单路径可以逃出工作区，符号链接会被跟随 |
 | S-10 | distribution-form | 构建分发形态与发布前置尚未定 |
+| S-11 | build-provenance | 构建来源证明的引入时机未定 |
+| S-12 | tag-check-before-push | 发布 tag 的合规检查能否前置到推送前未定 |
 
 ## 每个文件的格式
 
