@@ -1,0 +1,130 @@
+name: release
+
+# 只由推 tag 触发：发布的前置是「HEAD 上恰好一个 v<版本> 的 annotated tag」，
+# 在 main 上手动触发必然被挡下，失败重跑用 GitHub 的 re-run。
+on:
+  push:
+    tags: ["v*"]
+
+# 建 Release 与上传附件要写权限；默认令牌权限取决于仓库设置，这里写死。
+permissions:
+  contents: write
+
+# 同一个 tag 只允许一条流水线在跑；发布不能被打断，所以不取消进行中的。
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Windows runner 的默认编码不是 UTF-8，Python 子进程打印中文会抛异常
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  # 复用每日构建同一条入口，不另开一条构建路径
+  exe:
+    name: build / windows-x64
+    uses: ./.github/workflows/exe.yml
+
+  publish:
+    name: publish
+    needs: exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 两个都要：fetch-tags 缺了 tag 判定是空的，fetch-depth 缺了
+          # STATUS 收口核对与逐提交 import 都没有历史可查
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.10"
+      - run: uv sync --locked
+      # 与本地同一条命令：工作树、push 全套、两次构建、产物判定、安装冒烟、tag 判定
+      - run: uv run --no-sync python check/gate.py release
+      - uses: actions/download-artifact@v4
+        with:
+          name: mcasset-windows-x64
+          path: dist
+      # 两个模式各命中一个文件：多一份少一份都在这里停下
+      - name: 生成校验和清单
+        run: >-
+          uv run --no-sync python check/sums.py dist
+          --output dist/SHA256SUMS
+          --include "mcasset-*-py3-none-any.whl"
+          --include "mcasset-*-windows-x64.exe"
+      - name: 准备发布说明
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $message = git for-each-ref "refs/tags/$env:GITHUB_REF_NAME" --format='%(contents)'
+          $body = (Get-Content -Raw -Encoding utf8 .github/release-notes.md).Replace('<版本>', $version).Replace('{{message}}', $message.Trim())
+          [IO.File]::WriteAllText("$PWD/notes.md", $body, [Text.UTF8Encoding]::new($false))
+      # draft 对普通用户不可见，重跑可以覆盖；转正之后不再改动
+      - name: 建 draft Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $existing = gh release view $tag --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (-not ($existing | ConvertFrom-Json).isDraft) {
+              Write-Error "该版本已转正，不覆盖任何附件：$tag"
+              exit 1
+            }
+            gh release delete $tag --yes
+            if ($LASTEXITCODE -ne 0) { Write-Error "删除 draft 失败"; exit 1 }
+          }
+          $version = $tag -replace '^v', ''
+          gh release create $tag --draft --verify-tag --title "mcasset $version" --notes-file notes.md
+          if ($LASTEXITCODE -ne 0) { Write-Error "建 draft 失败"; exit 1 }
+      - name: 上传附件
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $wheel = @(Get-ChildItem dist -Filter '*py3-none-any.whl').Name
+          $exe = @(Get-ChildItem dist -Filter '*windows-x64.exe').Name
+          if ($wheel.Count -ne 1 -or $exe.Count -ne 1) {
+            Write-Error "dist 里的产物不止一份：$($wheel -join ',') / $($exe -join ',')"
+            exit 1
+          }
+          gh release upload $tag "dist/$wheel" "dist/$exe" "dist/SHA256SUMS" --clobber
+          if ($LASTEXITCODE -ne 0) { Write-Error "上传附件失败"; exit 1 }
+      # 只核名字与体积：上传链路本身有长度校验，重算哈希换不到新信号
+      - name: 回查附件
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $assets = @((gh release view $tag --json assets | ConvertFrom-Json).assets)
+          $expected = @('SHA256SUMS') + @(Get-ChildItem dist -Filter '*.whl').Name + @(Get-ChildItem dist -Filter '*.exe').Name
+          $actual = @($assets | ForEach-Object { $_.name })
+          if (($actual | Sort-Object) -join ',' -ne (($expected | Sort-Object) -join ',')) {
+            Write-Error "附件集合不对：$($actual -join ',')"
+            exit 1
+          }
+          foreach ($asset in $assets) {
+            $size = (Get-Item "dist/$($asset.name)").Length
+            if ($asset.size -ne $size) {
+              Write-Error "$($asset.name) 的体积不一致：$($asset.size) / $size"
+              exit 1
+            }
+          }
+      - name: 转正
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit $env:GITHUB_REF_NAME --draft=false
+          if ($LASTEXITCODE -ne 0) { Write-Error "转正失败"; exit 1 }
+      - name: 汇总
+        shell: pwsh
+        run: |
+          Get-Content dist/SHA256SUMS
+          gh release view $env:GITHUB_REF_NAME --json url --template '{{.url}}{{"\n"}}'
+        env:
+          GH_TOKEN: ${{ github.token }}
