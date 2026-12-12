@@ -1,9 +1,9 @@
 # 发布流程 实现规格（S-10 的 P5）
 
 - 轮次：2026-12-12
-- 状态：部分实现
-- 归档说明：未归档——流水线还没在 GitHub 上跑过，端到端的四条判据仍是空的；等首次推 tag 见分晓再决定是否改「已实现」并归档。
-- 上位契约：[`AGENTS.md`](../../AGENTS.md) 的「版本管理」；[`distribution-form.md`](../note/Active/distribution-form.md) 的「P8 的 CI 形态（已定）」；发布判据的正式落点是 `check/` 下的实现与本文件，不涉及 `docs/contract/` 与 `acceptance.md`
+- 状态：已实现
+- 归档说明：2026-12-12 实现并归档；按写作时点理解，现行规则以 [`AGENTS.md`](../../../AGENTS.md) 的「版本管理」、`check/` 下的实现与 `.github/workflows/` 为准。未勾项：T9（published 之后重跑被拒）没有实测——要在已发布版本上重跑一次才能验证，留作归档后的手工核对。
+- 上位契约：[`AGENTS.md`](../../../AGENTS.md) 的「版本管理」；[`distribution-form.md`](../../note/Active/distribution-form.md) 的「P8 的 CI 形态（已定）」；发布判据的正式落点是 `check/` 下的实现与本文件，不涉及 `docs/contract/` 与 `acceptance.md`
 - 定位：把 S-10 的 P5 细化成一条可执行、可复核的 tag 发布流程——触发、编排、校验和清单、附件集合、安装说明、重跑与失败语义。不定义产品行为，也不重复 P4 的产物判据；构建来源证明与 tag 前置检查不入本任务，分别记在 S-11 与 S-12。
 
 ## 1. 范围
@@ -14,7 +14,7 @@
 - 校验和清单的生成模块与自检：格式、编码、条目选择判据
 - 发布编排的失败与重跑语义：draft 阶段可覆盖，published 之后不可变
 - 发布门禁补一次构建后的工作树复核
-- 安装说明随本任务落地：[`README.md`](../../README.md) 的「快速开始」首位新增 `### 安装` 小节，Release 正文给出完整说明（S-10 的 P6）
+- 安装说明随本任务落地：[`README.md`](../../../README.md) 的「快速开始」首位新增 `### 安装` 小节，Release 正文给出完整说明（S-10 的 P6）
 - 回写 `AGENTS.md`、`docs/architecture.md`、`docs/decisions.md`、`README.md`、note
 
 不做：
@@ -231,7 +231,7 @@ docs/note/README.md（改）             — 注册表补两行
 | T10 | 手测：把 tag 打在未收口的提交上推上去，`gate.py release` 在 STATUS 收口处失败，没有 Release | 4.1 |
 | T11 | 手测：`gate.py release` 通过后 `git status --porcelain` 为空，说明构建没改写工作树 | 决策 11 |
 | T12 | 结构门禁：`check/docfacts.py` 绿（目录树含新模块）；`gate.py commit` 与 `push` 全绿 | `AGENTS.md` 的「约束」 |
-| T13 | [`README.md`](../../README.md) 的「快速开始」里，第一个子小节是 `### 安装`：含 wheel 与 exe 两条路径、Python 3.10+ 前提、`--version` 自证；不在此重复完整校验步骤 | 4.4 |
+| T13 | [`README.md`](../../../README.md) 的「快速开始」里，第一个子小节是 `### 安装`：含 wheel 与 exe 两条路径、Python 3.10+ 前提、`--version` 自证；不在此重复完整校验步骤 | 4.4 |
 | T14 | 手测：Release 正文四段齐全，「安装」段能独立照做——按它装一次 wheel 与一次 exe，两条路径都跑出 `mcasset --version` | 4.4 |
 
 ## 8. 提交拆分
@@ -270,13 +270,13 @@ docs/note/README.md（改）             — 注册表补两行
 - [x] 校验和模块与自检落地，T1–T5 有对应用例，`pytest -q` 全绿
 - [x] `release.yml` 按 4.2 的十二步编排，触发只有 `push: tags v*`
 - [x] 门禁在构建后复核工作树，且实测记录写进 note
-- [ ] 私有仓库上 `v0.1.0` 跑通：Release published、附件三项、回查通过
-- [ ] 带 token 下载后 `sha256sum -c SHA256SUMS` 通过（本地对 `dist/` 已通过，未从 Release 下过）
+- [x] 私有仓库上跑通：`v0.1.1` 由流水线发布（附件三项、回查通过、转正），`v0.1.0` 因首次推 tag 暴露的 tag 判定缺陷由同一提交的产物手工补发
+- [x] 带 token 下载后 `sha256sum -c SHA256SUMS` 通过（对 `v0.1.0` 的三个附件实测）
 - [ ] published 之后重跑被拒，附件未被替换（T9）
-- [x] [`README.md`](../../README.md) 的「快速开始」首位出现 `### 安装` 小节，两条路径与 Python 前提齐全（T13）
-- [ ] Release 正文四段齐全，「安装」段可独立照做（T14；模板已写，未出过真实 Release）
+- [x] [`README.md`](../../../README.md) 的「快速开始」首位出现 `### 安装` 小节，两条路径与 Python 前提齐全（T13）
+- [x] Release 正文四段齐全，「安装」段可独立照做（T14；`v0.1.1` 的正文由模板生成）
 - [x] S-11、S-12 已登记，注册表与 note 文件一一对应
 - [x] `gate.py commit` 全绿，`check/docfacts.py` 的目录树同步
 - [x] `AGENTS.md`、`README.md`、`architecture.md`、`decisions.md`、note 与实现一致
-- [x] 版本号未变（发布节点再升）
-- [ ] `docs/STATUS.md` 收口，tag 打在收口提交上（本次任务收口即为此项，tag 在提交之后打）
+- [x] 版本号只在发布节点变动：`v0.1.1` 升了一次，此前各笔提交未动版本
+- [x] `docs/STATUS.md` 收口，tag 打在收口提交上

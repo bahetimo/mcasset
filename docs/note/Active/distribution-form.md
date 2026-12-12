@@ -37,6 +37,7 @@
 - `gate.py package` 实测通过：产物 6.2 MiB（上限 15 MiB）、启动中位数 1.112 秒（预热后采样三次，上限 3 秒）、资源版本读回 `0.1.0`、无涉及本程序的缺失模块警告。
 - `uv build` 不改写工作树：本轮实测（2026-12-12）构建 sdist 与 wheel 之后 `git status --porcelain` 为空，`uv.lock` 的包源没有被改写。发布门禁因此在构建后再查一次工作树——今天它是恒真的回归防线，不是修缺陷。
 - `actions/checkout` 会把触发用的 tag ref 覆盖成轻量 ref：它先按 `refs/tags/*` 取一次，再为「检出确切的 SHA」用 `+<sha>:refs/tags/<tag>` 补取一次，后者的 `+` 强制把同名 ref 改成直接指向提交，annotated 对象被甩掉。因此 CI 里 `git cat-file -t <tag>` 返回 `commit`、`%(contents)` 退化成提交信息。本地复现与修复均已验证：补一条 `git fetch --tags --force origin` 即恢复；真正的轻量 tag 在远端就是提交，补取后仍然判得出。首次推 `v0.1.0` 正是倒在这里（`tag v0.1.0 是轻量 tag`），release workflow 已补该步骤。
+- 发布流水线端到端跑通（2026-12-12，`v0.1.1`）：`exe` job 经 `workflow_call` 产出并上传 artifact；`publish` 的取回步骤打印 `t [tag update] v0.1.1 -> v0.1.1`，门禁通过后建 draft、上传三项、回查名字与体积、转正为 published。同一份源码在 CI 与本机构建出的 wheel，SHA-256 都是 `797de5a9…`，跨机器复现成立；exe 在 CI 上是 6,649,863 字节、本地 6,453,145 字节，差异来自构建环境，符合 D-42。
 
 ## 当前猜想
 
@@ -59,8 +60,8 @@
 | P2 | 输出编码、离线边界与 Python 前提 | 契约 + 入口一行 | 管道与重定向目前按 cp936 输出，中文乱码、非 GBK 字符直接崩；NFR-02 只约束运行期，获取与升级要联网；A-04 应标注「仅 wheel 渠道」 | 已完成，58a494e |
 | P3 | cwd 语义 | 设计 + 契约 | `checkout` 写 cwd、`status` / `clean` 读 cwd；双击 exe 时 cwd 落在安装目录。menu 已按 D-35 固定工作区、按 D-38 对独立可执行文件的安装目录给出提示；双击路径本身仍待 P8 落地后确认 | 已完成，`commands/menu.md`，880eb55 起 |
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
-| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 代码已完成：611faa7、c00c007、7baca59、6f87b89；本地 `gate.py release` 全绿，流水线本身待首次推 tag 才见分晓，规格仍停在「部分实现」 |
-| P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地，7043fb7：README 的「安装」小节给两条路径，「发布」正文给完整步骤 |
+| P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 已完成：611faa7、c00c007、7baca59、6f87b89、a6927be；规格归档 [`spec/archive/release-workflow.md`](../../spec/archive/release-workflow.md)，`v0.1.1` 由流水线发布 |
+| P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地：7043fb7 加安装与发布两节，b2577b5 把运行提前、输出示例独立成节 |
 | P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
 | P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
@@ -106,7 +107,6 @@
 - GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
 - CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
 - Release 附件的匿名可下载性：仓库当前是 private，本轮只能用带 token 的 `gh release download` 验证；转 public 之后再验一次匿名链接。
-- 发布 workflow 在 CI 上的实际表现（`workflow_call` 取 exe、附件回查、draft 转正）：本地只验到 `gate.py release` 全绿，流水线本身要等第一次推 tag 才知道。
 
 ## 结论
 
@@ -114,4 +114,4 @@
 
 本轮新增收敛：P8 已落地——Windows x64 单文件、3.10 构建、exe 不进字节复现、独占控制台等回车、单一构建入口 `gate.py package`、图标 `res/icon.ico`；产品取舍落进 `decisions.md`（D-39–D-43、Q-02、R-06）。待观察：周构建在 runner 上的启动数值、未签名 exe 的拦截反馈。
 
-下一轮新增收敛：P5 与 P6 已落地——`release.yml` 由 tag 触发、`workflow_call` 取 exe、`check/sums.py` 生成 sha256sum 兼容的清单、draft 回查后转正、发布门禁在构建后复核工作树（实测 `uv build` 不改工作树，该检查是回归防线），安装说明落在 README 的「安装」小节与 Release 正文。本地 `gate.py release` 通过，wheel SHA-256 为 `a88634ef…`。取舍落进 `decisions.md`（D-44–D-47、Q-03）；两处未定项另立 S-11、S-12。**P7 仍未开始，S-10 因此保持 Active。**
+下一轮新增收敛：P5 与 P6 已落地——`release.yml` 由 tag 触发、`workflow_call` 取 exe、`check/sums.py` 生成 sha256sum 兼容的清单、draft 回查后转正、发布门禁在构建后复核工作树（实测 `uv build` 不改工作树，该检查是回归防线），安装说明落在 README 的「安装」小节与 Release 正文。`v0.1.1` 由流水线发布，附件三项、回查与转正都通；同一份源码在 CI 与本机构建出的 wheel 哈希一致（`797de5a9…`），跨机器复现成立。取舍落进 `decisions.md`（D-44–D-47、Q-03）；两处未定项另立 S-11、S-12。**P7 仍未开始，S-10 因此保持 Active。**
