@@ -35,6 +35,7 @@
 - 图标定在 `res/icon.ico`：16 / 32 / 48 / 64 / 128 / 256 六档，像素风「草方块 → 箭头 → 文件夹」，透明底；16 档由 32 档最近邻降采样，避免缩成一团。
 - 工具链已锁：`[dependency-groups] build = ["pyinstaller==6.22.3"]`、`[build-system] requires = ["hatchling==1.33.0"]`，都进了 `uv.lock`。
 - `gate.py package` 实测通过：产物 6.2 MiB（上限 15 MiB）、启动中位数 1.112 秒（预热后采样三次，上限 3 秒）、资源版本读回 `0.1.0`、无涉及本程序的缺失模块警告。
+- `uv build` 不改写工作树：本轮实测（2026-12-12）构建 sdist 与 wheel 之后 `git status --porcelain` 为空，`uv.lock` 的包源没有被改写。发布门禁因此在构建后再查一次工作树——今天它是恒真的回归防线，不是修缺陷。
 
 ## 当前猜想
 
@@ -103,7 +104,6 @@
 - 未签名 exe 的 SmartScreen / 杀软误报实际表现：同类项目普遍不签，预期是用户需要点「仍要运行」，但没实测过。
 - GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
 - CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
-- 发布 workflow 在 CI 里跑 `uv build` 是否也会改写 `uv.lock` 的包源：现有 `uv sync --locked` 不写锁，`uv build` 未验证。
 - 仓库的 public / private 状态未确认，影响 Release 附件的获取方式（浏览器下载 vs 需要登录）。
 
 ## 结论

@@ -349,14 +349,14 @@ def _report(problems: list[str]) -> int:
     return 1
 
 
-def worktree_problems() -> list[str]:
+def worktree_problems(prefix: str = "工作树不干净") -> list[str]:
     """发布必须对着一个干净的提交：脏树构建出的东西复现不了。"""
     result = subprocess.run(
         ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True
     )
     if result.returncode != 0:
         return ["git status 失败：不在 git 仓库里？"]
-    return [f"工作树不干净：{line}" for line in result.stdout.splitlines() if line.strip()]
+    return [f"{prefix}：{line}" for line in result.stdout.splitlines() if line.strip()]
 
 
 def head_tags() -> list[tuple[str, str]]:
@@ -477,6 +477,12 @@ def release_stage() -> int:
         if target is None:
             return 1
         problems = smoke_problems(target, Path(tmp), version)
+        if problems:
+            return _report(problems)
+
+        # 构建之后再看一次：`uv build` 若改写了锁文件或带出别的文件，这批产物
+        # 就不对应任何提交，前面的干净检查也管不到——它跑在构建之前。
+        problems = worktree_problems("构建改动了工作树")
         if problems:
             return _report(problems)
 
