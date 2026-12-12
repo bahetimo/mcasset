@@ -4,6 +4,15 @@
 
 ## 快速开始
 
+### 安装
+
+从 [Releases](https://github.com/bahetimo/mcasset/releases) 下载对应附件，两种装法任选其一：
+
+- **有 Python 3.10+**：`pip install mcasset-<版本>-py3-none-any.whl`，装完执行 `mcasset --version` 确认版本与文件名一致。
+- **没有 Python**：取 `mcasset-<版本>-windows-x64.exe`，放进任意目录，双击即用；在终端里也可以直接调用。
+
+资源全部来自本机已安装的游戏版本。工具不联网、不下载，也不写入游戏目录。
+
 ### 开发环境
 
 需要 Python 3.10+ 与 [uv](https://docs.astral.sh/uv/)。
@@ -28,6 +37,17 @@ uv run --no-sync python check/gate.py package        # 构建并判定，约一�
 ```
 
 产物是 `dist/mcasset-<版本>-windows-x64.exe`。这个阶段只回答「这个提交能不能打包、包对不对」：四条冒烟、资源版本读回、体积上限 15 MiB、启动中位数上限 3 秒、缺失模块警告；不判 tag、不查工作树，也不进提交与推送门禁。
+
+### 发布
+
+发布由 tag 触发，两条命令：
+
+```bash
+uv run --no-sync python check/gate.py release          # 全绿之后再打 tag
+git tag -a v<版本> -m "这个版本改了什么" && git push origin v<版本>
+```
+
+推上去之后 `release.yml` 会重跑同一套门禁、汇合独立可执行、生成 `SHA256SUMS` 并建 Release。门禁失败就既没有 Release 也留不下半个 draft；转正之后不允许重跑，要重发得先手动删掉 Release。tag 必须打在 STATUS 已收口的提交上，否则流水线第一步就失败。
 
 ### 运行
 
