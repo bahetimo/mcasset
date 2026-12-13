@@ -24,7 +24,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 1. **`acceptance.md` 的「验收标准」** —— 验收的唯一来源。任何"算不算通过"的问题只在这里回答。
 2. **`contract/`** —— 行为实现的唯一来源。代码里不出现契约未定义的行为。
 3. **`spec/`（`archive/` 除外）** —— 把契约细化到可实现、可测试的程度，并记录当轮的决策。**不替代契约**：涉及契约变化时先回写 `contract/`，再按规格实现。归档的规格是历史记录，不参与判定。
-4. **`architecture.md`、`decisions.md`、`note/`、`STATUS.md`** —— 说明与过程记录，不是契约。
+4. **`acceptance-ledger.md`、`architecture.md`、`decisions.md`、`note/`、`STATUS.md`** —— 说明与过程记录，不是契约。台账记的是「跑过没有、怎么跑过的」，它不定义通过判据，也不参与判定谁对。
 
 两个契约冲突时：验收判据以 `acceptance.md` 为准，行为细节以 `contract/` 为准，并把另一侧改到一致——不允许两边都"差不多对"。
 

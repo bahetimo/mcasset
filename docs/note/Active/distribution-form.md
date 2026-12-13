@@ -63,7 +63,7 @@
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 已完成：611faa7、c00c007、7baca59、6f87b89、a6927be；规格归档 [`spec/archive/release-workflow.md`](../../spec/archive/release-workflow.md)，`v0.1.1` 由流水线发布 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地：7043fb7 加安装与发布两节，b2577b5 把运行提前、输出示例独立成节 |
-| P7 | 验收台账 | 证据 | 42 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 未开始 |
+| P7 | 验收台账 | 证据 | 51 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 部分完成：`docs/acceptance-ledger.md` 落地，commit 阶段只查形状、release 转发执行；auto 34 条已绿 25 条，余 9 条（verify 三条、菜单六条）待补；real 17 条中 42、51 未跑 |
 | P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
 ### P4 发布门禁的取舍（已定）
@@ -116,3 +116,5 @@
 本轮新增收敛：P8 已落地——Windows x64 单文件、3.10 构建、exe 不进字节复现、独占控制台等回车、单一构建入口 `gate.py package`、图标 `res/icon.ico`；产品取舍落进 `decisions.md`（D-39–D-43、Q-02、R-06）。待观察：周构建在 runner 上的启动数值、未签名 exe 的拦截反馈。
 
 下一轮新增收敛：P5 与 P6 已落地——`release.yml` 由 tag 触发、`workflow_call` 取 exe、`check/sums.py` 生成 sha256sum 兼容的清单、draft 回查后转正、发布门禁在构建后复核工作树（实测 `uv build` 不改工作树，该检查是回归防线），安装说明落在 README 的「安装」小节与 Release 正文。`v0.1.1` 由流水线发布，附件三项、回查与转正都通；同一份源码在 CI 与本机构建出的 wheel 哈希一致（`797de5a9…`），跨机器复现成立。取舍落进 `decisions.md`（D-44–D-47、Q-03）；两处未定项另立 S-11、S-12。**P7 仍未开始，S-10 因此保持 Active。**
+
+下一轮（2026-12-13）：P7 的骨架已落地。`acceptance.md` 合并为单表（51 条、判据逐字不变），台账按「结论 / 类型 / 引用 / 复核提交 / 环境」六列记录；门禁分两段——commit 扫编号集合与引用可执行性，release 转发执行 auto 行。只有本地能验的 17 条不写脚本，改为在台账里记方法、实测与「仅本地」三段。门槛据 D-48 扩到全部 51 条。**未完成：auto 余 9 条、real 余 2 条，S-10 保持 Active，1.0.0 未到。**
