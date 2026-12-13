@@ -9,31 +9,31 @@
 | AC-02 | 通过 | real | | 5fa8cd1 | 方法：按清单的 from 字段各取 20 条等距样本，逐条与 jar 与 objects 源文件比 SHA-1；实测：40/40 一致；仅本地：需真实 jar 与 objects；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-03 | 通过 | real | | 5fa8cd1 | 方法：同目录增量切换、另一目录直接检出，比路径集合与内容 SHA-1；实测：两份各 9415 条，内容不同 0；仅本地：需两个 600 MB 量级的工作区；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-04 | 通过 | real | | 5fa8cd1 | 方法：执行前后各记仓库全部文件的路径、体积与 mtime；实测：169705 个文件前后一致，变更 0；仅本地：需真实仓库全量快照；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-05 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-05 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_unknown_version_lists_candidates | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-06 | 通过 | real | | 5fa8cd1 | 方法：全量检出后执行 --only textures，遍历全部产出路径；实测：2272 条全在范围内，范围外残留 0；仅本地：需真实仓库全量检出；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-07 | 通过 | real | | 5fa8cd1 | 方法：读 cfg 输出里每个多实例版本的一致性结论；实测：6 个多实例版本均给出结论且全部一致；仅本地：需真实仓库的同版本多实例；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-08 | 通过 | real | | 5fa8cd1 | 方法：检出与另一版本共用索引的版本，看提示行；实测：3 组共享索引均输出提示；仅本地：需真实仓库的共享索引；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-09 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-10 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-09 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_repeating_the_same_checkout_writes_nothing | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-10 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_non_empty_directory_is_refused | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-11 | 通过 | real | | 5fa8cd1 | 方法：把工作区放在足够深的目录里，使最长清单路径超过 260 字符；实测：绝对路径 339 字符检出成功且内容一致；仅本地：深目录构造依赖本机路径长度与卷映射；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-12 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-13 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-14 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-15 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-12 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_user_changes_survive_a_switch_until_forced | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-13 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_stale_manifest_is_rebuilt | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-14 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_argument_errors_use_the_usage_code | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-15 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_export_matches_checkout | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-16 | 通过 | real | | 5fa8cd1 | 方法：diff 两个共用索引 1.18 的版本（modpack-A 与 modpack-B）；实测：仅多 1 条、同名不同 73 条、相同 9341 条；仅本地：需真实仓库的这对版本；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-17 | 近似 | real | | 5fa8cd1 | 方法：静态扫 src 的网络相关 import，再在运行期看 stderr 有无连接、超时、代理消息；实测：0 处网络 import，stderr 无相关消息；近似：未真正断网，只证明了无网络调用路径；仅本地：需要可控的断网环境；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-18 | 通过 | real | | 5fa8cd1 | 方法：空目录检出 5 秒后强杀进程，检查 .mcasset 与 state.json，再重跑两次；实测：state.json 不存在，重跑成功，再跑四类计数全 0；仅本地：需 600 MB 量级检出与真实时序；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-19 | 通过 | real | | 5fa8cd1 | 方法：合成仓库放一个 256 MB 单文件，轮询子进程峰值工作集；实测：峰值 10.1 MB（限 128 MB）；仅本地：依赖 Windows 进程计数器；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-20 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-20 | 通过 | auto | tests/acceptance/test_paths_version_acceptance.py::test_chinese_and_space_paths_work | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-21 | 通过 | real | | 5fa8cd1 | 方法：机械盘上三组计时（首次检出、零差异重复、收窄后切回全量）；实测：45.1 / 1.8 / 42.8 秒，限 60 / 10 / 60；仅本地：需机械盘与真实仓库；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-22 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-23 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-24 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-25 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-26 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-27 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-28 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
-| AC-29 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-22 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_adopt_overwrites_same_path_files_only | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-23 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_dry_run_writes_nothing | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-24 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_rebuild_flag_forces_manifest_rebuild | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-25 | 通过 | auto | tests/acceptance/test_paths_version_acceptance.py::test_parent_directory_escapes_are_refused | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-26 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_workspace_export_uses_the_snapshot | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-27 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_workspace_export_reports_changes_and_missing | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-28 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_workspace_export_without_snapshot_is_refused | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-29 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_export_output_collisions_and_unsafe_paths | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-30 | 通过 | real | | 5fa8cd1 | 方法：对共用索引但 jar 不同的版本对查询差异；实测：同名不同 73 条，未被同索引短路；仅本地：需真实仓库的这对版本；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-31 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-32 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
@@ -41,13 +41,13 @@
 | AC-34 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-35 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-36 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
-| AC-37 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-37 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_status_counts_only_real_changes | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-38 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
-| AC-39 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-39 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_clean_removes_resources_and_keeps_user_files,tests/acceptance/test_status_clean_acceptance.py::test_clean_keeps_changed_files_until_forced | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-40 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-41 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-42 | 未验证 | real | | 5fa8cd1 | 待跑：缺本机环境（需 junction 与外部目录，尚未跑） |
-| AC-43 | 未验证 | auto | | 5fa8cd1 | 待跑：用例未落地 |
+| AC-43 | 通过 | auto | tests/acceptance/test_paths_version_acceptance.py::test_version_is_visible | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-44 | 通过 | real | | 5fa8cd1 | 方法：-X utf8=0 且把 --help 重定向到文件，再按 UTF-8 严格解码；实测：可解码、无 BOM、含中文，错误消息同为 UTF-8；仅本地：需真实控制台的代码页 936 与 PyInstaller 产物；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-45 | 未验证 | auto | | 5fa8cd1 | 待跑：缺交互 |
 | AC-46 | 未验证 | auto | | 5fa8cd1 | 待跑：缺交互 |
