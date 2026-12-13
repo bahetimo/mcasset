@@ -47,3 +47,16 @@ def build_repo(root: Path, *, instance: str = "Vanilla") -> Path:
         .add_instance("Modern", client_version="1.21.8", index="26", jar_files=JAR_V2)
         .build()
     )
+
+
+def build_many(root: Path, count: int) -> Path:
+    """造 `count` 个对象，用来验证「超过 20 行就截断」这类规模判据。"""
+    objects = {
+        f"minecraft/textures/block/tile{i:02d}.png": f"tile-{i}".encode() for i in range(count)
+    }
+    return (
+        RepoFactory(root)
+        .add_index("5", objects)
+        .add_instance("Vanilla", client_version="1.20.1", index="5", jar_files={})
+        .build()
+    )

@@ -35,17 +35,17 @@
 | AC-28 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_workspace_export_without_snapshot_is_refused | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-29 | 通过 | auto | tests/acceptance/test_export_acceptance.py::test_export_output_collisions_and_unsafe_paths | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-30 | 通过 | real | | 5fa8cd1 | 方法：对共用索引但 jar 不同的版本对查询差异；实测：同名不同 73 条，未被同索引短路；仅本地：需真实仓库的这对版本；Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-31 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
-| AC-32 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
-| AC-33 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
+| AC-31 | 通过 | auto | tests/acceptance/test_diff_acceptance.py::test_workspace_diff_classifies_and_stays_read_only | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-32 | 通过 | auto | tests/acceptance/test_diff_acceptance.py::test_workspace_diff_infers_the_subpackage | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-33 | 通过 | auto | tests/acceptance/test_diff_acceptance.py::test_cross_1_13_hint_follows_the_diff | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-34 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-35 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-36 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
 | AC-37 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_status_counts_only_real_changes | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-38 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
+| AC-38 | 通过 | auto | tests/acceptance/test_boundaries_acceptance.py::test_status_boundaries | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-39 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_clean_removes_resources_and_keeps_user_files,tests/acceptance/test_status_clean_acceptance.py::test_clean_keeps_changed_files_until_forced | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-40 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
-| AC-41 | 未验证 | auto | | 5fa8cd1 | 待跑：缺契约细节 |
+| AC-40 | 通过 | auto | tests/acceptance/test_boundaries_acceptance.py::test_clean_boundaries | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-41 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_clean_dry_run_reports_without_deleting,tests/acceptance/test_boundaries_acceptance.py::test_clean_truncates_and_keeps_a_non_empty_marker | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-42 | 未验证 | real | | 5fa8cd1 | 待跑：缺本机环境（需 junction 与外部目录，尚未跑） |
 | AC-43 | 通过 | auto | tests/acceptance/test_paths_version_acceptance.py::test_version_is_visible | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-44 | 通过 | real | | 5fa8cd1 | 方法：-X utf8=0 且把 --help 重定向到文件，再按 UTF-8 严格解码；实测：可解码、无 BOM、含中文，错误消息同为 UTF-8；仅本地：需真实控制台的代码页 936 与 PyInstaller 产物；Windows 11 / Python 3.10 / 2026-12-13 |
