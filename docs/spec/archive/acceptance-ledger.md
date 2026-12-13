@@ -1,8 +1,9 @@
 # acceptance-ledger 实现规格
 
 - 轮次：2026-12-13
-- 状态：待实现
+- 状态：部分实现
 - 上位契约：`docs/acceptance.md` 的「验收标准」「追溯矩阵」；`docs/README.md` 的「权威层级」；`AGENTS.md` 的「文档记录规范」「版本管理」
+- 归档说明：2026-12-13 起本文件归入 `archive/`，正文按写作时点理解；现行契约见 [`docs/acceptance.md`](../../acceptance.md) 与 [`docs/contract/`](../../contract/README.md)。未勾项：auto 剩余 9 条用例（verify 三条、菜单六条）、real 2 条实测（链接包含、独立可执行），以及依赖它们的两条完成判据。
 - 定位：把 51 条 AC 从「定义」变成「可复核的记录」，并定下记录形状与门禁分工。**不新增验收判据**：算不算通过仍只在 `acceptance.md` 回答，本文件只管记录怎么存、怎么查、怎么被门禁转发。
 
 ## 1. 范围
