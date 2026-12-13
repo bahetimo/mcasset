@@ -46,7 +46,7 @@
 | AC-39 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_clean_removes_resources_and_keeps_user_files,tests/acceptance/test_status_clean_acceptance.py::test_clean_keeps_changed_files_until_forced | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-40 | 通过 | auto | tests/acceptance/test_boundaries_acceptance.py::test_clean_boundaries | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-41 | 通过 | auto | tests/acceptance/test_status_clean_acceptance.py::test_clean_dry_run_reports_without_deleting,tests/acceptance/test_boundaries_acceptance.py::test_clean_truncates_and_keeps_a_non_empty_marker | c72a38f | Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-42 | 未验证 | real | | 5fa8cd1 | 待跑：缺本机环境（需 junction 与外部目录，尚未跑） |
+| AC-42 | 通过 | real | | 5e62fb9 | 方法：合成仓库的工作区预建 assets/minecraft/textures 指向外部空目录的 junction，加 --adopt 检出；把状态记录所在的 block 目录移到外部目录并在原位置建 junction，执行 clean 与 clean --dry-run；把 .mcasset 移到外部目录并在原位置建 junction，执行检出与清理；实测：检出 8、外部新增 0、未创建 .mcasset；清理均 11、外部文件内容与 mtime 不变、外部 state 未改写；仅本地：需本机 junction 与外部目录；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-43 | 通过 | auto | tests/acceptance/test_paths_version_acceptance.py::test_version_is_visible | 7cb5157 | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-44 | 通过 | real | | 5fa8cd1 | 方法：-X utf8=0 且把 --help 重定向到文件，再按 UTF-8 严格解码；实测：可解码、无 BOM、含中文，错误消息同为 UTF-8；仅本地：需真实控制台的代码页 936 与 PyInstaller 产物；Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-45 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_menu_first_run_configures_and_accepts_launch_dir | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
@@ -55,4 +55,4 @@
 | AC-48 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_menu_validates_fields_in_place_without_running_commands | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-49 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_menu_retry_reuses_inputs_and_succeeds_with_adopt,tests/acceptance/test_menu_acceptance.py::test_menu_declining_retry_keeps_failure_code | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-50 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_no_args_with_piped_stdin_prints_help,tests/acceptance/test_menu_acceptance.py::test_menu_pipe_reads_to_end_and_keeps_last_code,tests/acceptance/test_menu_acceptance.py::test_menu_help_does_not_enter_menu | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
-| AC-51 | 未验证 | real | | 5fa8cd1 | 待跑：缺本机环境（需独立可执行文件与新建控制台，尚未跑） |
+| AC-51 | 通过 | real | | 5e62fb9 | 方法：用独立可执行文件在新建控制台（等效双击）于空目录执行 status，回车关闭；在 cmd 窗口执行同一文件；以空管道执行 --version；实测：新建控制台显示「按回车退出……」并停留，回车后退出码 1；cmd 中无提示且立即返回，退出码 1；管道下 --version 立即输出 mcasset 0.1.1、退出 0；仅本地：需独立可执行文件与真实控制台；Windows 11 / Python 3.10 / 2026-12-13 |
