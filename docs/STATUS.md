@@ -32,15 +32,16 @@
 | `15cd30e` | 回写：`AGENTS.md` 的版本号口径与文档表、`docs/README.md` 的地图与权威层级、`decisions.md` 的 D-48–D-52、S-10 的 P7 状态 |
 | `93810b5` | 规格按「部分实现」归档，未勾项在归档说明里逐条标出 |
 | `f752e23` | 验收用例包内加 autouse 夹具，默认隔离 `MCASSET_HOME`（本轮漏过一次，把既有 diff 用例带红） |
+| `96df692` | 修 `execute()`：先拦「未验证 / 不通过」的结论，再跑用例——原先这类行会被静默跳过，release 能带着空证据通过 |
 | 本文件 | 整体重写 |
 
 ## 结束后
 
-- HEAD：`f752e23`（本文件提交的父提交）
+- HEAD：`96df692`（本文件提交的父提交）
 - 工作区：干净；`dist/` 与 `ignore/acceptance-run/` 是构建产物与本地草稿，不进 git
-- 测试：`pytest -q` → 784 passed, 6 skipped；`pytest -m gate -q` → 308 passed, 1 skipped
+- 测试：`pytest -q` → 784 passed, 6 skipped；`pytest -m gate -q` → 309 passed, 1 skipped
 - 核对：
-  - `gate.py commit` 通过；`shape()` 在真实台账上返回 0 条违规
+  - `gate.py commit` 通过；`shape()` 在真实台账上返回 0 条违规；`execute()` 返回 1 并列出 11 条未验证（9 auto + 2 real）；`execute()` 返回 1 并列出 11 条未验证（9 auto + 2 real）
   - 台账 51 行、编号与 `acceptance.md` 完全一致：auto 34（通过 25、未验证 9）、real 17（通过 15、近似 1、未验证 2）
   - **`gate.py release` 现在会失败**，因为 9 条 auto 仍是「未验证」——这是判据要的行为，不是回归；本轮因此没有跑 release
   - 版本号未动（`0.1.1`）
