@@ -39,6 +39,8 @@
 - `actions/checkout` 会把触发用的 tag ref 覆盖成轻量 ref：它先按 `refs/tags/*` 取一次，再为「检出确切的 SHA」用 `+<sha>:refs/tags/<tag>` 补取一次，后者的 `+` 强制把同名 ref 改成直接指向提交，annotated 对象被甩掉。因此 CI 里 `git cat-file -t <tag>` 返回 `commit`、`%(contents)` 退化成提交信息。本地复现与修复均已验证：补一条 `git fetch --tags --force origin` 即恢复；真正的轻量 tag 在远端就是提交，补取后仍然判得出。首次推 `v0.1.0` 正是倒在这里（`tag v0.1.0 是轻量 tag`），release workflow 已补该步骤。
 - 发布流水线端到端跑通（2026-12-12，`v0.1.1`）：`exe` job 经 `workflow_call` 产出并上传 artifact；`publish` 的取回步骤打印 `t [tag update] v0.1.1 -> v0.1.1`，门禁通过后建 draft、上传三项、回查名字与体积、转正为 published。同一份源码在 CI 与本机构建出的 wheel，SHA-256 都是 `797de5a9…`，跨机器复现成立；exe 在 CI 上是 6,649,863 字节、本地 6,453,145 字节，差异来自构建环境，符合 D-42。
 - 原生命令的输出在 PowerShell 里是「每行一个元素」的数组：`$m = git for-each-ref …` 拿到的是 `System.Object[]`，把它直接传给 `String.Replace` 会被按空格拼成一行，段内换行全丢。`v0.1.1` 的 Release 正文因此把「变更」整段压成一行，渲染成了一大段；显式按 LF 拼回去（`-join` 加换行符）才还原。另有一层麻烦：本机 PowerShell 5.1 把 UTF-8 的原生输出按 GBK 解码，双字节还会吃掉换行字节，pwsh 7 上没有——同一段脚本在两种宿主上的表现不一致，本地复现只能验结构、不能验中文。
+- AC-42 实测（2026-12-13）：合成仓库三组 junction 场景全过——fresh 工作区预建 textures junction 后检出退出 8、外部新增 0、未创建 `.mcasset`；block 目录换成外部 junction 后 `clean` 与 `--dry-run` 均退出 11、外部文件内容与 mtime 不变；`.mcasset` 换成外部 junction 后检出退出 8、两次清理退出 11、外部 state 未改写。
+- AC-51 实测（2026-12-13）：独立可执行文件在新建控制台显示「错误：当前目录不是已检出的工作区。」与「按回车退出……」，回车后退出码 1；cmd 窗口内同一命令 0.99 秒返回、退出码 1；空管道 `--version` 0.72 秒输出 `mcasset 0.1.1`、退出 0。真控制台的中文显示正常，PEP 528 的推断在 PyInstaller 下成立。
 
 ## 当前猜想
 
@@ -63,7 +65,7 @@
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 已完成：611faa7、c00c007、7baca59、6f87b89、a6927be；规格归档 [`spec/archive/release-workflow.md`](../../spec/archive/release-workflow.md)，`v0.1.1` 由流水线发布 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地：7043fb7 加安装与发布两节，b2577b5 把运行提前、输出示例独立成节 |
-| P7 | 验收台账 | 证据 | 51 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 部分完成：`docs/acceptance-ledger.md` 落地，commit 阶段只查形状、release 转发执行；auto 34 条已全部通过（S-13，6a52c43）；real 17 条中 14 通过、1 近似，余 AC-42、AC-51 未验证 |
+| P7 | 验收台账 | 证据 | 51 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 已完成，543dcda：`docs/acceptance-ledger.md` 全部 51 行为通过或近似；AC-42、AC-51 已实测并转通过，AC-17 保留近似 |
 | P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
 ### P4 发布门禁的取舍（已定）
@@ -99,11 +101,10 @@
 - P1、P2 已完成；P3 由 menu 落地。三者都不再阻塞后续。
 - P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4 与 P8 的构建入口，已完成。
 - P6 与 P8 可以并行：前者是文档，后者是打包工程；P6 实际随 P5 一起落地。
-- P7 贯穿始终，不阻塞开发，但阻塞「宣布 1.0.0」。
+- P7 已完成（见「发布前置草案」）；1.0.0 只剩版本号与发布时点决策。
 
 ## 待验证
 
-- 真控制台（双击 exe 或 cmd 窗口，stdout 是 console handle）的中文显示：管道与重定向已实测 UTF-8 正常，console handle 仍只按 PEP 528 推断为 UTF-8 + WriteConsoleW，PyInstaller console 模式下是否完全继承待实测。
 - 未签名 exe 的 SmartScreen / 杀软误报实际表现：同类项目普遍不签，预期是用户需要点「仍要运行」，但没实测过。
 - GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
 - CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
@@ -111,10 +112,8 @@
 
 ## 结论
 
-（未解决）
+P1–P8 已全部落地：`--version`、输出编码与离线边界、cwd 语义、发布门禁、发布 workflow、安装文档、独立可执行构建与验收台账都已完成。`v0.1.1` 由流水线发布，附件三项、draft 回查与转正都通，wheel 跨机复现成立；相关取舍见 `decisions.md` 的 D-39–D-47、Q-02、Q-03。
 
-P1–P6 与 P8 已落地：`--version`、输出编码与离线边界、cwd 语义、发布门禁、发布 workflow、安装文档与独立可执行构建都已完成。`v0.1.1` 由流水线发布，附件三项、draft 回查与转正都通，wheel 跨机复现成立；相关取舍见 `decisions.md` 的 D-39–D-47、Q-02、Q-03。
+P7 已完成（`543dcda`）：51 条 AC 全部为「通过」或「近似」，AC-42 与 AC-51 已实测转通过，AC-17 保留「近似」并写明未真断网。台账层面不再阻塞发布；余下是 1.0.0 的版本号与发布时点，**S-10 在 1.0.0 发布前保持 Active**。
 
-P7 是唯一未完成的发布前置：auto 34 条已全部通过，real 17 条中 14 通过、1 近似，余 AC-42（链接包含）与 AC-51（独立可执行文件退出等待）未验证（台账见 `6a52c43`）。发布门禁仍被这两条挡住，**S-10 保持 Active，1.0.0 未到**。
-
-其余观察项按「待验证」小节继续跟踪：真控制台中文显示、未签名 exe 的拦截、CI runner 启动、国内可达性，以及转 public 后的匿名下载。
+其余观察项按「待验证」小节继续跟踪：未签名 exe 的拦截、CI runner 启动、国内可达性，以及转 public 后的匿名下载。
