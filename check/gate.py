@@ -438,6 +438,9 @@ def release_stage() -> int:
     code = push()
     if code:
         return code
+    code = acceptance.execute()
+    if code:
+        return code
     version = kit.declared_version()
     if version is None:
         return _report(["找不到版本号：pyproject.toml 缺少 version"])
