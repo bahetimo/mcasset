@@ -192,6 +192,11 @@ def test_unknown_commit_is_reported() -> None:
     assert not acceptance.is_ancestor(acceptance.ROOT, "0" * 40)
 
 
+def test_unfinished_row_blocks_a_release(tree: Path) -> None:
+    write(tree, row("AC-01", conclusion="未验证", refs="", note="待跑：缺交互"))
+    assert acceptance.execute(tree) == 1
+
+
 def test_failing_case_turns_the_row_red(tree: Path) -> None:
     write(tree, row("AC-01", refs="tests/test_failing.py::test_broken"))
     assert acceptance.execute(tree) == 1

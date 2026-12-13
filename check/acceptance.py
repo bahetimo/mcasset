@@ -210,6 +210,13 @@ def execute(root: Path | None = None) -> int:
     if code:
         return code
     parsed, _problems = ledger_rows(base)
+    blocked = [
+        f"{row['编号']} 的结论是「{row['结论']}」，发布前必须转成通过或近似"
+        for row in parsed
+        if row["结论"] in ("不通过", "未验证")
+    ]
+    if blocked:
+        return _report(blocked)
     failed: list[str] = []
     for row in parsed:
         if row["类型"] != "auto":
