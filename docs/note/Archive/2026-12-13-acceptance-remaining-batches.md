@@ -1,8 +1,9 @@
 # 验收台账剩下的两批用例未落地
 
 - 编号：S-13
-- 状态：Active
+- 状态：Archived
 - 提出：2026-12-13
+- 归档：2026-12-13
 - 关联：AC-34、AC-35、AC-36、AC-45–AC-50、S-10；`docs/acceptance-ledger.md`、`check/acceptance.py`、`tests/acceptance/`、`tests/test_cli_menu.py`
 
 ## 已知事实
@@ -23,10 +24,12 @@
 
 ## 待验证
 
-- 菜单批在 pytest 里替换 `sys.stdin` 后，`menu` 的「读到结束按正常退出」与「退出码取最后一次子命令」两条判据能否同时成立。
-- `--total` 的缓存来自 `MCASSET_HOME` 下的清单目录；五步之间如何清场才不串味（现有 autouse 夹具只保证隔离到临时目录，不保证同一条用例内部的分步隔离）。
-- 构造「无法打开的 jar」时，是写一个语法正确的 zip 再截断，还是写非 zip 的字节——两种破坏在 `verify` 里是否都归「无法读取」。
+- ~~菜单批在 pytest 里替换 `sys.stdin` 后，`menu` 的「读到结束按正常退出」与「退出码取最后一次子命令」两条判据能否同时成立。~~ 能。`list` 后输入结束退出 0；`status` 在空目录先退出 1、再遇到输入结束，菜单退出 1。注意退出码 1 会先触发重试提示，脚本要显式答 `n` 才能继续。
+- ~~`--total` 的缓存来自 `MCASSET_HOME` 下的清单目录；五步之间如何清场才不串味。~~ 五步拆成五条用例，各自新建合成仓库与临时 home，不共享清单缓存；空缓存那步直接删光 `manifests/*.json`。
+- ~~构造「无法打开的 jar」时，是写一个语法正确的 zip 再截断，还是写非 zip 的字节。~~ 两种都归「版本 jar 无法打开」、退出 8；用例用非 zip 字节，最直接。
 
 ## 结论
 
-（未解决）
+已落地并归档。verify 批 10 条（AC-34 一条、AC-35 五步、AC-36 四条）与菜单批 12 条（AC-45～AC-50）进入 `tests/acceptance/`，台账九行转「通过」并填引用；规格见 `docs/spec/archive/acceptance-verify-menu.md`。
+
+契约已足够写判据，没有回写 `contract/`；实现也没有改动。AC-42、AC-51 仍是 real「未验证」，`gate.py release` 继续被这两条挡住，不在本条目范围内。
