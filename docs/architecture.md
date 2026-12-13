@@ -193,6 +193,7 @@ check/
   docs.py        文档引用检查：路径、符号、链接、标题、编号
   docformat.py   文档格式检查：note/spec/STATUS 骨架与状态、清单一致性
   docfacts.py    文档事实检查：目录树与退出码
+  acceptance.py  验收台账：扫描编号集合、校验形状、转发执行 auto 行
   test_*.py      结构、注释、常量、文档与版本检查，以及验证检查本身的元测试
 res/
   icon.ico       独立可执行文件的图标（16 / 32 / 48 / 64 / 128 / 256 六档）

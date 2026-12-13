@@ -30,6 +30,7 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as distribution_version
 from pathlib import Path
 
+import acceptance
 import kit
 import package
 import release
@@ -115,7 +116,7 @@ def dead_code() -> int:
 
 
 def commit() -> int:
-    for step in (lint, formatting, gate_tests):
+    for step in (lint, formatting, gate_tests, acceptance.shape):
         code = step()
         if code:
             return code
