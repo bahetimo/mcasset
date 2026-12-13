@@ -1,9 +1,10 @@
 # 验收补测：verify 与引导菜单 实现规格（FR-08、FR-11）
 
 - 轮次：2026-12-13
-- 状态：待实现
+- 状态：已实现
 - 上位契约：`docs/contract/commands/verify.md` 的「判定顺序」「校验内容」「输出」「只读保证」「退出码」；`docs/contract/commands/menu.md` 的「启动检查」「工作区」「参数校验与重试」「危险操作确认」「输出与退出码」「非交互与管道」；`docs/acceptance.md` 的「验收标准」AC-34–AC-36、AC-45–AC-50
 - 定位：把台账里剩下 9 条 `auto` 条目的验收方法落成可执行用例，并回填台账。不改产品行为，不新增判据；算不算通过仍只看 `docs/acceptance.md`，行为细节仍只看 `docs/contract/`。
+- 归档说明：2026-12-13 起本文件归入 `archive/`，正文按写作时点理解；现行契约见 `docs/contract/commands/verify.md` 与 `docs/contract/commands/menu.md`。未勾项：`gate.py push` 校验与 STATUS 收口在本规格归档之后完成。
 
 ## 1. 范围
 
@@ -295,10 +296,10 @@ class _Terminal(io.StringIO):
 
 ## 10. 完成判据
 
-- [ ] 本规格先提交，后续实现按第 8 节的顺序拆分。
-- [ ] verify 批十个用例与菜单批十二个用例在本机（Windows 11 / Python 3.10）全部通过。
-- [ ] 台账 AC-34、35、36、45～50 九行结论为「通过」，引用可被 `pytest --collect-only` 收集，复核提交是真实用例提交。
-- [ ] S-13 已移入 `docs/note/Archive/2026-12-13-acceptance-remaining-batches.md`，结论写完三个待验证点的答案。
-- [ ] 本规格状态改「已实现」并移入 `docs/spec/archive/`，归档说明写明日期、按写作时点理解、现行契约位置与未勾项（无则写「无未勾项」）。
+- [x] 本规格先提交，后续实现按第 8 节的顺序拆分。
+- [x] verify 批十个用例与菜单批十二个用例在本机（Windows 11 / Python 3.10）全部通过。
+- [x] 台账 AC-34、35、36、45～50 九行结论为「通过」，引用可被 `pytest --collect-only` 收集，复核提交是真实用例提交。
+- [x] S-13 已移入 `docs/note/Archive/2026-12-13-acceptance-remaining-batches.md`，结论写完三个待验证点的答案。
+- [x] 本规格状态改「已实现」并移入 `docs/spec/archive/`，归档说明写明日期、按写作时点理解、现行契约位置与未勾项（无则写「无未勾项」）。
 - [ ] `gate.py commit` 与 `gate.py push` 通过；`STATUS.md` 五节齐全并收口。
-- [ ] `src/` 没有任何改动。
+- [x] `src/` 没有任何改动。
