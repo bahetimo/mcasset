@@ -42,6 +42,7 @@
 | S-10 | distribution-form | 构建分发形态与发布前置尚未定 |
 | S-11 | build-provenance | 构建来源证明的引入时机未定 |
 | S-12 | tag-check-before-push | 发布 tag 的合规检查能否前置到推送前未定 |
+| S-13 | acceptance-remaining-batches | 验收台账剩下的两批用例未落地 |
 
 ## 每个文件的格式
 
