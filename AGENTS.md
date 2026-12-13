@@ -26,6 +26,7 @@ CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify`
 | 文件 | 内容 | 地位 |
 |---|---|---|
 | `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-51）、追溯矩阵 | 验收的唯一来源 |
+| `docs/acceptance-ledger.md` | 逐条 AC 的通过记录：结论、证据类型、引用、复核提交、环境 | 证据：只记结论与指针，不复制判据 |
 | `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
 

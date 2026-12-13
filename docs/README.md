@@ -9,6 +9,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | 文件 | 内容 | 性质 |
 |---|---|---|
 | [`acceptance.md`](acceptance.md) | 非功能判据、**验收标准**、追溯矩阵 | 契约：验收的唯一来源 |
+| [`acceptance-ledger.md`](acceptance-ledger.md) | 逐条 AC 的通过记录：结论、证据类型、引用、复核提交、环境 | 记录：验收证据，不是判据 |
 | [`contract/`](contract/README.md) | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 契约：实现的唯一来源 |
 | [`decisions.md`](decisions.md) | 产品边界（NG）、外部约束（C）、已验证的前提（A）、设计决策（D）、被否决方案（X）、待决策（Q）与风险（R） | 说明 |
 | [`architecture.md`](architecture.md) | 模块分层、数据流、数据落点 | 说明 |
