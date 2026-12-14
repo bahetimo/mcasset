@@ -1,9 +1,10 @@
 # 检出空目录清理 实现规格（FR-04、FR-05）
 
 - 轮次：2026-12-14
-- 状态：待实现
+- 状态：已实现
 - 上位契约：`docs/contract/checkout-model.md` 的「检出计划的构成」「写入顺序与原子性」「范围限定规则」「路径安全」；`docs/contract/commands/checkout.md` 的「目录状态判定」「路径安全」「--dry-run 输出」「接管提示」；`docs/contract/data-model.md` 的「工作区状态」「schema 兼容规则」「文件损坏处理」；`docs/contract/commands/clean.md` 的「空目录」；`docs/contract/errors.md` 的「错误码」「消息规范」；`docs/acceptance.md` 的验收标准（FR-04、FR-05）
 - 定位：把「检出后清理空目录、一次性清理历史遗留空目录、状态标记与失败语义」细化到可实现、可断言的程度。不替代契约：行为以契约与验收为准，涉及契约变化先按「需要回写的权威文档」回写。
+- 归档说明：2026-12-14 起本文件归入 `archive/`，正文保留原样，按写作时点理解；现行契约见 `docs/contract/checkout-model.md` 与 `docs/contract/commands/checkout.md`。
 
 ## 1. 范围
 
@@ -243,12 +244,12 @@ tests/test_workspace_compare.py（改） — iter_files 迁到 walk 后同步
 
 ## 10. 完成判据
 
-- [ ] 第 5 节列出的契约、数据模型、错误码、决策、验收、架构与 AGENTS 已回写，且文档检查通过。
-- [ ] 状态字段 `empty_dirs_pruned` 的读取、缺省、类型错误、写入与 `differs` 比较已实现并通过 T16。
-- [ ] 父链候选、排序、去重、错误分类与链接跳过已实现并通过 T1–T8、T15、T18。
-- [ ] 一次性遗留扫描的触发条件、遍历顺序、不跟随链接、只扫一次已实现并通过 T9–T14。
-- [ ] 输出与 `tests/golden/` 无变化，`--dry-run` 不动目录与状态。
-- [ ] 第 7 节测试清单全部落地并通过；`uv run python check/gate.py push` 通过。
-- [ ] 对受影响的 `checkout` 做一次手工冒烟：范围收窄后空目录消失，重复检出状态不重写。
-- [ ] 本文件状态改为「已实现」，全部判据勾选后移入 `docs/spec/archive/` 并补归档说明。
-- [ ] 任务收口：全部提交后整体重写 `STATUS.md`，不 `amend` 回填。
+- [x] 第 5 节列出的契约、数据模型、错误码、决策、验收、架构与 AGENTS 已回写，且文档检查通过。
+- [x] 状态字段 `empty_dirs_pruned` 的读取、缺省、类型错误、写入与 `differs` 比较已实现并通过 T16。
+- [x] 父链候选、排序、去重、错误分类与链接跳过已实现并通过 T1–T8、T15、T18。
+- [x] 一次性遗留扫描的触发条件、遍历顺序、不跟随链接、只扫一次已实现并通过 T9–T14。
+- [x] 输出与 `tests/golden/` 无变化，`--dry-run` 不动目录与状态。
+- [x] 第 7 节测试清单全部落地并通过；`uv run python check/gate.py push` 通过。
+- [x] 对受影响的 `checkout` 做一次手工冒烟：范围收窄后空目录消失，重复检出状态不重写。
+- [x] 本文件状态改为「已实现」，全部判据勾选后移入 `docs/spec/archive/` 并补归档说明。
+- [x] 任务收口：全部提交后整体重写 `STATUS.md`，不 `amend` 回填。
