@@ -43,6 +43,7 @@
 | S-11 | build-provenance | 构建来源证明的引入时机未定 |
 | S-12 | tag-check-before-push | 发布 tag 的合规检查能否前置到推送前未定 |
 | S-13 | acceptance-remaining-batches | 验收台账剩下的两批用例未落地 |
+| S-14 | state-scope-for-status | state.json 记录检出范围以支撑 status 展示 |
 
 ## 每个文件的格式
 
