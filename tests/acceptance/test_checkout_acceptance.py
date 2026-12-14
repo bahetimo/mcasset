@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from helpers.acceptance_cli import run
 from helpers.acceptance_repo import JAR_V1
+from helpers.links import dir_link
+from mcasset import paths as mc_paths
 from mcasset.errors import (
     EXIT_DIR_CONFLICT,
     EXIT_NOT_CONFIGURED,
@@ -178,3 +180,109 @@ def test_rebuild_flag_forces_manifest_rebuild(
     assert manifest.stat().st_mtime_ns != before
     after = json.loads((ws / ".mcasset" / "state.json").read_text(encoding="utf-8"))
     assert sorted(after["files"]) == files
+
+
+def test_checkout_prunes_empty_dirs_and_protects_changes(
+    repo: Path, ws: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
+    state_file = ws / ".mcasset" / "state.json"
+    before = state_file.stat().st_mtime_ns
+
+    code, _out, _err = run(capsys, "checkout", "1.20.1", "--only", "textures", "--dry-run")
+    assert code == EXIT_OK
+    assert (ws / "assets/minecraft/sounds").is_dir()
+    assert (ws / "assets/minecraft/lang").is_dir()
+    assert state_file.stat().st_mtime_ns == before
+
+    edited = ws / "assets/minecraft/sounds/a.ogg"
+    edited.write_bytes(b"edited-longer")
+    note = ws / "assets/minecraft/lang/notes.txt"
+    note.write_text("mine", encoding="utf-8")
+    code, out, _err = run(capsys, "checkout", "1.20.1", "--only", "textures")
+    assert code == EXIT_OK
+    assert "跳过 1 个" in out
+    assert edited.read_bytes() == b"edited-longer"
+    assert (ws / "assets/minecraft/sounds").is_dir()
+    assert note.read_text(encoding="utf-8") == "mine"
+    assert (ws / "assets/minecraft/lang").is_dir()
+
+    code, out, _err = run(capsys, "checkout", "1.20.1", "--only", "textures", "--force")
+    assert code == EXIT_OK
+    assert not edited.exists()
+    assert not (ws / "assets/minecraft/sounds").exists()
+    assert note.exists()
+
+
+def test_checkout_empty_scope_leaves_only_marker(
+    repo: Path, ws: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
+
+    code, _out, _err = run(capsys, "checkout", "1.20.1", "--only", "missing")
+
+    assert code == EXIT_OK
+    assert not (ws / "assets").exists()
+    assert (ws / ".mcasset").is_dir()
+
+
+def test_legacy_empty_dirs_are_swept_once(
+    repo: Path, ws: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
+    state_file = ws / ".mcasset" / "state.json"
+    payload = json.loads(state_file.read_text(encoding="utf-8"))
+    payload.pop("empty_dirs_pruned", None)
+    state_file.write_text(json.dumps(payload), encoding="utf-8")
+    orphan = ws / "assets/minecraft/orphan/empty"
+    orphan.mkdir(parents=True)
+    outside = tmp_path / "outside-sweep"
+    (outside / "outside-empty").mkdir(parents=True)
+    dir_link(ws / "assets/minecraft/linked", outside)
+
+    code, _out, _err = run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert not (ws / "assets/minecraft/orphan").exists()
+    assert (outside / "outside-empty").is_dir()
+    assert (ws / "assets/minecraft/linked").is_dir()
+    saved = json.loads(state_file.read_text(encoding="utf-8"))
+    assert saved["empty_dirs_pruned"] is True
+
+    fresh = ws / "assets/minecraft/user-empty"
+    fresh.mkdir()
+    before = state_file.stat().st_mtime_ns
+    code, _out, _err = run(capsys, "checkout", "1.20.1")
+    assert code == EXIT_OK
+    assert fresh.is_dir()
+    assert state_file.stat().st_mtime_ns == before
+
+
+def test_directory_delete_failure_is_partial_failure(
+    repo: Path, ws: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
+    keep = ws / "assets/minecraft/textures/block/keep.txt"
+    keep.write_text("mine", encoding="utf-8")
+    state_file = ws / ".mcasset" / "state.json"
+    state_before = state_file.read_bytes()
+    original = mc_paths.remove_dir
+
+    def fake(target: object) -> None:
+        if str(target).replace("\\", "/").endswith("assets/minecraft/textures/item"):
+            raise PermissionError(13, "denied")
+        original(target)
+
+    monkeypatch.setattr(mc_paths, "remove_dir", fake)
+
+    code, _out, err = run(capsys, "checkout", "1.20.1", "--only", "lang")
+
+    assert code == 8
+    assert "assets/minecraft/textures/item" in err
+    assert "状态记录未更新" in err
+    assert keep.read_text(encoding="utf-8") == "mine"
+    assert state_file.read_bytes() == state_before

@@ -236,3 +236,26 @@ def test_marker_junction_blocks_checkout_and_clean(
     assert code == EXIT_CORRUPT
     assert ".mcasset/state.json" in err
     assert (outside / workspace.STATE_NAME).read_bytes() == state_before
+
+
+def test_legacy_sweep_skips_junction(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, _ = _run(capsys, "cfg", str(repo))
+    assert code == EXIT_OK
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+    assert code == EXIT_OK
+    state_file = work / workspace.STATE_DIR / workspace.STATE_NAME
+    payload = json.loads(state_file.read_text(encoding="utf-8"))
+    payload.pop("empty_dirs_pruned", None)
+    state_file.write_text(json.dumps(payload), encoding="utf-8")
+
+    outside = work.parent / "outside-sweep"
+    (outside / "outside-empty").mkdir(parents=True)
+    dir_link(work / "assets/minecraft/linked", outside)
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert (outside / "outside-empty").is_dir()
+    assert (work / "assets/minecraft/linked").is_dir()

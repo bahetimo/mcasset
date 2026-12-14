@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import cli, paths, workspace
+from mcasset import cli, paths, walk, workspace
 from mcasset import repo as repo_mod
 from mcasset.errors import (
     EXIT_DIR_CONFLICT,
@@ -686,3 +686,205 @@ def test_extra_positional_gives_hint(
     assert excinfo.value.code == EXIT_USAGE
     err = capsys.readouterr().err
     assert "逗号后不要留空格" in err
+
+
+# --- 空目录清理与遗留扫描 -----------------------------------------------------
+
+
+def _strip_pruned_flag(workspace_dir: Path) -> None:
+    state_file = Path(workspace.state_path(str(workspace_dir)))
+    payload = json.loads(state_file.read_text(encoding="utf-8"))
+    payload.pop("empty_dirs_pruned", None)
+    state_file.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_scoped_checkout_removes_empty_directories(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert (workspace_dir / "assets/minecraft/textures").is_dir()
+    assert not (workspace_dir / "assets/minecraft/sounds").exists()
+    assert not (workspace_dir / "assets/minecraft/lang").exists()
+
+
+def test_scoped_checkout_keeps_directory_with_modified_file(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/sounds/a.ogg"
+    edited.write_bytes(b"my-edit-longer")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert "跳过 1 个" in out
+    assert edited.exists()
+    assert (workspace_dir / "assets/minecraft/sounds").is_dir()
+    assert not (workspace_dir / "assets/minecraft/sounds/b.ogg").exists()
+
+
+def test_empty_directory_kept_by_user_content(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    note = workspace_dir / "assets/minecraft/lang/notes.txt"
+    note.write_text("mine", encoding="utf-8")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert note.read_text(encoding="utf-8") == "mine"
+    assert (workspace_dir / "assets/minecraft/lang").is_dir()
+
+
+def test_dropped_records_clean_empty_directories(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    (workspace_dir / "assets/minecraft/lang/en_us.json").unlink()
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert not (workspace_dir / "assets/minecraft/lang").exists()
+
+
+def test_force_removes_modified_file_and_empty_directory(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    edited = workspace_dir / "assets/minecraft/sounds/a.ogg"
+    edited.write_bytes(b"my-edit-longer")
+    _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--force")
+
+    assert code == EXIT_OK
+    assert not edited.exists()
+    assert not (workspace_dir / "assets/minecraft/sounds").exists()
+
+
+def test_empty_scope_removes_all_resource_directories(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "missing")
+
+    assert code == EXIT_OK
+    assert not (workspace_dir / "assets").exists()
+    assert (workspace_dir / ".mcasset").is_dir()
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None and state.files == {}
+
+
+def test_dry_run_does_not_touch_directories_or_state(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    state_file = Path(workspace.state_path(str(workspace_dir)))
+    before = state_file.stat().st_mtime_ns
+
+    code, _, _ = _run(capsys, "checkout", "1.21.8", "--only", "textures", "--dry-run")
+
+    assert code == EXIT_OK
+    assert (workspace_dir / "assets/minecraft/sounds").is_dir()
+    assert state_file.stat().st_mtime_ns == before
+
+
+def test_legacy_state_sweeps_empty_dirs_once(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    _strip_pruned_flag(workspace_dir)
+    orphan = workspace_dir / "assets/minecraft/orphan/empty"
+    orphan.mkdir(parents=True)
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert not (workspace_dir / "assets/minecraft/orphan").exists()
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None and state.empty_dirs_pruned is True
+
+    fresh_empty = workspace_dir / "assets/minecraft/user-empty"
+    fresh_empty.mkdir()
+    state_file = Path(workspace.state_path(str(workspace_dir)))
+    before = state_file.stat().st_mtime_ns
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+    assert code == EXIT_OK
+    assert fresh_empty.is_dir()
+    assert state_file.stat().st_mtime_ns == before
+
+
+def test_fresh_workspace_marks_pruned_without_scan(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None and state.empty_dirs_pruned is True
+
+
+def test_interrupted_checkout_triggers_legacy_sweep(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    (workspace_dir / ".mcasset").mkdir()
+    (workspace_dir / "assets/minecraft/orphan").mkdir(parents=True)
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert not (workspace_dir / "assets/minecraft/orphan").exists()
+
+
+def test_adopt_sweeps_empty_dirs_under_assets(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    (workspace_dir / "notes.txt").write_text("mine", encoding="utf-8")
+    (workspace_dir / "assets/minecraft/user-empty").mkdir(parents=True)
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--adopt")
+
+    assert code == EXIT_OK
+    assert (workspace_dir / "notes.txt").read_text(encoding="utf-8") == "mine"
+    assert not (workspace_dir / "assets/minecraft/user-empty").exists()
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None and state.empty_dirs_pruned is True
+
+
+def test_incremental_checkout_does_not_scan_directories(
+    repo: Path,
+    workspace_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+
+    def boom(_root: object) -> list[str]:
+        raise AssertionError("增量检出不应扫描目录")
+
+    monkeypatch.setattr(walk, "iter_dirs", boom)
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert not (workspace_dir / "assets/minecraft/sounds").exists()

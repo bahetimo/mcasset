@@ -132,8 +132,9 @@ def _run(request: Request, events: list[Event]) -> Result:
     if request.adopt and state is None:
         covered = sum(1 for write in plan.writes if paths.is_file(paths.join(root, write.path)))
 
+    legacy_sweep = _needs_legacy_sweep(state, request.adopt, root)
     if not request.dry_run:
-        _apply(plan, state, root, cfg.repo, jar_abs, version, index)
+        _apply(plan, state, root, cfg.repo, jar_abs, version, index, legacy_sweep)
 
     return Result(
         state=state,
@@ -159,10 +160,13 @@ def _apply(
     jar_abs: str,
     version: str,
     index: str,
+    legacy_sweep: bool,
 ) -> None:
-    """写入 → 删除 → 状态，状态最后写；中断后重跑按差异补齐。"""
+    """写入 → 删除 → 删空目录 → 状态，状态最后写；中断后重跑按差异补齐。"""
     materialize.touch_marker(root)
     stats = materialize.apply(plan, repo_root, jar_abs, root)
+    if legacy_sweep:
+        workspace.prune.sweep_legacy(root)
     fresh = workspace.next_state(
         state,
         plan,
@@ -174,3 +178,12 @@ def _apply(
     )
     if workspace.differs(state, fresh):
         workspace.save_state(root, fresh)
+
+
+def _needs_legacy_sweep(state: workspace.State | None, adopt: bool, root: str) -> bool:
+    """判定是否执行一次性遗留扫描：旧状态缺标记、中断残留或接管非空目录。"""
+    if state is not None:
+        return not state.empty_dirs_pruned
+    if paths.is_dir(paths.join(root, workspace.STATE_DIR)):
+        return True
+    return adopt and workspace.content_count(root) > 0

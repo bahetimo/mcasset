@@ -17,7 +17,7 @@ from typing import IO
 
 from . import paths, pathsafety, repo
 from .errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
-from .workspace import STATE_DIR, STATE_NAME, Plan, TargetEntry, state_path
+from .workspace import STATE_DIR, STATE_NAME, Plan, TargetEntry, prune, state_path
 
 CHUNK_SIZE = 1 << 18
 
@@ -142,6 +142,7 @@ def apply(plan: Plan, repo_root: str, jar_abs: str, root: str) -> dict[str, tupl
                 _STATE_HINT,
             ) from exc
 
+    prune.prune_vacated(root, plan.removes, plan.drops)
     return stats
 
 
