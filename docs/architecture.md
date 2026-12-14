@@ -114,6 +114,7 @@ src/mcasset/
   __main__.py    命令行入口 python -m mcasset
   errors.py      退出码与 McassetError
   paths.py       路径与基础 IO（长路径、原子写、流式哈希、链接判定）
+  walk.py        目录遍历：跟随链接的文件枚举与不跟随链接的目录枚举
   pathsafety.py  路径字面规则与链接包含
   order.py       展示排序（自然序）
   text.py        截断、体积、并列连接

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from mcasset import manifest, paths, workspace
+from mcasset import manifest, paths, walk, workspace
 from mcasset.workspace import ranges
 from mcasset.workspace.compare import compare
 
@@ -225,7 +225,7 @@ def test_iter_files_recursive_sorted_and_skips_dirs(tmp_path: Path) -> None:
     (tmp_path / "z.txt").write_bytes(b"z")
     (tmp_path / "empty").mkdir()
 
-    assert paths.iter_files(tmp_path) == ["a/b.txt", "z.txt"]
+    assert walk.iter_files(tmp_path) == ["a/b.txt", "z.txt"]
 
 
 def test_iter_files_follows_symlink_dir_and_avoids_cycle(tmp_path: Path) -> None:
@@ -241,6 +241,6 @@ def test_iter_files_follows_symlink_dir_and_avoids_cycle(tmp_path: Path) -> None
     except (OSError, NotImplementedError):
         pytest.skip("当前环境不允许创建目录符号链接")
 
-    files = paths.iter_files(root)
+    files = walk.iter_files(root)
 
     assert files == ["link/x.txt", "own.txt"]

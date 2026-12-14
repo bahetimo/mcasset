@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TypeVar
 
-from .. import paths
+from .. import paths, walk
 
 MINECRAFT_PREFIX = paths.MINECRAFT_PREFIX
 
@@ -107,7 +107,7 @@ def scan_disk(root: str) -> dict[str, str]:
     """
     base = paths.join(root, MINECRAFT_PREFIX)
     result: dict[str, str] = {}
-    for relative in paths.iter_files(base):
+    for relative in walk.iter_files(base):
         key = paths.match_key(relative)
         if key in result:
             continue

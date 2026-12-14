@@ -27,6 +27,7 @@ BASE = {
     "errors",
     "order",
     "text",
+    "walk",
     "clock",
     "jsonfile",
     "settings",

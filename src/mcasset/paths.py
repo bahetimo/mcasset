@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import tempfile
 from collections.abc import Iterable
 from typing import IO, Any, BinaryIO
@@ -48,49 +49,6 @@ def match_key(path: str | os.PathLike[str]) -> str:
     """
     key = os.path.normcase(os.fspath(path).replace("\\", "/"))
     return key.replace("\\", "/")
-
-
-def iter_files(root: str | os.PathLike[str]) -> list[str]:
-    """递归列出目录下的文件，返回相对路径（正斜杠，按 Unicode 码位排序）。
-
-    跟随符号链接；目录按 realpath 去重，环与重复挂载不会重复展开。
-    目录、空目录、无法读取的条目都不返回。
-    """
-    base = normalize(root)
-    if not is_dir(base):
-        return []
-
-    result: list[str] = []
-    seen: set[str] = set()
-
-    def walk(directory: str, relative: str) -> None:
-        try:
-            real = paths_real_key(directory)
-        except OSError:
-            return
-        if real in seen:
-            return
-        seen.add(real)
-
-        try:
-            with os.scandir(fs(directory)) as handle:
-                entries = sorted(handle, key=lambda entry: entry.name)
-        except OSError:
-            return
-
-        for entry in entries:
-            name = entry.name
-            child_relative = f"{relative}/{name}" if relative else name
-            try:
-                if entry.is_dir(follow_symlinks=True):
-                    walk(join(directory, name), child_relative)
-                elif entry.is_file(follow_symlinks=True):
-                    result.append(child_relative)
-            except OSError:
-                continue
-
-    walk(base, "")
-    return sorted(result)
 
 
 def paths_real_key(path: str | os.PathLike[str]) -> str:
@@ -132,6 +90,19 @@ def is_dir(path: str | os.PathLike[str]) -> bool:
 
 def is_file(path: str | os.PathLike[str]) -> bool:
     return os.path.isfile(fs(path))
+
+
+def is_link(path: str | os.PathLike[str]) -> bool:
+    """不跟随的链接判定：POSIX 符号链接与 Windows reparse point（含 junction）。"""
+    try:
+        info = os.lstat(fs(path))
+    except OSError:
+        return False
+    if WINDOWS:
+        attributes = getattr(info, "st_file_attributes", 0)
+        marker = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        return bool(attributes & marker)
+    return stat.S_ISLNK(info.st_mode)
 
 
 def listdir(path: str | os.PathLike[str]) -> list[str]:
