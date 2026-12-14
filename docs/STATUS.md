@@ -6,44 +6,46 @@
 
 ## 任务
 
-- 目标：收尾 S-10 的 P7——实测 AC-42（链接包含）与 AC-51（独立可执行文件退出等待），回填验收台账，并更新 S-10
-- 判据：`acceptance.execute()` 全绿；台账 51 行结论全部为「通过」或「近似」；`gate.py commit` / `push` 通过
-- 方式：AC-42 用合成仓库与 junction 手工跑三组场景；AC-51 用 `gate.py package` 产出的独立可执行文件在新建控制台、cmd 与管道下手工验证；不改 `src/`
-- 分支：`main`
-- 时间：2026-12-13
+- 目标：实现检出后的空目录清理——按「计划删除与清理记录的父链」删除空目录，历史遗留做一次性扫描清理，状态增加 `empty_dirs_pruned` 标记；回写契约、验收与文档
+- 判据：规格「完成判据」全部勾选；AC-52 至 AC-54 通过；`pytest -q` 全绿；门禁通过
+- 方式：先记 S-14 状态范围字段分析，再写实现规格；按「契约 → 验收 → 基础原语 → 工作区原语 → 检出接线」拆提交；分支合并回 `main`，不推送
+- 分支：`feat/checkout-empty-dirs`（已合并并删除）
+- 时间：2026-12-14
 
 ## 开始前
 
-- HEAD：`5e62fb9`；工作区干净
-- 台账：auto 34 条全部「通过」；real 17 条中 14 通过、1 近似（AC-17）、2 未验证（AC-42、AC-51）；`acceptance.shape()` 为 0 条违规
-- 环境：Windows 11 / Python 3.10.20；junction 用例 `tests/test_cli_path_safety.py` 8 passed，无 skip；PyInstaller 6.22.3 可用
-- 产物：`dist/` 里只有旧的 `mcasset-0.1.0-windows-x64.exe`，需要重建 `0.1.1`
+- HEAD：`6f8e193`；工作区干净
+- 契约：检出模型与 `clean` 契约都写着「空目录不清理」；`state.json` 只有五个字段，不记录范围与目录
+- 环境：Windows 11 / Python 3.10.20；`gate.py commit` 基线 309 passed，1 skipped
+- 待办：S-14 状态范围字段分析尚未登记
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `543dcda` | 台账 AC-42、AC-51 转「通过」，补方法、实测、仅本地三段与复核提交 |
-| `539ddc9` | S-10 的 P7 标记完成；补两条实测事实，移除已解决的真控制台中文显示待验证项，结论改为只剩 1.0.0 决策 |
+| `1296958` | 登记 S-14：分析 `state.json` 记录检出范围以支撑 `status` 展示的取舍 |
+| `7d20393` | 新增检出空目录清理实现规格 |
+| `5d1c87a` | 回写契约、数据模型、错误码、决策、架构与 AGENTS；新增 AC-52 至 AC-54 |
+| `7b54324` | 抽出基础模块 `walk`，迁出 `iter_files` 并新增不跟随链接的 `iter_dirs`；`paths` 增加 `is_link` |
+| `0bc14a0` | 工作区新增 `prune`（父链清理、遗留扫描、错误分类）；`State` 增加 `empty_dirs_pruned` 及读写校验 |
+| `6d5928f` | 检出接入父链清理与一次性遗留扫描；补齐端到端与验收用例 |
+| `13b3613` | AC-52 至 AC-54 转通过并登记；规格勾选后移入 `docs/spec/archive/` |
 | 本文件 | 整体重写 |
 
 ## 结束后
 
-- HEAD：`539ddc9`（本文件提交的父提交）
+- HEAD：`13b3613`（本文件提交的父提交）
 - 工作区：干净
-- 测试：`pytest -q` → 807 passed, 6 skipped；`pytest -m gate -q` → 309 passed, 1 skipped
+- 测试：`pytest -q` → 845 passed, 6 skipped；`gate.py commit` → 313 passed, 1 skipped；`mypy` 无问题；`vulture` 无输出
+- 验收：`acceptance.execute()` 通过，新增的 AC-52 至 AC-54 均为 auto 通过
 - 核对：
-  - `gate.py push` 通过；`acceptance.execute()` 的 34 条 auto 全部通过，无「未验证」或「不通过」挡住发布
-  - 台账 51 行：real 17 条中 16 通过、1 近似（AC-17 未真断网）；auto 34 条全部通过
-  - AC-42：三组 junction 场景均符合判据，检出 8、清理 11，外部文件与外部 state 未被改写
-  - AC-51：独立可执行文件在新建控制台显示等待提示、回车后退出码 1；cmd 中不阻塞、退出码 1；管道下 `--version` 立即输出、退出 0
-  - `gate.py package` 通过：`mcasset-0.1.1-windows-x64.exe` 6.2 MiB，启动中位数 0.782 秒，SHA-256 `8a2d7358…`
-  - `src/` 无改动；版本号未动（`0.1.1`）；未打 tag，未执行 `gate.py release`
+  - 手工冒烟用真实 CLI 进程在临时合成仓库执行：全量检出后 `--only textures` 清掉了 `sounds/` 与 `lang/` 空目录，`textures/` 保留；`state.json` 含 `empty_dirs_pruned: true`；同版本再次检出状态 mtime 不变
+  - 常规清理不递归枚举目录；遗留扫描仅在旧状态缺标记、`.mcasset/` 中断残留或 `--adopt` 接管非空目录时触发一次；全新空目录直接写标记
+  - junction / 符号链接不跟随、不删除；非空目录按保留处理，其余删除失败退出 8 且不写状态
+  - 输出与 `tests/golden/` 无变化；版本号未动；未推送
 
 ## 与规格/计划的偏差
 
-- **AC-42 用合成仓库**：判据只依赖 junction 与外部目录，不依赖真实游戏仓库；与 AC-19 的既有做法一致。台账已把「合成仓库」写进方法。
-- **AC-51 的新建控制台用一次性本地探针读屏并注入回车**：探针放在 `ignore/`，不入库；这是本次实测的驱动方式，不是新增的 real 用例脚本，仍符合 D-52「不把 real 条目写成长期脚本」的口径。
-- **S-10 保持 Active**：P7 已完成，但 1.0.0 的版本号与发布时点尚未决定；按推荐方案不现在归档。
-- **AC-17 保留「近似」**：未做真断网，按 D-51 在 release 放行，台账已写明近似点。
-- **未执行 `gate.py release`**：HEAD 上没有 `v<版本>` annotated tag，release 会按判据拒绝；打 tag 与 1.0.0 发布留到下一轮。
+- **架构目录树的新文件行随实现提交补入**：规格原计划把架构文档全部放在第 2 个纯文档提交，但 `docfacts` 会检查目录树列出的文件必须存在，因此 `walk.py`、`prune.py` 两行分别随对应实现提交加入，其余架构描述仍在纯文档提交。
+- **验收用例为 auto**：AC-52 至 AC-54 的判据全部可以用合成仓库与注入错误覆盖，未新增 real 用例；台账按 auto 引用 pytest 节点。
+- **分支在本地合并后删除**：按仓库流程合并回 `main`，未推送远端。
