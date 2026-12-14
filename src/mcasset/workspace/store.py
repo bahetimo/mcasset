@@ -49,12 +49,17 @@ def load_state(root: str) -> State | None:
     if not isinstance(raw_files, dict):
         raise jsonfile.corrupt(_SPEC, "字段 files 缺失或不是对象")
 
+    pruned = data.get("empty_dirs_pruned", False)
+    if not isinstance(pruned, bool):
+        raise jsonfile.corrupt(_SPEC, "字段 empty_dirs_pruned 不是布尔值")
+
     return State(
         repo=jsonfile.require_str(data, "repo", _SPEC),
         version=jsonfile.require_str(data, "version", _SPEC),
         index=jsonfile.require_str(data, "index", _SPEC),
         checked_out_at=jsonfile.require_str(data, "checked_out_at", _SPEC),
         files={str(key): _load_record(str(key), raw) for key, raw in raw_files.items()},
+        empty_dirs_pruned=pruned,
     )
 
 
@@ -65,6 +70,7 @@ def save_state(root: str, state: State) -> None:
         "version": state.version,
         "index": state.index,
         "checked_out_at": state.checked_out_at,
+        "empty_dirs_pruned": state.empty_dirs_pruned,
         "files": {
             path: {"hash": record.hash, "size": record.size, "mtime_ns": record.mtime_ns}
             for path, record in sorted(state.files.items())
@@ -82,4 +88,5 @@ def differs(old: State | None, new: State) -> bool:
         or old.version != new.version
         or old.index != new.index
         or old.files != new.files
+        or old.empty_dirs_pruned != new.empty_dirs_pruned
     )

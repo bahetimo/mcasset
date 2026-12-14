@@ -57,6 +57,7 @@ class State:
     index: str
     checked_out_at: str
     files: dict[str, Record] = field(default_factory=dict)
+    empty_dirs_pruned: bool = False
 
 
 @dataclass(frozen=True)

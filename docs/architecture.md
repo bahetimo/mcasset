@@ -176,6 +176,7 @@ src/mcasset/
     audit.py     状态记录统计：已修改与缺失
     clean.py     四类判定、链接包含与执行
     plan.py      八类计划与下一份状态
+    prune.py     父链空目录清理、遗留扫描与删除错误分类
     ranges.py    子包推断、磁盘扫描与目标裁剪
     compare.py   目标 / 状态 / 磁盘的三集合分类
   materialize.py 空间检查、链接包含、写入、删除、占用标记、导出 ZIP

@@ -137,6 +137,45 @@ def test_load_state_accepts_legacy_string(tmp_path: Path) -> None:
 
     assert loaded is not None
     assert loaded.files[PATH] == workspace.Record(_digest(b"x"))
+    assert loaded.empty_dirs_pruned is False
+
+
+def test_state_empty_dirs_pruned_roundtrip(tmp_path: Path) -> None:
+    state = _state({})
+    state.empty_dirs_pruned = True
+    workspace.save_state(str(tmp_path), state)
+
+    loaded = workspace.load_state(str(tmp_path))
+
+    assert loaded is not None
+    assert loaded.empty_dirs_pruned is True
+    payload = json.loads(Path(workspace.state_path(str(tmp_path))).read_text(encoding="utf-8"))
+    assert payload["empty_dirs_pruned"] is True
+
+
+def test_load_state_rejects_non_bool_empty_dirs_pruned(tmp_path: Path) -> None:
+    path = Path(workspace.state_path(str(tmp_path)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "repo": REPO,
+                "version": "1.20.1",
+                "index": "5",
+                "checked_out_at": "t",
+                "empty_dirs_pruned": 1,
+                "files": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(McassetError) as excinfo:
+        workspace.load_state(str(tmp_path))
+
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+    assert "empty_dirs_pruned" in excinfo.value.message
 
 
 def test_load_state_corrupt_exits_11(tmp_path: Path) -> None:
@@ -168,6 +207,13 @@ def test_differs_ignores_checked_out_at() -> None:
 def test_differs_detects_record_change() -> None:
     old = _state({PATH: workspace.Record("h", 1, 2)})
     new = _state({PATH: workspace.Record("h", 1, 3)})
+    assert workspace.differs(old, new)
+
+
+def test_differs_detects_empty_dirs_pruned_change() -> None:
+    old = _state({})
+    new = _state({})
+    new.empty_dirs_pruned = True
     assert workspace.differs(old, new)
 
 
@@ -301,6 +347,7 @@ def test_next_state_drops_records_outside_target(tmp_path: Path) -> None:
     assert sounds not in new.files
     assert new.files[textures] == workspace.Record(record.hash, record.size, record.mtime_ns)
     assert new.version == "1.21.8"
+    assert new.empty_dirs_pruned is True
 
 
 def test_next_state_keeps_skipped_out_of_target(tmp_path: Path) -> None:

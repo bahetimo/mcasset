@@ -104,4 +104,5 @@ def next_state(
         index=index,
         checked_out_at=checked_out_at,
         files=files,
+        empty_dirs_pruned=True,
     )
