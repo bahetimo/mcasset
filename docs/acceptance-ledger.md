@@ -56,3 +56,6 @@
 | AC-49 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_menu_retry_reuses_inputs_and_succeeds_with_adopt,tests/acceptance/test_menu_acceptance.py::test_menu_declining_retry_keeps_failure_code | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-50 | 通过 | auto | tests/acceptance/test_menu_acceptance.py::test_no_args_with_piped_stdin_prints_help,tests/acceptance/test_menu_acceptance.py::test_menu_pipe_reads_to_end_and_keeps_last_code,tests/acceptance/test_menu_acceptance.py::test_menu_help_does_not_enter_menu | 5c6a70c | Windows 11 / Python 3.10 / 2026-12-13 |
 | AC-51 | 通过 | real | | 5e62fb9 | 方法：用独立可执行文件在新建控制台（等效双击）于空目录执行 status，回车关闭；在 cmd 窗口执行同一文件；以空管道执行 --version；实测：新建控制台显示「按回车退出……」并停留，回车后退出码 1；cmd 中无提示且立即返回，退出码 1；管道下 --version 立即输出 mcasset 0.1.1、退出 0；仅本地：需独立可执行文件与真实控制台；Windows 11 / Python 3.10 / 2026-12-13 |
+| AC-52 | 未验证 | auto | | 7d20393 | 待跑：用例未落地 |
+| AC-53 | 未验证 | auto | | 7d20393 | 待跑：用例未落地 |
+| AC-54 | 未验证 | auto | | 7d20393 | 待跑：用例未落地 |

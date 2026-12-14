@@ -79,6 +79,9 @@
 | AC-49 | 失败后重试 | 在非空且无快照的目录执行 `checkout`，退出 7 后回车重试并在附加选项补 `--adopt`；另一轮在重试提示输入 `n` | 前者重新收集参数、上次输入作为默认值、补开关后成功且退出码记 0；后者回菜单，退出码保留 7 |
 | AC-50 | 菜单非交互与退出码 | 无参数且标准输入为管道执行一次；`menu` 用预置输入执行 `list`、`status`（空目录）、`clean` 并取消确认；再执行 `menu --help` | 无参数输出顶层帮助并退出 0；`menu` 可读管道，读到结束按正常退出；退出码取最后一次子命令；`clean` 取消后目录不变；`menu --help` 退出 0 且不进入菜单 |
 | AC-51 | 独立可执行文件退出等待 | 用独立可执行文件在新建控制台（等效双击）中于空目录执行 `status`，回车关闭；再在 cmd 窗口执行同一文件，并以管道执行 `--version` | 前者输出 `按回车退出……`、窗口停留，回车后关闭且退出码仍为 1；cmd 中不出现提示、不阻塞；管道下不等待，`--version` 立即输出 |
+| AC-52 | 检出空目录清理与保护 | 合成仓库全量检出后改掉范围外一个文件并预置用户空目录，执行 `checkout <版本> --only textures`；另对同版本执行 `--dry-run`、加 `--force` 的收窄与零匹配范围 | 范围收窄后因移除变空的目录被删除，范围内目录保留；被改动文件仍在且计入跳过；用户文件或非空子目录保留祖先；零匹配时资源目录全部消失、只剩 `.mcasset/`；`--dry-run` 目录与状态不变；`--force` 删除改动文件并清理其空目录；输出计数与提示不变 |
+| AC-53 | 遗留空目录一次性扫描 | 构造缺少 `empty_dirs_pruned` 的旧状态，在 `assets/minecraft/` 下放状态未记录的空目录与指向工作区外的 junction，执行检出；再在检出后新建用户空目录并再次检出同版本 | 首次检出清理 `assets/minecraft/` 下的空目录且不进入、不删除 junction 外目录；新状态含 `empty_dirs_pruned: true`；第二次检出不删除新建的用户空目录，且不重写状态 |
+| AC-54 | 空目录清理失败分类 | 对非空目录执行清理；再让目录删除抛出权限或占用错误后执行检出 | 非空目录保留且退出码 0；真实删除失败退出码 8，消息给出目录路径、原因与状态未更新的提示，`state.json` 内容不变 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
@@ -93,8 +96,8 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | FR-01 | 配置仓库 | `contract/commands/cfg.md`、`contract/resolution.md` | AC-01、AC-07 |
 | FR-02 | 查询配置 | `contract/commands/cfg.md` | AC-01 |
 | FR-03 | 列出可检出对象 | `contract/commands/list.md`、`contract/resolution.md` | AC-01、AC-08 |
-| FR-04 | 检出到工作区 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/compatibility.md` | AC-02、AC-06、AC-10、AC-11 |
-| FR-05 | 增量切换 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/data-model.md` | AC-03、AC-09、AC-12、AC-13 |
+| FR-04 | 检出到工作区 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/compatibility.md` | AC-02、AC-06、AC-10、AC-11、AC-52、AC-53、AC-54 |
+| FR-05 | 增量切换 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/data-model.md` | AC-03、AC-09、AC-12、AC-13、AC-52、AC-53 |
 | FR-06 | 导出压缩包 | `contract/commands/export.md` | AC-15、AC-26、AC-27、AC-28、AC-29 |
 | FR-07 | 差异查询 | `contract/commands/diff.md` | AC-16、AC-30、AC-31、AC-32、AC-33 |
 | FR-08 | 引用校验 | `contract/commands/verify.md` | AC-34–AC-36 |
