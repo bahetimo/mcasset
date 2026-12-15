@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import cli, manifest
+from mcasset import cli, manifest, progress
+from mcasset.app import checkout as checkout_use_case
 from mcasset.errors import EXIT_CORRUPT, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE
 from mcasset.text import size_text
 
@@ -307,3 +308,78 @@ def test_stderr_failure_does_not_change_result(
         assert "已检出 4 个文件" in captured.out
         assert all((root / path).is_file() for path, _ in ITEMS)
         assert stub.writes == []
+
+
+def test_progress_detail_on_tty_has_no_bar(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    _work(tmp_path, "ws", monkeypatch)
+    stub = _TtyStub()
+    monkeypatch.setattr(sys, "stderr", stub)
+
+    code = cli.main(["checkout", VERSION, "--progress"])
+    captured = capsys.readouterr()
+
+    assert code == EXIT_OK
+    text = "".join(stub.writes)
+    assert "\r" not in text
+    assert "[写入文件] 开始：4 个，共 23 B\n" in text
+    assert "[写入文件] 完成：4/4 (100%) 23 B/23 B\n" in text
+    assert "已检出 4 个文件" in captured.out
+
+
+def _bar_event() -> progress.ProgressEvent:
+    return progress.ProgressEvent(
+        kind="start",
+        label="写入文件",
+        action="写入",
+        done=0,
+        total=1,
+        bytes_done=0,
+        bytes_total=1,
+    )
+
+
+def test_unexpected_exception_clears_default_bar(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake(_request: object, *, on_progress=None) -> None:
+        assert on_progress is not None
+        on_progress(_bar_event())
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(checkout_use_case, "run", fake)
+    stub = _TtyStub()
+    monkeypatch.setattr(sys, "stderr", stub)
+
+    code = cli.main(["checkout", VERSION])
+    capsys.readouterr()
+
+    assert code == 1
+    painted = [text for text in stub.writes if text.startswith("\r")]
+    assert len(painted) == 2
+    assert painted[-1].strip("\r ") == ""
+    assert all("\n" not in text for text in painted)
+
+
+def test_keyboard_interrupt_clears_default_bar(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake(_request: object, *, on_progress=None) -> None:
+        assert on_progress is not None
+        on_progress(_bar_event())
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(checkout_use_case, "run", fake)
+    stub = _TtyStub()
+    monkeypatch.setattr(sys, "stderr", stub)
+
+    with pytest.raises(KeyboardInterrupt):
+        cli.main(["checkout", VERSION])
+    capsys.readouterr()
+
+    painted = [text for text in stub.writes if text.startswith("\r")]
+    assert len(painted) == 2
+    assert painted[-1].strip("\r ") == ""
+    assert all("\n" not in text for text in painted)
