@@ -1,9 +1,10 @@
 # 结构检查补齐 实现规格（S-08）
 
 - 轮次：2026-12-15
-- 状态：待实现
+- 状态：已实现
 - 上位契约：**无行为契约变更**。命令行为仍以 `docs/contract/` 与 `docs/acceptance.md` 为准；本文件细化 `AGENTS.md` 的「约束」中结构约束的自动检查，不改命令参数、输出、退出码。来源与现状见 S-08（`docs/note/Active/structural-check-gaps.md`）。
 - 定位：补齐「输出边界」与「变更局部性（结构完整性部分）」的自动检查，并把实现与文档收到一致；不替代契约，也不虚构契约未定义的行为。
+- 归档说明：2026-12-15 起本文件归入 `archive/`，正文保留原样，按写作时点理解；现行结构约束见 `AGENTS.md` 的「约束」，检查实现在 `check/kit.py` 与 `check/test_architecture.py`。
 
 ## 1. 范围
 
@@ -196,10 +197,10 @@ tests/、tests/golden/（不改） — 既有行为与快照作为不回归证�
 
 ## 10. 完成判据
 
-- [ ] `AGENTS.md` 和 `docs/architecture.md` 的结构约束说明已更新，与本实现一致。
-- [ ] `src/mcasset/cli/` 下除 `console.py` 外没有裸 `print`；render 的 85 处与 parser 的 3 处已按输出流改为 `console.info` / `console.error`。
-- [ ] `check/kit.py` 的旧输出边界检查已替换为扫描整个 `cli/` 的新检查，且元测试同时覆盖违规与合规样本。
-- [ ] 新增命令文件结构完整性检查与元测试，覆盖违规、合规、`menu` 例外、非字面量与缺失 parser 样本。
-- [ ] 既有测试、golden 快照与 `check/gate.py commit` / `push` 全部通过。
-- [ ] S-08 的「结论」已填写，移动并归档到 `docs/note/Archive/`，注册表编号与 slug 不变。
-- [ ] 本规格状态改为「已实现」、完成判据全部勾选并移入 `docs/spec/archive/`；`STATUS.md` 在全部实现提交后按收口规则重写。
+- [x] `AGENTS.md` 和 `docs/architecture.md` 的结构约束说明已更新，与本实现一致。
+- [x] `src/mcasset/cli/` 下除 `console.py` 外没有裸 `print`；render 的 85 处与 parser 的 3 处已按输出流改为 `console.info` / `console.error`。
+- [x] `check/kit.py` 的旧输出边界检查已替换为扫描整个 `cli/` 的新检查，且元测试同时覆盖违规与合规样本。
+- [x] 新增命令文件结构完整性检查与元测试，覆盖违规、合规、`menu` 例外、非字面量与缺失 parser 样本。
+- [x] 既有测试、golden 快照与 `check/gate.py commit` / `push` 全部通过。
+- [x] S-08 的「结论」已填写，移动并归档到 `docs/note/Archive/`，注册表编号与 slug 不变。
+- [x] 本规格状态改为「已实现」、完成判据全部勾选并移入 `docs/spec/archive/`；`STATUS.md` 在全部实现提交后按收口规则重写。
