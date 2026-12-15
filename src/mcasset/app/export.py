@@ -12,7 +12,7 @@ import time
 import zipfile
 from contextlib import ExitStack
 
-from .. import manifest, materialize, paths, settings, workspace
+from .. import manifest, materialize, paths, progress, settings, workspace
 from .. import repo as repo_mod
 from ..errors import EXIT_INDEX_MISSING, EXIT_PARTIAL, EXIT_USAGE, McassetError
 from . import Aborted, Event, export_paths, steps, warn
@@ -20,29 +20,38 @@ from .export_model import Request, Result
 from .source import obtain_manifest, parse_scope_arg
 
 
-def run(request: Request) -> Result:
+def run(request: Request, *, on_progress: progress.ProgressCallback | None = None) -> Result:
     """跑完整条导出流水线；中途失败时把已产生的事件一并带出。"""
     events: list[Event] = []
     try:
-        return _run(request, events)
+        return _run(request, events, on_progress)
     except McassetError as err:
         if events:
             raise Aborted(events, err) from err
         raise
 
 
-def _run(request: Request, events: list[Event]) -> Result:
+def _run(
+    request: Request,
+    events: list[Event],
+    on_progress: progress.ProgressCallback | None,
+) -> Result:
     started = time.perf_counter()
     if request.version is None:
-        result = _workspace(request, events)
+        result = _workspace(request, events, on_progress)
     else:
-        result = _repo(request, request.version, events)
+        result = _repo(request, request.version, events, on_progress)
     result.elapsed = time.perf_counter() - started
     result.events = events
     return result
 
 
-def _repo(request: Request, version: str, events: list[Event]) -> Result:
+def _repo(
+    request: Request,
+    version: str,
+    events: list[Event],
+    on_progress: progress.ProgressCallback | None,
+) -> Result:
     cfg = settings.load_config()
     scan = repo_mod.load_scan()
     root = paths.normalize(os.getcwd())
@@ -98,7 +107,9 @@ def _repo(request: Request, version: str, events: list[Event]) -> Result:
     if not request.dry_run:
         stack, opener = _repo_opener(cfg.repo, jar_abs, target)
         try:
-            archive_bytes = materialize.export_zip(sizes, opener, output, compress=request.compress)
+            archive_bytes = materialize.export_zip(
+                sizes, opener, output, compress=request.compress, on_progress=on_progress
+            )
         finally:
             stack.close()
 
@@ -119,7 +130,11 @@ def _repo(request: Request, version: str, events: list[Event]) -> Result:
     )
 
 
-def _workspace(request: Request, events: list[Event]) -> Result:
+def _workspace(
+    request: Request,
+    events: list[Event],
+    on_progress: progress.ProgressCallback | None,
+) -> Result:
     if request.instance is not None or request.rebuild:
         raise McassetError(
             EXIT_USAGE,
@@ -171,6 +186,7 @@ def _workspace(request: Request, events: list[Event]) -> Result:
             lambda path: paths.open_binary(paths.join(root, path)),
             output,
             compress=request.compress,
+            on_progress=on_progress,
         )
 
     return Result(

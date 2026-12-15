@@ -113,6 +113,9 @@ def build_parser() -> Parser:
     checkout.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
     checkout.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
     checkout.add_argument("--all", action="store_true", help="列表不截断")
+    checkout.add_argument(
+        "--progress", action="store_true", help="向 stderr 输出逐阶段、逐项目的实时进度明细"
+    )
 
     export = subparsers.add_parser(
         "export",
@@ -144,6 +147,9 @@ def build_parser() -> Parser:
     export.add_argument("--dry-run", action="store_true", help="只计算并报告，不写任何文件")
     export.add_argument("--rebuild", action="store_true", help="忽略已缓存的清单")
     export.add_argument("--all", action="store_true", help="候选与改动/缺失列表不截断")
+    export.add_argument(
+        "--progress", action="store_true", help="向 stderr 输出逐阶段、逐项目的实时进度明细"
+    )
 
     diff = subparsers.add_parser(
         "diff",
@@ -190,6 +196,9 @@ def build_parser() -> Parser:
     )
     verify.add_argument("--total", action="store_true", help="校验全部清单缓存")
     verify.add_argument("--all", action="store_true", help="缺失与体积不符列表不截断")
+    verify.add_argument(
+        "--progress", action="store_true", help="向 stderr 输出逐阶段、逐项目的实时进度明细"
+    )
 
     status = subparsers.add_parser(
         "status",
@@ -208,6 +217,9 @@ def build_parser() -> Parser:
     clean.add_argument("--force", action="store_true", help="删除被改动过的文件")
     clean.add_argument("--dry-run", action="store_true", help="只计算并报告，不删任何文件")
     clean.add_argument("--all", action="store_true", help="跳过与强制删除列表不截断")
+    clean.add_argument(
+        "--progress", action="store_true", help="向 stderr 输出逐阶段、逐项目的实时进度明细"
+    )
 
     subparsers.add_parser(
         "menu",

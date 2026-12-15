@@ -6,7 +6,7 @@ import argparse
 
 from ...app import export as use_case
 from ...errors import EXIT_OK
-from .. import console
+from .. import console, progress
 from ..render import export as render
 
 
@@ -24,7 +24,11 @@ def run(args: argparse.Namespace) -> int:
         show_all=args.all,
     )
 
-    result = use_case.run(request)
+    renderer = progress.make(detailed=args.progress)
+    try:
+        result = use_case.run(request, on_progress=renderer)
+    finally:
+        renderer.close()
     console.replay_all(result.events)
     render.report(result)
     return EXIT_OK

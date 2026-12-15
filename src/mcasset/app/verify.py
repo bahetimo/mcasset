@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from .. import manifest, paths, repo, settings, workspace
+from .. import manifest, paths, progress, repo, settings, workspace
 from ..errors import (
     EXIT_CORRUPT,
     EXIT_NOT_CONFIGURED,
@@ -31,7 +31,7 @@ _NO_STATE = (
 )
 
 
-def run(request: Request) -> Result:
+def run(request: Request, *, on_progress: progress.ProgressCallback | None = None) -> Result:
     if request.total and request.version is not None:
         raise McassetError(
             EXIT_USAGE,
@@ -39,10 +39,10 @@ def run(request: Request) -> Result:
             "请去掉版本（mcasset verify --total），或去掉 --total 只校验一个版本。",
         )
     if request.total:
-        return _total(request.show_all)
+        return _total(request.show_all, on_progress)
     if request.version is not None:
-        return _version(request.version, request.show_all)
-    return _workspace(request.show_all)
+        return _version(request.version, request.show_all, on_progress)
+    return _workspace(request.show_all, on_progress)
 
 
 def _check_repo(repo_root: str, *, snapshot: bool) -> None:
@@ -97,8 +97,12 @@ def _index_warnings(built: manifest.Manifest, repo_root: str) -> list[str]:
     return []
 
 
-def _report(built: manifest.Manifest, repo_root: str) -> Report:
-    reference = verify_references(built, repo_root)
+def _report(
+    built: manifest.Manifest,
+    repo_root: str,
+    on_progress: progress.ProgressCallback | None,
+) -> Report:
+    reference = verify_references(built, repo_root, on_progress=on_progress)
     warnings: list[str] = []
     if reference.jar_meta == "size":
         info = paths.stat_ns(reference.jar_abs)
@@ -122,31 +126,36 @@ def _report(built: manifest.Manifest, repo_root: str) -> Report:
     )
 
 
-def _single(version: str, repo_root: str, show_all: bool) -> Result:
+def _single(
+    version: str,
+    repo_root: str,
+    show_all: bool,
+    on_progress: progress.ProgressCallback | None,
+) -> Result:
     built = _load_cached(version)
-    report = _report(built, repo_root)
+    report = _report(built, repo_root, on_progress)
     code = EXIT_REFERENCE_MISSING if report.has_issues else EXIT_OK
     return Result("single", report, (), show_all, code, repo_root)
 
 
-def _version(wanted: str, show_all: bool) -> Result:
+def _version(wanted: str, show_all: bool, on_progress: progress.ProgressCallback | None) -> Result:
     config = settings.load_config()
     scan = repo.load_scan()
     version = steps.resolve_version(wanted, show_all, scan)
     _check_repo(config.repo, snapshot=False)
-    return _single(version, config.repo, show_all)
+    return _single(version, config.repo, show_all, on_progress)
 
 
-def _workspace(show_all: bool) -> Result:
+def _workspace(show_all: bool, on_progress: progress.ProgressCallback | None) -> Result:
     root = paths.normalize(os.getcwd())
     state = workspace.load_state(root)
     if state is None:
         raise McassetError(EXIT_USAGE, *_NO_STATE)
     _check_repo(state.repo, snapshot=True)
-    return _single(state.version, state.repo, show_all)
+    return _single(state.version, state.repo, show_all, on_progress)
 
 
-def _total(show_all: bool) -> Result:
+def _total(show_all: bool, on_progress: progress.ProgressCallback | None) -> Result:
     config = settings.load_config()
     _check_repo(config.repo, snapshot=False)
 
@@ -171,7 +180,7 @@ def _total(show_all: bool) -> Result:
                 items.append(Unreadable(label, "清单文件在扫描后消失", EXIT_CORRUPT))
                 continue
             try:
-                items.append(_report(built, config.repo))
+                items.append(_report(built, config.repo, on_progress))
             except McassetError as err:
                 if err.exit_code != EXIT_PARTIAL:
                     raise

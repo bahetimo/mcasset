@@ -10,7 +10,7 @@ import os
 import time
 from dataclasses import dataclass
 
-from .. import paths, workspace
+from .. import paths, progress, workspace
 from ..errors import EXIT_CORRUPT, EXIT_USAGE, McassetError
 from ..workspace.clean import (
     Cleaning,
@@ -41,7 +41,7 @@ class Result:
     elapsed: float
 
 
-def run(request: Request) -> Result:
+def run(request: Request, *, on_progress: progress.ProgressCallback | None = None) -> Result:
     started = time.perf_counter()
     root = paths.normalize(os.getcwd())
     if not paths.is_dir(paths.join(root, workspace.STATE_DIR)):
@@ -77,7 +77,7 @@ def run(request: Request) -> Result:
     if request.dry_run:
         marker = remove_marker(root, dry_run=True)
     else:
-        execute(cleaning)
+        execute(cleaning, on_progress=on_progress)
         marker = remove_marker(root)
 
     return Result(
