@@ -6,44 +6,48 @@
 
 ## 任务
 
-- 目标：按 S-08 实现规格补齐两项结构约束检查——输出边界扩展到 `cli/` 下除 `console.py` 外的全部模块并替换直接 `print`；新增 parser 注册与 `app/`、`cli/render/` 命令文件的结构完整性检查
-- 判据：规格「完成判据」全部勾选；输出与既有快照逐字一致；全量测试与提交 / 推送门禁通过
-- 方式：先提交实现规格与约束文档，再替换 CLI 输出、扩展检查与元测试，最后归档 S-08 与规格并收口；不推送
-- 分支：`main`
-- 时间：2026-12-15
+- 目标：按 `docs/spec/archive/progress.md` 实现 `checkout` / `export` / `clean` / `verify` 的默认进度条与 `--progress` 实时明细
+- 判据：规格「完成判据」全部勾选；既有 stdout、stderr、退出码与 golden 快照不变；全量测试、类型、死代码与提交 / 推送门禁通过
+- 方式：先提交规格与契约 / 验收，再按基础模块 → 领域回调 → 命令接入分步实现，最后同步文档与台账、归档规格并收口；不合并、不推送
+- 分支：`feat/progress`
+- 时间：2026-12-15～2026-12-16
 
 ## 开始前
 
-- HEAD：`784dfd2`；工作区干净
-- 现状：`cli/render/` 8 个文件共 85 处裸 `print`，`cli/parser.py` 有 3 处裸 `print`；输出边界只检查 `cli/commands/`；变更局部性没有自动检查
-- 环境：Windows 11 / Python 3.10.20；`gate.py push` 基线 845 passed，6 skipped
-- 待办：S-08（`structural-check-gaps`）为 Active，待按规格实现
+- HEAD：`667c5af`；工作区干净；分支 `main`
+- 现状：耗时命令只在结束时统一重放事件，无法实时显示执行进度；四个命令没有 `--progress` 参数
+- 环境：Windows 11 / Python 3.10.20；全量测试基线 852 passed，6 skipped
+- 待办：新增实时进度契约与验收条目，实现进度回调、默认进度条与 `--progress` 明细
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `c1ee72b` | 新增结构检查补齐实现规格，细化两项结构约束缺口的处理与验证 |
-| `87ba62c` | 明确 `AGENTS.md` 与架构文档中的输出边界和变更局部性约束 |
-| `76559e0` | render 的 85 处裸 `print` 改为 `console.info`，parser 的 3 处改为 `console.error`；console docstring 说明唯一输出出处 |
-| `577f93e` | 修正规格中对已重命名旧检查函数的引用 |
-| `8a4a8ed` | 输出边界检查扩展为 `prints_in_cli`；新增 `command_module_gaps` 与元测试 |
-| `f75b9a2` | 填写 S-08 结论并归档；规格标记已实现、勾选判据并移入 `docs/spec/archive/` |
+| `5bf6f42` | 新增实时进度实现规格，冻结范围、分层、格式与测试方案 |
+| `c532c09` | 定义实时进度契约、四个命令参数与输出契约、错误消息规范、验收条目与决策记录 |
+| `bf32095` | 新增进度事件基础模块与命令层渲染器，补充 console 进度原语，并登记依赖检查 |
+| `c66f1b5` | `materialize.apply` 与 `workspace.clean.execute` 在执行循环上报进度并补测试 |
+| `9710feb` | `materialize.export_zip` 与 `manifest.verify` 上报打包与校验进度并补测试 |
+| `57b55ae` | 四个命令增加 `--progress`，命令入口创建并在 `finally` 关闭渲染器，用例层透传回调；补端到端测试 |
+| `1dda20e` | 同步 README、AGENTS、架构文档与验收台账 |
+| `f94ccf9` | 补充异常、中断清理与终端明细互斥用例 |
+| `04a54e3` | 勾选实现规格完成判据并归档 |
 | 本文件 | 整体重写 |
 
 ## 结束后
 
-- HEAD：`f75b9a2`（本文件提交的父提交）
-- 工作区：干净
-- 测试：`pytest -q` → 852 passed, 6 skipped；`gate.py commit` → 320 passed, 1 skipped；`mypy` 无问题；`vulture` 无输出；逐提交 import 通过（6 个）
+- HEAD：`04a54e3`（本文件提交的父提交）
+- 工作区：干净；分支 `feat/progress`（未合并、未推送）
+- 测试：`pytest -q` → 891 passed, 6 skipped；`gate.py push` → 通过；`mypy` 无问题；`vulture` 无输出；逐提交 import 通过（9 个）
 - 核对：
-  - `src/mcasset/cli/` 下只有 `console.py` 直接调用 `print`；render 85 处与 parser 3 处均按输出流替换，既有测试与 golden 快照全部通过
-  - 手工冒烟运行 `python -m mcasset --version` 输出 `mcasset 0.1.1`；参数错误退出码 1，错误与用法输出到 stderr，stdout 为空
-  - `check/test_architecture.py` 通过；元测试覆盖裸 `print` 违规、`console.py` 与 `cli/` 外合规、命令模块缺失与补齐、`menu` 例外、非字面量与缺失 parser
-  - S-08 已归档到 `docs/note/Archive/2026-12-15-structural-check-gaps.md`，注册表编号与 slug 未变
+  - 四个命令的默认进度条仅在 stderr 为终端时出现，使用 `\r` 与空格清行，按每秒 10 次节流，成功、业务错误、非预期异常与键盘中断均清除当前行
+  - `--progress` 明细写 stderr 且不受终端限制，包含阶段开始 / 项目 / 完成行、阶段提示、计数、百分比与字节数；预演与纯计算阶段无进度
+  - 非终端默认无进度输出，既有 stdout 与 golden 快照保持原样；stderr 写入失败静默停用进度且不改变结果
+  - 手工冒烟：合成仓库依次执行 `cfg`、`checkout --progress`、`verify --progress`、`export --progress`、`clean --progress`，退出码均为 0，明细行与摘要符合契约
+  - 新验收项已登记到验收基线、追溯矩阵与台账（`57b55ae`）；实现规格已归档到 `docs/spec/archive/progress.md`
+  - `check/test_architecture.py` 通过，新基础模块已登记；领域层不写屏，`cli/` 仍只有 `console.py` 直接调用 `print`
 
 ## 与规格/计划的偏差
 
-- **多出一个文档修正提交**：规格第 8 节列了 6 个提交；实现后 `check/kit.py` 的旧函数名已不存在，规格正文中的引用触发文档检查，因此单独补了 `577f93e` 修正措辞。
-- **规格与 S-08 在同一归档提交处理**：第 8 节未单列规格归档提交，按规格生命周期把规格状态、勾选与移入 `docs/spec/archive/` 和第 5 步的 note 归档合入 `f75b9a2`。
-- **直接在 `main` 上提交**：未另开短期分支；变更按最小原子提交拆分，已在本地检查并通过推送门禁，未推送远端。
+- **提交拆分多出三项**：实现后按门禁与文档同步需要，把台账与文档同步单列一个提交、补充异常与互斥用例单列一个测试提交、规格归档单列一个文档提交；规格列出的其余拆分保持一致。
+- **进度条首次出现无延迟**：按规格决策实现；极快操作可能短暂出现进度行并随即清除。
