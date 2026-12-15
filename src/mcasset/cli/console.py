@@ -70,3 +70,33 @@ def replay_all(events: Iterable[Event]) -> None:
     """按序重放一批事件；成功与失败路径共用，顺序由事件列表保证。"""
     for event in events:
         replay(event)
+
+
+def stderr_is_tty() -> bool:
+    """stderr 是否可交互终端；流缺失或探测失败都按非终端处理。"""
+    stream = sys.stderr
+    probe = getattr(stream, "isatty", None)
+    if probe is None:
+        return False
+    try:
+        return bool(probe())
+    except (OSError, ValueError):
+        return False
+
+
+def write_progress(text: str) -> bool:
+    """写实时进度到 stderr；流不可用或写入失败返回 False，不抛异常。"""
+    stream = sys.stderr
+    if stream is None:
+        return False
+    try:
+        stream.write(text)
+        stream.flush()
+    except (OSError, ValueError, UnicodeError):
+        return False
+    return True
+
+
+def clear_progress(width: int) -> bool:
+    """清除进度条当前行：回车、空格覆盖已写宽度、再回车。"""
+    return write_progress("\r" + " " * max(0, width) + "\r")
