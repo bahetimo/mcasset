@@ -12,27 +12,27 @@ def report(result: Result) -> None:
     plan = result.plan
 
     if result.state is None:
-        print(
+        console.info(
             f"已检出 {len(plan.writes)} 个文件，"
             f"共 {size_text(plan.required_bytes)}，耗时 {result.elapsed:.1f} 秒"
         )
     else:
-        print(f"当前版本：{result.state.version} → {result.version}")
-        print(
+        console.info(f"当前版本：{result.state.version} → {result.version}")
+        console.info(
             f"新增 {plan.added} 个，更新 {plan.updated} 个，"
             f"移除 {plan.removed} 个，跳过 {plan.skipped} 个"
         )
         if plan.empty:
-            print("没有需要处理的文件。")
+            console.info("没有需要处理的文件。")
         else:
-            print(f"共 {size_text(plan.required_bytes)}，耗时 {result.elapsed:.1f} 秒")
+            console.info(f"共 {size_text(plan.required_bytes)}，耗时 {result.elapsed:.1f} 秒")
 
     note = scope_note(result)
     if note:
-        print(note)
+        console.info(note)
 
     if result.covered:
-        print(f"注意：接管目录，{result.covered} 个既有文件已被目标内容覆盖。")
+        console.info(f"注意：接管目录，{result.covered} 个既有文件已被目标内容覆盖。")
 
     warn_skips(result)
 
@@ -41,10 +41,10 @@ def report(result: Result) -> None:
         {name: record.index for name, record in result.scan.versions.items()},
     )
     if line:
-        print(line)
+        console.info(line)
 
     if result.dry_run:
-        print("（预演，未写入任何文件）")
+        console.info("（预演，未写入任何文件）")
 
 
 def scope_note(result: Result) -> str | None:

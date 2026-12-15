@@ -4,43 +4,44 @@ from __future__ import annotations
 
 from ...app.diff_model import DiffResult
 from ...text import omit_note, page
+from .. import console
 
 
 def report(result: DiffResult) -> None:
     if result.mode == "versions":
-        print(
+        console.info(
             f"比较：{result.left}（索引 {result.left_index}）"
             f"→ {result.right}（索引 {result.right_index}）"
         )
-        print(f"仅 {result.left} 有：{len(result.only_left)} 个")
-        print(f"仅 {result.right} 有：{len(result.only_right)} 个")
-        print(f"两侧同名但内容不同：{len(result.changed)} 个")
-        print(f"两侧相同：{result.same} 个")
+        console.info(f"仅 {result.left} 有：{len(result.only_left)} 个")
+        console.info(f"仅 {result.right} 有：{len(result.only_right)} 个")
+        console.info(f"两侧同名但内容不同：{len(result.changed)} 个")
+        console.info(f"两侧相同：{result.same} 个")
     else:
-        print(f"比较：{result.left}→ {result.right}（索引 {result.right_index}）")
-        print(f"仅工作区有：{len(result.only_left)} 个")
-        print(f"仅 {result.right} 有：{len(result.only_right)} 个")
-        print(f"同名但内容不同：{len(result.changed)} 个")
-        print(f"工作区与版本相同：{result.same} 个")
+        console.info(f"比较：{result.left}→ {result.right}（索引 {result.right_index}）")
+        console.info(f"仅工作区有：{len(result.only_left)} 个")
+        console.info(f"仅 {result.right} 有：{len(result.only_right)} 个")
+        console.info(f"同名但内容不同：{len(result.changed)} 个")
+        console.info(f"工作区与版本相同：{result.same} 个")
 
-    print(f"耗时 {result.elapsed:.1f} 秒")
+    console.info(f"耗时 {result.elapsed:.1f} 秒")
 
     note = range_note(result)
     if note:
-        print(note)
+        console.info(note)
 
     if result.mode == "workspace":
         for line in workspace_notes(result):
-            print(line)
+            console.info(line)
 
     if result.mode == "versions" and result.same_index:
-        print(
+        console.info(
             f"注意：两个版本使用同一资源索引（{result.left_index}），"
             "索引资源相同；jar 内资源可能不同。"
         )
 
     for line in result.rename_notes:
-        print(line)
+        console.info(line)
 
     print_lists(result)
 
@@ -112,9 +113,9 @@ def print_lists(result: DiffResult) -> None:
     for items, title in groups:
         if not items:
             continue
-        print(title)
+        console.info(title)
         visible, truncated = page(items, result.show_all)
         for path in visible:
-            print(f"  {path}")
+            console.info(f"  {path}")
         if truncated:
-            print(f"  {omit_note(len(items))}")
+            console.info(f"  {omit_note(len(items))}")

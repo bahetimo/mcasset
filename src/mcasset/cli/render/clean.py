@@ -21,13 +21,13 @@ def report(result: Result) -> None:
     if state is None or cleaning is None:
         return
 
-    print(f"清理快照：{state.version}（索引 {state.index}）")
+    console.info(f"清理快照：{state.version}（索引 {state.index}）")
 
     verb = "将删除" if result.dry_run else "已删除"
     if cleaning.empty:
-        print("没有需要处理的文件。")
+        console.info("没有需要处理的文件。")
     else:
-        print(
+        console.info(
             f"{verb} {len(cleaning.deleted)} 个，"
             f"强制删除 {len(cleaning.forced)} 个，"
             f"跳过 {len(cleaning.skipped)} 个，"
@@ -35,7 +35,7 @@ def report(result: Result) -> None:
         )
         if cleaning.size:
             released = "将释放" if result.dry_run else "释放"
-            print(f"{released} {size_text(cleaning.size)}，耗时 {result.elapsed:.1f} 秒")
+            console.info(f"{released} {size_text(cleaning.size)}，耗时 {result.elapsed:.1f} 秒")
 
     _marker(result.marker, result.dry_run)
 
@@ -46,7 +46,7 @@ def report(result: Result) -> None:
         _skipped(cleaning.skipped, result.show_all)
 
     if result.dry_run:
-        print("（预演，未删除任何文件）")
+        console.info("（预演，未删除任何文件）")
 
 
 def _marker(marker: MarkerOutcome | None, dry_run: bool) -> None:
@@ -55,9 +55,9 @@ def _marker(marker: MarkerOutcome | None, dry_run: bool) -> None:
         return
     if marker.marker_removed:
         verb = "将删除" if dry_run else "已删除"
-        print(f"注意：{verb} .mcasset/，该目录不再受本工具管理。")
+        console.info(f"注意：{verb} .mcasset/，该目录不再受本工具管理。")
     else:
-        print("注意：.mcasset/ 里还有其他内容，目录标记保留。")
+        console.info("注意：.mcasset/ 里还有其他内容，目录标记保留。")
 
 
 def _forced(items: tuple[str, ...], show_all: bool, dry_run: bool) -> None:
@@ -67,7 +67,7 @@ def _forced(items: tuple[str, ...], show_all: bool, dry_run: bool) -> None:
     lines.extend(f"  {path}" for path in visible)
     if truncated:
         lines.append(omit_note(len(items)))
-    print("\n".join(lines))
+    console.info("\n".join(lines))
 
 
 def _skipped(items: tuple[str, ...], show_all: bool) -> None:

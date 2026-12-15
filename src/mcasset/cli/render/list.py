@@ -7,6 +7,7 @@ import json
 from ... import order, settings
 from ...app.list import Listing, VersionRecord
 from ...text import PAGE_SIZE, omit_note, page
+from .. import console
 
 
 def json_view(listing: Listing) -> None:
@@ -31,7 +32,7 @@ def json_view(listing: Listing) -> None:
         "count": len(versions),
         "versions": versions,
     }
-    print(json.dumps(payload, ensure_ascii=True, indent=2))
+    console.info(json.dumps(payload, ensure_ascii=True, indent=2))
 
 
 def table(listing: Listing, show_all: bool) -> None:
@@ -41,19 +42,19 @@ def table(listing: Listing, show_all: bool) -> None:
     instances_width = max(
         [len("INSTANCES")] + [len(str(len(record.instances))) for _, record in entries]
     )
-    print(
+    console.info(
         f"{'VERSION':<{version_width}}  {'INDEX':<{index_width}}  "
         f"{'INSTANCES':<{instances_width}}".rstrip()
     )
 
     visible, truncated = page(entries, show_all)
     for version, record in visible:
-        print(
+        console.info(
             f"{version:<{version_width}}  {index_cell(record):<{index_width}}  "
             f"{len(record.instances)}".rstrip()
         )
     if truncated:
-        print(omit_note(len(entries)))
+        console.info(omit_note(len(entries)))
 
 
 def by_index(listing: Listing, show_all: bool) -> None:
@@ -72,27 +73,29 @@ def by_index(listing: Listing, show_all: bool) -> None:
             break
         label = "索引 -" if index is None else f"索引 {index}"
         suffix = "，不可检出" if index is None else ""
-        print(f"{label}（{len(group)} 个版本{suffix}）")
+        console.info(f"{label}（{len(group)} 个版本{suffix}）")
         for version, record in group:
             if shown >= remaining:
                 break
-            print(f"  {version:<{version_width}}  {len(record.instances):>{count_width}} 个实例")
+            console.info(
+                f"  {version:<{version_width}}  {len(record.instances):>{count_width}} 个实例"
+            )
             shown += 1
     if shown < len(entries):
-        print(omit_note(len(entries)))
+        console.info(omit_note(len(entries)))
 
 
 def notes(listing: Listing) -> None:
     entries = listing.entries
     missing = sum(1 for _, record in entries if record.index is None)
     if missing:
-        print(f"注意：{missing} 个版本缺少资源索引，不可检出。")
+        console.info(f"注意：{missing} 个版本缺少资源索引，不可检出。")
 
     inconsistent = sum(
         1 for _, record in entries if len(record.instances) > 1 and not record.consistent
     )
     if inconsistent:
-        print(f"注意：{inconsistent} 个版本有多个实例且不一致，检出时需用 --instance 指定。")
+        console.info(f"注意：{inconsistent} 个版本有多个实例且不一致，检出时需用 --instance 指定。")
 
     shared: dict[str, int] = {}
     for _, record in entries:
@@ -102,7 +105,7 @@ def notes(listing: Listing) -> None:
         (item for item, count in shared.items() if count > 1),
         key=lambda item: (order.natural_key(item), item),
     ):
-        print(
+        console.info(
             f"注意：索引 {index} 被 {shared[index]} 个版本共用，索引资源相同；jar 内资源可能不同。"
         )
 

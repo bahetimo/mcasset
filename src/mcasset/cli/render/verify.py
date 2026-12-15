@@ -26,7 +26,7 @@ def report(result: Result) -> None:
 
 
 def _heading(report: Report) -> None:
-    print(
+    console.info(
         f"校验清单：{report.version}（索引 {report.index}，"
         f"来源 {report.jar_source}，{report.total} 条）"
     )
@@ -35,30 +35,32 @@ def _heading(report: Report) -> None:
 def _single(report: Report, show_all: bool) -> None:
     _heading(report)
     if not report.has_issues:
-        print(f"引用完好：{report.total} 条")
+        console.info(f"引用完好：{report.total} 条")
         return
     _paths("缺失", report.missing, show_all, "", "  ")
     _paths("体积不符", report.size_mismatch, show_all, "", "  ")
     if report.unverifiable:
-        print(f"无法校验 {report.unverifiable} 条：{report.unverifiable_note or '版本 jar 不存在'}")
+        console.info(
+            f"无法校验 {report.unverifiable} 条：{report.unverifiable_note or '版本 jar 不存在'}"
+        )
 
 
 def _total(result: Result) -> None:
     if not result.items:
-        print("没有清单缓存。")
+        console.info("没有清单缓存。")
         return
     repo_text = paths.display(result.repo) if result.repo is not None else ""
-    print(f"校验全部清单缓存：{len(result.items)} 份（仓库 {repo_text}）")
+    console.info(f"校验全部清单缓存：{len(result.items)} 份（仓库 {repo_text}）")
     for item in result.items:
         if isinstance(item, Unreadable):
-            print(f"{item.label}：无法读取：{item.reason}")
+            console.info(f"{item.label}：无法读取：{item.reason}")
         else:
             _total_line(item, result.show_all)
 
     ok = sum(1 for item in result.items if isinstance(item, Report) and not item.has_issues)
     bad = sum(1 for item in result.items if isinstance(item, Report) and item.has_issues)
     unreadable = sum(1 for item in result.items if isinstance(item, Unreadable))
-    print(
+    console.info(
         f"汇总：{len(result.items)} 份清单，{ok} 份引用完好，"
         f"{bad} 份有问题，{unreadable} 份无法读取"
     )
@@ -66,7 +68,7 @@ def _total(result: Result) -> None:
 
 def _total_line(report: Report, show_all: bool) -> None:
     if not report.has_issues:
-        print(f"{report.version}：引用完好（{report.total} 条）")
+        console.info(f"{report.version}：引用完好（{report.total} 条）")
         return
 
     parts: list[str] = []
@@ -76,12 +78,12 @@ def _total_line(report: Report, show_all: bool) -> None:
         parts.append(f"体积不符 {len(report.size_mismatch)} 条")
     if report.unverifiable:
         parts.append(f"无法校验 {report.unverifiable} 条")
-    print(f"{report.version}：{'、'.join(parts)}（{report.total} 条）")
+    console.info(f"{report.version}：{'、'.join(parts)}（{report.total} 条）")
 
     _paths("缺失", report.missing, show_all, "  ", "    ", with_count=False)
     _paths("体积不符", report.size_mismatch, show_all, "  ", "    ", with_count=False)
     if report.unverifiable:
-        print(
+        console.info(
             f"  无法校验 {report.unverifiable} 条：{report.unverifiable_note or '版本 jar 不存在'}"
         )
 
@@ -98,9 +100,9 @@ def _paths(
     if not items:
         return
     suffix = f" {len(items)} 条：" if with_count else "："
-    print(f"{title_indent}{title}{suffix}")
+    console.info(f"{title_indent}{title}{suffix}")
     visible, truncated = page(items, show_all)
     for path in visible:
-        print(f"{path_indent}{path}")
+        console.info(f"{path_indent}{path}")
     if truncated:
-        print(f"{path_indent}{omit_note(len(items))}")
+        console.info(f"{path_indent}{omit_note(len(items))}")

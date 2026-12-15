@@ -9,6 +9,7 @@ from typing import NoReturn
 
 from .. import __version__
 from ..errors import EXIT_USAGE
+from . import console
 
 PROG = "mcasset"
 
@@ -38,16 +39,15 @@ class Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
-        print(f"错误：{_translate(message)}。", file=sys.stderr)
+        console.error(f"错误：{_translate(message)}。")
         if message.startswith("unrecognized arguments"):
             extras = message.partition(":")[2].split()
             if any(not item.startswith("-") for item in extras):
-                print(
+                console.error(
                     "如果这是 --only / --exclude 的取值：逗号后不要留空格，"
-                    "也可以重复给出（--only textures --only lang）。",
-                    file=sys.stderr,
+                    "也可以重复给出（--only textures --only lang）。"
                 )
-        print(f"请运行 {self.prog} --help 查看用法。", file=sys.stderr)
+        console.error(f"请运行 {self.prog} --help 查看用法。")
         raise SystemExit(EXIT_USAGE)
 
 

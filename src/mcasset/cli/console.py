@@ -1,7 +1,8 @@
 """输出原语。
 
 两条出口分开：正常结果走 stdout，警告走 stderr 并统一带前缀。散在各级调用里
-直接 print 会让「哪条消息进哪个流」失去唯一出处。
+直接 print 会让「哪条消息进哪个流」失去唯一出处。`cli/` 其他模块统一经这里
+输出，`console.py` 是唯一直接调用 `print` 的模块。
 """
 
 from __future__ import annotations

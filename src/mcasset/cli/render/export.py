@@ -11,19 +11,21 @@ from .common import shared_index_line
 
 def report(result: Result) -> None:
     if result.mode == "workspace":
-        print(
+        console.info(
             f"以当前工作区为源：{result.version}（{result.target_count} 条，索引 {result.index}）"
         )
-    print(f"已导出 {len(result.sizes)} 个文件，耗时 {result.elapsed:.1f} 秒")
+    console.info(f"已导出 {len(result.sizes)} 个文件，耗时 {result.elapsed:.1f} 秒")
 
     if result.dry_run:
-        print(f"预计输出：{paths.display(result.output)}（内容 {size_text(result.content_bytes)}）")
+        console.info(
+            f"预计输出：{paths.display(result.output)}（内容 {size_text(result.content_bytes)}）"
+        )
     else:
-        print(f"输出：{paths.display(result.output)}（{size_text(result.archive_bytes)}）")
+        console.info(f"输出：{paths.display(result.output)}（{size_text(result.archive_bytes)}）")
 
     note = scope_note(result)
     if note:
-        print(note)
+        console.info(note)
 
     if result.mode == "repo" and result.scan is not None:
         line = shared_index_line(
@@ -31,12 +33,12 @@ def report(result: Result) -> None:
             {name: record.index for name, record in result.scan.versions.items()},
         )
         if line:
-            print(line)
+            console.info(line)
 
     warn_changes(result)
 
     if result.dry_run:
-        print("（预演，未写入任何文件）")
+        console.info("（预演，未写入任何文件）")
 
 
 def scope_note(result: Result) -> str | None:
