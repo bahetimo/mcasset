@@ -84,17 +84,19 @@ def private_imports(root: Path | None = None) -> list[str]:
     return offenders
 
 
-def prints_in_commands(root: Path | None = None) -> list[str]:
-    """`cli/commands/` 下不允许直接 print：输出只能经 console 分流。
+def prints_in_cli(root: Path | None = None) -> list[str]:
+    """`cli/` 下除 `console.py` 外不允许直接 print：输出经 console 分流。
 
     目录不存在时返回空列表，便于元测试用小样本走同一条路径。
     """
     base = SRC if root is None else root
-    target = base / "cli" / "commands"
+    target = base / "cli"
     if not target.is_dir():
         return []
     offenders: list[str] = []
     for path in sources(target):
+        if path.relative_to(target) == Path("console.py"):
+            continue
         for node in ast.walk(tree(path)):
             if (
                 isinstance(node, ast.Call)
@@ -102,6 +104,48 @@ def prints_in_commands(root: Path | None = None) -> list[str]:
                 and node.func.id == "print"
             ):
                 offenders.append(f"{displayed(path, base)}:{node.lineno} 直接 print")
+    return offenders
+
+
+CLI_ONLY_COMMANDS = {"menu"}
+
+
+def _add_parser_names(path: Path) -> tuple[set[str], list[str]]:
+    """从 parser.py 的 add_parser 调用提取字面量命令名，并报告无法提取的调用。"""
+    names: set[str] = set()
+    problems: list[str] = []
+    for node in ast.walk(tree(path)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+            continue
+        if node.func.attr != "add_parser":
+            continue
+        candidate: ast.expr | None = node.args[0] if node.args else None
+        if candidate is None:
+            candidate = next((kw.value for kw in node.keywords if kw.arg == "name"), None)
+        if (
+            isinstance(candidate, ast.Constant)
+            and isinstance(candidate.value, str)
+            and candidate.value
+        ):
+            names.add(candidate.value)
+        else:
+            problems.append(f"cli/parser.py:{node.lineno} 无法从 add_parser 提取字面量命令名")
+    return names, problems
+
+
+def command_module_gaps(root: Path | None = None) -> list[str]:
+    """parser 注册的每个子命令（menu 例外）都要有 app/<命令>.py 与 cli/render/<命令>.py。"""
+    base = SRC if root is None else root
+    parser = base / "cli" / "parser.py"
+    if not parser.is_file():
+        return ["缺少 cli/parser.py，无法检查命令结构"]
+    names, offenders = _add_parser_names(parser)
+    for name in sorted(names):
+        if name in CLI_ONLY_COMMANDS:
+            continue
+        for relative in (f"app/{name}.py", f"cli/render/{name}.py"):
+            if not (base / relative).is_file():
+                offenders.append(f'子命令 "{name}" 缺少 {relative}')
     return offenders
 
 

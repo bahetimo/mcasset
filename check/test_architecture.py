@@ -140,11 +140,17 @@ def test_no_private_cross_module_imports() -> None:
     assert not offenders, "导入了别的模块的私有名字：\n" + "\n".join(offenders)
 
 
-def test_commands_do_not_print() -> None:
-    """命令层只做参数 → 请求 → 渲染，输出走 console。
+def test_cli_does_not_print_directly() -> None:
+    """除 console.py 外，cli/ 的输出统一走 console。
 
     直接 print 会让「哪条消息进 stdout、哪条进 stderr」散在调用点，
     补上「警告：」前缀这类格式也无从统一。
     """
-    offenders = kit.prints_in_commands()
-    assert not offenders, "命令层直接 print：\n" + "\n".join(offenders)
+    offenders = kit.prints_in_cli()
+    assert not offenders, "cli/ 下除 console.py 外直接 print：\n" + "\n".join(offenders)
+
+
+def test_commands_have_app_and_render_modules() -> None:
+    """parser 注册的每个非 menu 子命令都要有 app 与 render 模块。"""
+    offenders = kit.command_module_gaps()
+    assert not offenders, "命令文件结构不完整：\n" + "\n".join(offenders)
