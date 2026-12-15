@@ -126,7 +126,7 @@ src/mcasset/
     boundary.py  异常边界：guard 与 report 把异常折算成退出码
     parser.py    子命令定义与中文报错
     dispatch.py  命令名 → 用例
-    console.py   两条输出出口与事件重放
+    console.py   两条输出出口与事件重放；cli/ 唯一直接 print 的模块
     pause.py     独立可执行文件的退出等待：控制台归属与停留
     menu.py      引导菜单：启动检查、工作区与编号循环
     menu_spec.py 菜单表、argv 组装与附加选项切分
