@@ -11,7 +11,7 @@
 
 - 把输出边界从「`cli/commands/` 不直接 `print`」扩展到「`cli/` 下除 `console.py` 外不直接 `print`」。
 - 把 `cli/render/` 的 85 处直接 `print` 全部改为 `console.info`；把 `cli/parser.py` 的 3 处直接 `print` 改为 `console.error`。输出内容、顺序、stdout/stderr 分流与退出码逐项不变。
-- 把 `check/kit.py` 的 `prints_in_commands` 改为扫描整个 `cli/`（排除 `cli/console.py`），同步更新 `check/test_architecture.py` 与 `check/test_gate_self.py`。
+- 把 `check/kit.py` 中的旧检查 `prints_in_commands` 改为扫描整个 `cli/`（排除 `cli/console.py`），同步更新 `check/test_architecture.py` 与 `check/test_gate_self.py`。
 - 新增命令结构完整性检查：`cli/parser.py` 中注册的每个子命令（`menu` 例外）都必须有 `app/<命令>.py` 与 `cli/render/<命令>.py`。
 - 回写 `AGENTS.md` 的结构约束措辞、`docs/architecture.md` 的对应说明；实现并验证后按生命周期归档 S-08。
 - 补检查的元测试与命令结构检查用例，运行提交门禁与推送门禁。
