@@ -59,3 +59,7 @@
 | AC-52 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_checkout_prunes_empty_dirs_and_protects_changes,tests/acceptance/test_checkout_acceptance.py::test_checkout_empty_scope_leaves_only_marker | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
 | AC-53 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_legacy_empty_dirs_are_swept_once | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
 | AC-54 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_directory_delete_failure_is_partial_failure | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
+| AC-55 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
+| AC-56 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
+| AC-57 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
+| AC-58 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |

@@ -19,8 +19,11 @@
 | NFR-08 | 可移植：Windows 优先，路径不硬编码分隔符，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20 |
 | NFR-09 | 路径包含：写入工作区的路径必须落在工作区内，不得因 `.`/`..` 或链接逃逸 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
 | NFR-10 | 输出编码确定：stdout/stderr 为终端时跟随终端编码，为管道或重定向时固定 UTF-8；编码失败不得中断命令 | `contract/README.md` 的「通用约定」 | AC-44 |
+| NFR-11 | 进度隔离：实时进度只写 stderr，非终端默认不输出，进度流失败不改变命令结果；不改变既有 stdout/stderr 契约与流式复制行为 | `contract/progress.md` | AC-55、AC-56、AC-57、AC-58 |
 
 **NFR-09 的边界**：只约束写入与删除；扫描按操作系统语义跟随目录链接。字面校验覆盖清单生成、检出目标、状态记录与导出；链接包含检查覆盖写入与删除，含 `.mcasset/state.json` 标记路径。
+
+**NFR-11 的边界**：实时进度是辅助过程输出；不约束进度行的视觉效果，只约束流隔离、失败不改变结果与既有行为不回归。
 
 ## 验收标准
 
@@ -82,6 +85,10 @@
 | AC-52 | 检出空目录清理与保护 | 合成仓库全量检出后改掉范围外一个文件并预置用户空目录，执行 `checkout <版本> --only textures`；另对同版本执行 `--dry-run`、加 `--force` 的收窄与零匹配范围 | 范围收窄后因移除变空的目录被删除，范围内目录保留；被改动文件仍在且计入跳过；用户文件或非空子目录保留祖先；零匹配时资源目录全部消失、只剩 `.mcasset/`；`--dry-run` 目录与状态不变；`--force` 删除改动文件并清理其空目录；输出计数与提示不变 |
 | AC-53 | 遗留空目录一次性扫描 | 构造缺少 `empty_dirs_pruned` 的旧状态，在 `assets/minecraft/` 下放状态未记录的空目录与指向工作区外的 junction，执行检出；再在检出后新建用户空目录并再次检出同版本 | 首次检出清理 `assets/minecraft/` 下的空目录且不进入、不删除 junction 外目录；新状态含 `empty_dirs_pruned: true`；第二次检出不删除新建的用户空目录，且不重写状态 |
 | AC-54 | 空目录清理失败分类 | 对非空目录执行清理；再让目录删除抛出权限或占用错误后执行检出 | 非空目录保留且退出码 0；真实删除失败退出码 8，消息给出目录路径、原因与状态未更新的提示，`state.json` 内容不变 |
+| AC-55 | 默认进度条与流隔离 | 用可交互 stderr 替身与管道捕获分别执行四个命令的写入、删除、打包与校验；再执行 `checkout` / `export` / `clean --dry-run` 与 `--rebuild` | 终端替身收到带 `\r` 刷新的单行进度，含阶段提示、计数、百分比、字节与 ASCII 填充，结束与失败后清行无残留；管道下无任何进度字符；stdout 与不带进度时逐字一致；预演与纯计算阶段无进度 |
+| AC-56 | `--progress` 明细 | 在管道捕获下对四个命令加 `--progress` 执行（含 `verify --total` 与工作区导出），核对 stderr 明细行 | 每阶段有开始行、逐成功项目行与完成行，含阶段提示、计数、百分比、字节、动作与相对路径；顺序稳定、无 `\r`、无跳过/未改动项目；stdout 与摘要不变 |
+| AC-57 | 进度失败清理与流保护 | 在写入、删除或 ZIP 写入中途制造失败后运行；再让 stderr 替身写入时抛出 `OSError` 或编码错误 | 业务退出码与错误消息不变，不出现完成行与失败项目行，当前进度行已清除；流错误被静默吞掉，命令结果与文件副作用不变 |
+| AC-58 | 进度范围与 verify 阶段 | 对 `checkout` / `export` / `clean` 的预演与重建清单加 `--progress`；对 `verify --total` 混合可读与不可读清单加 `--progress`；对其他命令给出 `--progress` | 预演与纯计算阶段无进度输出；`verify --total` 只为可读清单输出阶段且退出码不变；其他命令按未知参数退出 1 且 stdout 为空 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
@@ -104,6 +111,7 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | FR-09 | 状态查询 | `contract/commands/status.md` | AC-37、AC-38 |
 | FR-10 | 清理快照 | `contract/commands/clean.md` | AC-39–AC-41 |
 | FR-11 | 交互引导 | `contract/commands/menu.md` | AC-45–AC-50 |
+| FR-12 | 实时进度 | `contract/progress.md`、`contract/commands/checkout.md`、`contract/commands/export.md`、`contract/commands/clean.md`、`contract/commands/verify.md` | AC-55–AC-58 |
 | NFR-01 | 只读 | `contract/concepts.md`、`contract/README.md` | AC-04 |
 | NFR-02 | 离线 | —（无外部依赖） | AC-17 |
 | NFR-03 | 幂等 | `contract/data-model.md`、`contract/checkout-model.md` | AC-09、AC-13 |
@@ -114,3 +122,4 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | NFR-08 | 可移植 | `contract/compatibility.md` | AC-11、AC-20 |
 | NFR-09 | 路径包含 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
 | NFR-10 | 输出编码 | `contract/README.md` 的「通用约定」 | AC-44 |
+| NFR-11 | 进度隔离 | `contract/progress.md` | AC-55、AC-56、AC-57、AC-58 |
