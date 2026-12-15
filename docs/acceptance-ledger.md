@@ -59,7 +59,7 @@
 | AC-52 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_checkout_prunes_empty_dirs_and_protects_changes,tests/acceptance/test_checkout_acceptance.py::test_checkout_empty_scope_leaves_only_marker | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
 | AC-53 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_legacy_empty_dirs_are_swept_once | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
 | AC-54 | 通过 | auto | tests/acceptance/test_checkout_acceptance.py::test_directory_delete_failure_is_partial_failure | 6d5928f | Windows 11 / Python 3.10 / 2026-12-14 |
-| AC-55 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
-| AC-56 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
-| AC-57 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
-| AC-58 | 未验证 | auto | | 5bf6f42 | 待跑：用例未落地 |
+| AC-55 | 通过 | auto | tests/test_cli_progress.py::test_default_bar_tty_format_and_clear,tests/test_cli_progress.py::test_non_tty_default_bar_is_silent | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
+| AC-56 | 通过 | auto | tests/test_cli_progress.py::test_checkout_progress_detail_and_failure,tests/test_cli_progress.py::test_export_progress_detail_repo_and_workspace,tests/test_cli_progress.py::test_clean_progress_detail,tests/test_cli_progress.py::test_verify_progress_detail_single_and_total | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
+| AC-57 | 通过 | auto | tests/test_cli_progress.py::test_checkout_progress_detail_and_failure,tests/test_cli_progress.py::test_checkout_failure_clears_default_bar,tests/test_cli_progress.py::test_stderr_failure_does_not_change_result | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
+| AC-58 | 通过 | auto | tests/test_cli_progress.py::test_dry_run_and_computation_have_no_progress,tests/test_cli_progress.py::test_verify_progress_detail_single_and_total,tests/test_cli_progress.py::test_progress_flag_help_and_rejection | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |

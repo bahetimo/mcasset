@@ -21,11 +21,13 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 
 CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify` / `status` / `clean` / `menu`）及其参数、输出、退出码契约见 `docs/contract/commands/`。不带参数在终端中运行 `mcasset` 等价于 `mcasset menu`：先检查配置与仓库，再选工作区，按编号执行上述命令；字段先就地校验，命令失败按退出码询问是否重试。菜单层不判断业务规则，索引、空间与目录冲突由命令报告。
 
+`checkout` / `export` / `clean` / `verify` 支持默认进度条与 `--progress` 明细，均写 stderr，规则见 `docs/contract/progress.md`；stdout 与退出码不受进度影响。
+
 ## 文档记录规范
 
 | 文件 | 内容 | 地位 |
 |---|---|---|
-| `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-51）、追溯矩阵 | 验收的唯一来源 |
+| `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-58）、追溯矩阵 | 验收的唯一来源 |
 | `docs/acceptance-ledger.md` | 逐条 AC 的通过记录：结论、证据类型、引用、复核提交、环境 | 证据：只记结论与指针，不复制判据 |
 | `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
@@ -144,7 +146,7 @@ docs/            文档体系，入口见 `docs/README.md`
 
 分四层：命令层只做解析与渲染；用例层承载编排与判定顺序（检出那条十一阶流水线在 `app/checkout.py`）；领域层里仓库访问层是唯一接触仓库的模块且只读，清单层把版本变成「路径 → 哈希」的映射，工作区层负责状态与差异比对，执行层是唯一同时读仓库、写工作区的模块；基础层提供 IO 原语与展示规则，不导入任何上层。
 
-所有文件访问统一走 `paths.py`，目录遍历由基础模块 `walk` 承担并同样经 `paths.fs`；长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
+所有文件访问统一走 `paths.py`，目录遍历由基础模块 `walk` 承担并同样经 `paths.fs`；进度事件与阶段累计由基础模块 `progress` 提供，只在执行循环上透传可选回调；长路径不依赖系统设置。全局数据放 `MCASSET_HOME`，快照状态放工作区 `.mcasset/`。
 
 分层是硬约束，不是描述：`check/test_architecture.py` 按导入关系与单文件行数检查，规则见下面的「约束」。当前进度：八条命令与引导菜单均已可用。
 

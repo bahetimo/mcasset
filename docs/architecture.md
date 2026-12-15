@@ -10,7 +10,7 @@
 | 命令层 | `cli/` | 解析参数、渲染结果、决定退出码 | 否 |
 | 用例层 | `app/` | 编排与判定顺序：先做什么、再做什么 | 否（经领域层） |
 | 领域层 | `repo/`、`manifest/`、`workspace/`、`materialize` | 仓库读取、清单生成与缓存、工作区状态与差异、物化写入 | `repo/` 只读 |
-| 基础 | `paths`、`walk`、`pathsafety`、`errors`、`order`、`text`、`clock`、`jsonfile`、`settings` | IO 原语、目录遍历、路径安全、展示规则、JSON 读取、全局配置 | 否 |
+| 基础 | `paths`、`walk`、`pathsafety`、`errors`、`order`、`text`、`clock`、`jsonfile`、`settings`、`progress` | IO 原语、目录遍历、路径安全、展示规则、JSON 读取、全局配置、进度事件 | 否 |
 
 **边界**：`repo/` 是唯一接触仓库的模块，且只允许读操作。任何写入 `.minecraft` 路径的代码都违反 NFR-01。
 
@@ -105,6 +105,10 @@
 `cli.dispatch`（无参数且标准输入是终端，或显式 `menu`）→ `cli.menu.start` → `app.cfg.current()` 检查配置与仓库（缺配置就经 `menu_item.run_once` 调一次 `cfg`）→ `menu_workspace.select`（默认启动目录，`e` 用当前工作区作默认值；先查与仓库重叠、再查是否等于可执行文件所在目录，命中即确认）→ `os.chdir` 到工作区（退出时恢复启动目录）→ `_loop` 打印菜单并读编号。
 
 每条命令由 `menu_item.run_item` 收束：`menu_check.refresh()` 重读扫描结果 → 逐字段 `console.ask` + `menu_check.check`（版本走 `app.steps.resolve_version`、实例走 `app.steps.pick_instance`、范围走 `app.source.parse_scope_arg`、仓库路径走 `paths.is_dir`）→ 一行附加选项经 `menu_spec.split_options` 切分 → `menu_spec.build_argv` 组装 → 危险操作先 `将执行：…` 再确认 → `boundary.guard` 执行并把退出码记入 `session.last`。落在 `RETRY_CODES` 的失败问 `参数可调整后重试？(Y/n)：`，默认按上次输入重来。菜单自身不判断业务规则：索引、空间、目录冲突、引用缺失都由命令报告。
+
+### 实时进度
+
+`checkout` / `export` / `clean` / `verify` 的命令入口按参数与 stderr 状态创建渲染器（`cli/progress.py`），把可调用对象作为可选回调交给用例层；用例层透传到 `materialize.apply`、`materialize.export_zip`、`workspace.clean.execute` 与 `manifest.verify.verify` 的实际执行循环。基础模块 `progress` 定义事件与阶段累计器，领域层只上报计数、字节与路径，不写屏；回调为空或阶段无项目时一律是空操作。纯计算阶段（清单生成、计划、归类等）与 `--dry-run` 不回调，命令返回前由 `try/finally` 关闭渲染器并清除进度条。
 
 ## 4. 目录布局
 
@@ -231,5 +235,6 @@ docs/
 | `status`：状态统计、两种无状态消息、截断与只读 | 已实现 |
 | `clean`：按状态精确删除、保留改动与自建、父链空目录、标记处置与预演 | 已实现 |
 | `menu`：启动配置引导、工作区与风险确认、编号执行、字段校验、重试与退出码 | 已实现 |
+| 实时进度：`checkout` / `export` / `clean` / `verify` 的默认进度条与 `--progress` 明细 | 已实现 |
 | 独立可执行：`gate.py package` 构建 Windows x64 单文件、四条冒烟、版本资源、体积与启动判据 | 已实现 |
 | 测试与检查 | `tests/` 的行为用例 + `check/` 的代码检查与元测试；总数由 `pytest --collect-only -q` 统计，不写死 |
