@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .. import paths, repo
+from .. import paths, progress, repo
 from .model import Manifest
 from .store import is_stale
 
@@ -30,7 +30,12 @@ class ReferenceReport:
         return bool(self.missing or self.size_mismatch or self.unverifiable)
 
 
-def verify(manifest: Manifest, repo_root: str) -> ReferenceReport:
+def verify(
+    manifest: Manifest,
+    repo_root: str,
+    *,
+    on_progress: progress.ProgressCallback | None = None,
+) -> ReferenceReport:
     """核对一份清单；jar 无法打开时抛退出码 8。"""
     jar_abs = paths.join(repo_root, repo.instance_jar_rel(manifest.jar_source))
     info = paths.stat_ns(jar_abs)
@@ -64,6 +69,14 @@ def verify(manifest: Manifest, repo_root: str) -> ReferenceReport:
         sum(1 for entry in manifest.files.values() if entry.source == "jar") if jar_missing else 0
     )
 
+    tracker = progress.Tracker(
+        on_progress,
+        label=progress.verify_label(manifest.version),
+        action=progress.ACTION_VERIFY,
+        total=len(manifest.files),
+        bytes_total=sum(entry.size for entry in manifest.files.values()),
+    )
+    tracker.start()
     for path in sorted(manifest.files):
         entry = manifest.files[path]
         if entry.source == "objects":
@@ -72,15 +85,14 @@ def verify(manifest: Manifest, repo_root: str) -> ReferenceReport:
                 missing.append(path)
             elif object_info[0] != entry.size:
                 size_mismatch.append(path)
-            continue
-
-        if jar_missing:
-            continue
-        actual = members.get(path)
-        if actual is None:
-            missing.append(path)
-        elif actual != entry.size:
-            size_mismatch.append(path)
+        elif not jar_missing:
+            actual = members.get(path)
+            if actual is None:
+                missing.append(path)
+            elif actual != entry.size:
+                size_mismatch.append(path)
+        tracker.item(path, entry.size)
+    tracker.finish()
 
     return ReferenceReport(
         total=len(manifest.files),

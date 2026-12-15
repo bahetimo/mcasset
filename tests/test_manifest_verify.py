@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from helpers.repo_factory import RepoFactory
-from mcasset import manifest
+from mcasset import manifest, progress
 from mcasset.errors import EXIT_PARTIAL, McassetError
 from mcasset.manifest.verify import verify
 
@@ -143,3 +143,42 @@ def test_jar_size_stale_wins_over_mtime(tmp_path: Path) -> None:
     report = verify(replace(built, jar_size=built.jar_size + 1), str(root))
 
     assert report.jar_meta == "size"
+
+
+def test_verify_reports_entry_progress(tmp_path: Path) -> None:
+    root, built = _build(tmp_path)
+    events: list[progress.ProgressEvent] = []
+
+    verify(built, str(root), on_progress=events.append)
+
+    assert [(event.kind, event.path) for event in events] == [
+        ("start", None),
+        ("item", OBJECT),
+        ("item", JAR_ENTRY),
+        ("finish", None),
+    ]
+    assert all(event.label == "校验 1.20.1" and event.action == "校验" for event in events)
+    assert all(event.total == 2 and event.bytes_total == 10 for event in events)
+    assert events[2].done == 2 and events[2].bytes_done == 10
+
+
+def test_verify_missing_jar_still_counts_entries(tmp_path: Path) -> None:
+    root, built = _build(tmp_path)
+    (root / "versions" / INSTANCE / f"{INSTANCE}.jar").unlink()
+    events: list[progress.ProgressEvent] = []
+
+    verify(built, str(root), on_progress=events.append)
+
+    assert [event.kind for event in events] == ["start", "item", "item", "finish"]
+    assert [event.path for event in events] == [None, OBJECT, JAR_ENTRY, None]
+
+
+def test_verify_corrupt_jar_emits_no_progress(tmp_path: Path) -> None:
+    root, built = _build(tmp_path)
+    (root / "versions" / INSTANCE / f"{INSTANCE}.jar").write_bytes(b"not a zip")
+    events: list[progress.ProgressEvent] = []
+
+    with pytest.raises(McassetError):
+        verify(built, str(root), on_progress=events.append)
+
+    assert events == []

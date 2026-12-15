@@ -199,6 +199,7 @@ def export_zip(
     output: str,
     *,
     compress: bool,
+    on_progress: progress.ProgressCallback | None = None,
 ) -> int:
     """把条目写成 ZIP，返回产物字节数。
 
@@ -209,7 +210,16 @@ def export_zip(
     method = zipfile.ZIP_DEFLATED if compress else zipfile.ZIP_STORED
     try:
         with zipfile.ZipFile(part, "w", compression=method, allowZip64=True) as archive:
-            for path in sorted(entries):
+            ordered = sorted(entries)
+            tracker = progress.Tracker(
+                on_progress,
+                label=progress.STAGE_EXPORT,
+                action=progress.ACTION_PACKAGE,
+                total=len(ordered),
+                bytes_total=sum(entries[path] for path in ordered),
+            )
+            tracker.start()
+            for path in ordered:
                 info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
                 info.compress_type = method
                 # ZipInfo 默认按平台取 create_system（Windows 0、其他 3），
@@ -218,6 +228,8 @@ def export_zip(
                 with archive.open(info, "w") as sink, open_source(path) as source:
                     for chunk in _chunks(source):
                         sink.write(chunk)
+                tracker.item(path, entries[path])
+            tracker.finish()
         os.replace(part, output)
     except McassetError:
         _discard(part)

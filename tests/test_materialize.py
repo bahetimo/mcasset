@@ -363,3 +363,44 @@ def test_apply_failure_does_not_emit_completion(repo_root: Path, tmp_path: Path)
         ("start", None),
         ("item", "assets/minecraft/textures/a.png"),
     ]
+
+
+def test_export_zip_reports_entry_progress(tmp_path: Path) -> None:
+    data = {"b.txt": b"bee", "a.txt": b"ay"}
+    events: list[progress.ProgressEvent] = []
+
+    materialize.export_zip(
+        {path: len(content) for path, content in data.items()},
+        _open_source(data),
+        str(tmp_path / "out.zip"),
+        compress=False,
+        on_progress=events.append,
+    )
+
+    assert [(event.kind, event.path) for event in events] == [
+        ("start", None),
+        ("item", "a.txt"),
+        ("item", "b.txt"),
+        ("finish", None),
+    ]
+    assert all(event.label == "导出 ZIP" and event.action == "打包" for event in events)
+    assert all(event.total == 2 and event.bytes_total == 5 for event in events)
+    assert events[2].done == 2 and events[2].bytes_done == 5
+
+
+def test_export_zip_failure_does_not_emit_completion(tmp_path: Path) -> None:
+    events: list[progress.ProgressEvent] = []
+
+    def boom(_path: str):
+        raise OSError("disk full")
+
+    with pytest.raises(McassetError):
+        materialize.export_zip(
+            {"a.txt": 1},
+            boom,
+            str(tmp_path / "out.zip"),
+            compress=False,
+            on_progress=events.append,
+        )
+
+    assert [(event.kind, event.path) for event in events] == [("start", None)]
