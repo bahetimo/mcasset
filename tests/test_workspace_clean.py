@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from helpers.links import dir_link, file_link
-from mcasset import workspace
+from mcasset import paths, workspace
 from mcasset.errors import EXIT_CORRUPT, McassetError
 from mcasset.workspace.clean import (
     Cleaning,
@@ -253,3 +253,52 @@ def test_check_containment_allows_removing_file_link(tmp_path: Path) -> None:
     check_containment(Cleaning(root=str(root), deleted=("link.txt",), size=1))
 
     assert victim.read_bytes() == b"victim"
+
+
+def test_execute_reports_delete_progress(tmp_path: Path) -> None:
+    _write(tmp_path, "a.txt", b"a")
+    _write(tmp_path, "b.txt", b"bb")
+    cleaning = Cleaning(root=str(tmp_path), deleted=("a.txt",), forced=("b.txt",), size=3)
+    events: list[tuple[str, str, str, str | None, int, int, int, int]] = []
+
+    execute(
+        cleaning,
+        on_progress=lambda event: events.append(
+            (
+                event.kind,
+                event.label,
+                event.action,
+                event.path,
+                event.done,
+                event.total,
+                event.bytes_done,
+                event.bytes_total,
+            )
+        ),
+    )
+
+    assert events[0] == ("start", "删除文件", "删除", None, 0, 2, 0, 3)
+    assert events[1] == ("item", "删除文件", "删除", "a.txt", 1, 2, 1, 3)
+    assert events[2] == ("item", "删除文件", "删除", "b.txt", 2, 2, 3, 3)
+    assert events[3] == ("finish", "删除文件", "删除", None, 2, 2, 3, 3)
+    assert not (tmp_path / "a.txt").exists()
+
+
+def test_execute_failure_stops_progress(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write(tmp_path, "a.txt", b"a")
+    _write(tmp_path, "b.txt", b"bb")
+    original = paths.remove
+
+    def fail_on_b(target: str) -> None:
+        if str(target).endswith("b.txt"):
+            raise OSError("busy")
+        original(target)
+
+    monkeypatch.setattr(paths, "remove", fail_on_b)
+    cleaning = Cleaning(root=str(tmp_path), deleted=("a.txt", "b.txt"), size=3)
+    events: list[tuple[str, str | None]] = []
+
+    with pytest.raises(McassetError):
+        execute(cleaning, on_progress=lambda event: events.append((event.kind, event.path)))
+
+    assert events == [("start", None), ("item", "a.txt")]

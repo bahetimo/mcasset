@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager, ExitStack, suppress
 from typing import IO
 
-from . import paths, pathsafety, repo
+from . import paths, pathsafety, progress, repo
 from .errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
 from .workspace import STATE_DIR, STATE_NAME, Plan, TargetEntry, prune, state_path
 
@@ -110,7 +110,14 @@ def _write_one(
         ) from exc
 
 
-def apply(plan: Plan, repo_root: str, jar_abs: str, root: str) -> dict[str, tuple[int, int]]:
+def apply(
+    plan: Plan,
+    repo_root: str,
+    jar_abs: str,
+    root: str,
+    *,
+    on_progress: progress.ProgressCallback | None = None,
+) -> dict[str, tuple[int, int]]:
     """按计划写入与删除，返回每个写入文件的 `(size, mtime_ns)`。
 
     返回值必须是写入并关闭后取得的元数据：状态记录依赖它判断「未改动」。
@@ -127,11 +134,34 @@ def apply(plan: Plan, repo_root: str, jar_abs: str, root: str) -> dict[str, tupl
                 for info in archive.infolist()
                 if not info.is_dir()
             }
+        write_sizes = {write.path: write.entry.size for write in plan.writes}
+        writes = progress.Tracker(
+            on_progress,
+            label=progress.STAGE_WRITE,
+            action=progress.ACTION_WRITE,
+            total=len(plan.writes),
+            bytes_total=sum(write_sizes.values()),
+        )
+        writes.start()
         for write in plan.writes:
             stats[write.path] = _write_one(
                 write.path, write.entry, members, archive, repo_root, root
             )
+            writes.item(write.path, write_sizes[write.path])
+        writes.finish()
 
+    remove_sizes: dict[str, int] = {}
+    for path in plan.removes:
+        info = paths.stat_ns(paths.join(root, path))
+        remove_sizes[path] = 0 if info is None else info[0]
+    removes = progress.Tracker(
+        on_progress,
+        label=progress.STAGE_DELETE,
+        action=progress.ACTION_DELETE,
+        total=len(plan.removes),
+        bytes_total=sum(remove_sizes.values()),
+    )
+    removes.start()
     for path in plan.removes:
         try:
             paths.remove(paths.join(root, path))
@@ -141,6 +171,8 @@ def apply(plan: Plan, repo_root: str, jar_abs: str, root: str) -> dict[str, tupl
                 f"删除 {path} 时失败：{_reason(exc)}。",
                 _STATE_HINT,
             ) from exc
+        removes.item(path, remove_sizes[path])
+    removes.finish()
 
     prune.prune_vacated(root, plan.removes, plan.drops)
     return stats

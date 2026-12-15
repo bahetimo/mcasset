@@ -12,7 +12,7 @@ import pytest
 
 from helpers.links import dir_link, file_link
 from helpers.repo_factory import RepoFactory
-from mcasset import manifest, materialize, paths, workspace
+from mcasset import manifest, materialize, paths, progress, workspace
 from mcasset.errors import EXIT_NO_SPACE, EXIT_PARTIAL, McassetError
 
 JAR_CONTENT = b"jar-stone"
@@ -280,3 +280,86 @@ def test_export_zip_failure_keeps_target(tmp_path: Path) -> None:
     assert excinfo.value.exit_code == EXIT_PARTIAL
     assert output.read_bytes() == b"old"
     assert not (tmp_path / "out.zip.part").exists()
+
+
+def test_apply_reports_write_and_remove_progress(repo_root: Path, tmp_path: Path) -> None:
+    digest = hashlib.sha1(OBJECT_CONTENT).hexdigest()
+    victim = tmp_path / "assets/minecraft/old.png"
+    victim.parent.mkdir(parents=True)
+    victim.write_bytes(b"xyz")
+    plan = _plan(
+        workspace.Write(
+            "assets/minecraft/textures/a.png",
+            manifest.Entry(hashlib.sha1(JAR_CONTENT).hexdigest(), len(JAR_CONTENT), "jar"),
+            "add",
+        ),
+        workspace.Write(
+            "assets/minecraft/sounds/a.ogg",
+            manifest.Entry(digest, len(OBJECT_CONTENT), "objects"),
+            "add",
+        ),
+    )
+    plan.removes.append("assets/minecraft/old.png")
+    events: list[progress.ProgressEvent] = []
+
+    materialize.apply(
+        plan,
+        str(repo_root),
+        str(repo_root / "versions/Vanilla/Vanilla.jar"),
+        str(tmp_path),
+        on_progress=events.append,
+    )
+
+    assert [(event.kind, event.label, event.action) for event in events] == [
+        ("start", "写入文件", "写入"),
+        ("item", "写入文件", "写入"),
+        ("item", "写入文件", "写入"),
+        ("finish", "写入文件", "写入"),
+        ("start", "删除文件", "删除"),
+        ("item", "删除文件", "删除"),
+        ("finish", "删除文件", "删除"),
+    ]
+    assert [event.path for event in events] == [
+        None,
+        "assets/minecraft/textures/a.png",
+        "assets/minecraft/sounds/a.ogg",
+        None,
+        None,
+        "assets/minecraft/old.png",
+        None,
+    ]
+    writes = events[:4]
+    assert all(event.total == 2 for event in writes)
+    assert all(event.bytes_total == len(JAR_CONTENT) + len(OBJECT_CONTENT) for event in writes)
+    assert writes[2].done == 2 and writes[2].bytes_done == writes[2].bytes_total
+    removes = events[4:]
+    assert all(event.total == 1 and event.bytes_total == 3 for event in removes)
+    assert removes[1].bytes_done == 3
+
+
+def test_apply_failure_does_not_emit_completion(repo_root: Path, tmp_path: Path) -> None:
+    plan = _plan(
+        workspace.Write(
+            "assets/minecraft/textures/a.png",
+            manifest.Entry(hashlib.sha1(JAR_CONTENT).hexdigest(), len(JAR_CONTENT), "jar"),
+            "add",
+        ),
+        workspace.Write(
+            "assets/minecraft/sounds/missing.ogg", manifest.Entry("0" * 40, 1, "objects"), "add"
+        ),
+    )
+    events: list[progress.ProgressEvent] = []
+
+    with pytest.raises(McassetError):
+        materialize.apply(
+            plan,
+            str(repo_root),
+            str(repo_root / "versions/Vanilla/Vanilla.jar"),
+            str(tmp_path),
+            on_progress=events.append,
+        )
+
+    assert [(event.kind, event.path) for event in events] == [
+        ("start", None),
+        ("item", "assets/minecraft/textures/a.png"),
+    ]

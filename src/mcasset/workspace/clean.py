@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .. import paths, pathsafety
+from .. import paths, pathsafety, progress
 from ..errors import EXIT_CORRUPT, EXIT_PARTIAL, McassetError
 from .judge import physical
 from .model import State
@@ -115,12 +115,27 @@ def _size(target: str) -> int:
     return 0 if info is None else info[0]
 
 
-def execute(cleaning: Cleaning) -> None:
+def execute(cleaning: Cleaning, *, on_progress: progress.ProgressCallback | None = None) -> None:
     """删文件，再沿被删文件的父链删空目录；任何一步失败都中止。"""
     root = cleaning.root
-    for path in cleaning.removed:
+    removed = cleaning.removed
+    sizes: dict[str, int] = {}
+    for path in removed:
+        info = paths.stat_ns(paths.join(root, path))
+        sizes[path] = 0 if info is None else info[0]
+    tracker = progress.Tracker(
+        on_progress,
+        label=progress.STAGE_DELETE,
+        action=progress.ACTION_DELETE,
+        total=len(removed),
+        bytes_total=sum(sizes.values()),
+    )
+    tracker.start()
+    for path in removed:
         _unlink(paths.join(root, path), path)
-    for relative in _vacated(cleaning.removed):
+        tracker.item(path, sizes[path])
+    tracker.finish()
+    for relative in _vacated(removed):
         target = paths.join(root, relative)
         if not paths.is_dir(target) or paths.listdir(target):
             continue
