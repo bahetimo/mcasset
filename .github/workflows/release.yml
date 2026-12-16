@@ -29,6 +29,11 @@ jobs:
     name: publish
     needs: exe
     runs-on: windows-latest
+    permissions:
+      contents: write
+      # 公开仓库下为发布附件生成并验证构建来源证明；私有仓库跳过对应步骤
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,6 +125,44 @@ jobs:
               Write-Error "$($asset.name) 的体积不一致：$($asset.size) / $size"
               exit 1
             }
+          }
+      # 构建来源证明只对公开仓库开放；按确切文件名定位两份已上传的附件，
+      # 生成与自检都放在转正之前：失败只留下 draft，不会冻结成已发布版本。
+      - name: 定位发布产物
+        id: artifacts
+        if: ${{ !github.event.repository.private }}
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $wheel = "dist/mcasset-$version-py3-none-any.whl"
+          $exe = "dist/mcasset-$version-windows-x64.exe"
+          foreach ($file in @($wheel, $exe)) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              Write-Error "缺少发布产物：$file"
+              exit 1
+            }
+          }
+          "wheel=$wheel" >> $env:GITHUB_OUTPUT
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+      - name: 生成 wheel 来源证明
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.artifacts.outputs.wheel }}
+      - name: 生成 exe 来源证明
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.artifacts.outputs.exe }}
+      - name: 验证来源证明
+        if: ${{ !github.event.repository.private }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($file in @("${{ steps.artifacts.outputs.wheel }}", "${{ steps.artifacts.outputs.exe }}")) {
+            gh attestation verify $file --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { Write-Error "来源证明验证失败：$file"; exit 1 }
           }
       - name: 转正
         shell: pwsh
