@@ -65,7 +65,7 @@
 | P4 | 发布门禁 | 工具 | 现有 `check/gate.py` 只覆盖提交/推送/CI，没有「产物是否正确」的判据 | 已完成，64b85ba、016c63c；规格已归档 |
 | P5 | 发布 workflow | CI | 没有 tag 触发、没有产物上传、没有校验和清单 | 已完成：611faa7、c00c007、7baca59、6f87b89、a6927be；规格归档 [`spec/archive/release-workflow.md`](../../spec/archive/release-workflow.md)，`v0.1.1` 由流水线发布 |
 | P6 | 安装文档 | 文档 | README 目前只讲开发环境，用户拿到 Release 不知道下一步 | 已完成，随 P5 落地：7043fb7 加安装与发布两节，b2577b5 把运行提前、输出示例独立成节 |
-| P7 | 验收台账 | 证据 | 51 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 已完成，543dcda：`docs/acceptance-ledger.md` 全部 51 行为通过或近似；AC-42、AC-51 已实测并转通过，AC-17 保留近似 |
+| P7 | 验收台账 | 证据 | 58 条 AC 是定义不是记录；1.0.0 的门槛是「全部通过」，需要可查的凭据 | 已完成，543dcda：`docs/acceptance-ledger.md` 当时 51 行全部通过或近似；进度组新增 AC-55–AC-58 后共 58 行，均为通过或近似 |
 | P8 | 独立可执行构建 | 工程 | 需要 spec、Windows 构建与冒烟；依赖 P3 先定语义 | 已完成：dce8094、ebbd9bd、30ad96a、216b300、fbdf21b；规格归档 [`spec/archive/standalone-exe.md`](../../spec/archive/standalone-exe.md)，`gate.py package` 全绿 |
 
 ### P4 发布门禁的取舍（已定）
@@ -101,21 +101,21 @@
 - P1、P2 已完成；P3 由 menu 落地。三者都不再阻塞后续。
 - P4 依赖 P1（发布门禁要用 `--version` 做冒烟），已完成；P5 依赖 P4 与 P8 的构建入口，已完成。
 - P6 与 P8 可以并行：前者是文档，后者是打包工程；P6 实际随 P5 一起落地。
-- P7 已完成（见「发布前置草案」）；1.0.0 只剩版本号与发布时点决策。
+- P7 已完成（见「发布前置草案」）；1.0.0 只剩版本号与发布时点。
 
 ## 待验证
 
 - 未签名 exe 的 SmartScreen / 杀软误报实际表现：同类项目普遍不签，预期是用户需要点「仍要运行」，但没实测过。
 - GitHub Release 附件在国内的可达性（下载链接是否稳定可达）。
 - CI runner 上 onefile 的启动时间：本机中位 0.884 s，runner 冷缓存可能更高，3 s 阈值是否够宽要跑几次才知道。
-- Release 附件的匿名可下载性：仓库当前是 private，本轮只能用带 token 的 `gh release download` 验证；转 public 之后再验一次匿名链接。
+- ~~Release 附件的匿名可下载性：仓库当前是 private，本轮只能用带 token 的 `gh release download` 验证；转 public 之后再验一次匿名链接。~~ 2026-12-16 已在公开仓库的 `v0.2.0` 上以无 token 请求附件 URL 返回 200，已验证。
 
 ## 结论
 
 P1–P8 已全部落地：`--version`、输出编码与离线边界、cwd 语义、发布门禁、发布 workflow、安装文档、独立可执行构建与验收台账都已完成。`v0.1.1` 由流水线发布，附件三项、draft 回查与转正都通，wheel 跨机复现成立；相关取舍见 `decisions.md` 的 D-39–D-47、Q-02、Q-03。
 
-P7 已完成（`543dcda`）：51 条 AC 全部为「通过」或「近似」，AC-42 与 AC-51 已实测转通过，AC-17 保留「近似」并写明未真断网。台账层面不再阻塞发布；余下是 1.0.0 的版本号与发布时点，**S-10 在 1.0.0 发布前保持 Active**。
+P7 已完成（`543dcda`）：当时 51 条 AC 全部为「通过」或「近似」；进度组新增 AC-55–AC-58 后共 58 条，全部为「通过」或「近似」。AC-42 与 AC-51 已实测转通过，AC-17 保留「近似」并写明未真断网。台账层面不再阻塞发布；余下是 1.0.0 的版本号与发布时点，**S-10 在 1.0.0 发布前保持 Active**。
 
-其余观察项按「待验证」小节继续跟踪：未签名 exe 的拦截、CI runner 启动、国内可达性，以及转 public 后的匿名下载。
+其余观察项按「待验证」小节继续跟踪：未签名 exe 的拦截、CI runner 启动、国内可达性；匿名下载已验证。
 
-Q-03 已决议为转 public 时同时启用构建来源证明与不可变发布（见 `docs/decisions.md` 的 D-63）：公开仓库的发布流程会在 draft 转正前为 wheel 与 exe 生成并自检构建来源证明，发布说明补验证命令；私有期完成准备后再转 public（见 [`docs/spec/archive/release-trust.md`](../../spec/archive/release-trust.md)）。
+Q-03 已决议并在 2026-12-16 通过验证版本 `v0.2.0` 落地（见 `docs/decisions.md` 的 D-63 与归档规格 [`docs/spec/archive/release-trust.md`](../../spec/archive/release-trust.md)）：仓库已转 public 并启用不可变发布（接口读回 `enabled: true`）；公开仓库的发布流程在 draft 转正前为 wheel 与 exe 生成并自检构建来源证明，`v0.2.0` 转正后两份附件均通过 `gh attestation verify`，Release 元数据 `immutable: true`，匿名下载可用。
