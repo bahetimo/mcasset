@@ -14,6 +14,13 @@
 
 校验和只回答「下到的文件有没有坏」，不回答「这个文件是谁构建的」。
 
+构建来源证明回答「这份文件是否由本仓库的发布流水线构建、出自哪个提交」。需要核对来源时，安装 GitHub CLI 并联网执行：
+
+- `gh attestation verify mcasset-<版本>-py3-none-any.whl --repo bahetimo/mcasset`
+- `gh attestation verify mcasset-<版本>-windows-x64.exe --repo bahetimo/mcasset`
+
+已发布版本的附件与 tag 由不可变发布锁定，不能替换或删除。
+
 ## 已知限制
 
 - exe 未签名，Windows 可能提示「已保护你的电脑」：选「更多信息 → 仍要运行」。
