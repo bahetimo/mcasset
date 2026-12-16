@@ -6,40 +6,35 @@
 
 ## 任务
 
-- 目标：按 `docs/spec/release-trust.md` 处理 Q-03（S-11）——转 public 时同时启用构建来源证明与不可变发布，完成私有期可做的全部准备
-- 判据：规格完成判据中私有期可做的条目全部勾选；文档、格式、提交门禁通过；转 public 后的实测留在规格 T3 / T4
-- 方式：先落规格与决策/归档，再改发布 workflow，最后补发布说明；不转 public、不发布、不推送
+- 目标：在本仓库以 `0.2.0` 发布验证 1.0.0 前的发布信任流程——公开仓库的构建来源证明生成、自检与不可变发布
+- 判据：`v0.2.0` 触发的 `release.yml` 全绿并通过转正前自检；转正后附件可通过 `gh attestation verify` 验证；仓库仍为不可变发布启用状态
+- 方式：升版本号并收口后打 annotated tag 推送，由发布流水线执行，结果另行记录；不改产品代码
 - 分支：`main`
 - 时间：2026-12-16
 
 ## 开始前
 
-- HEAD：`6bb2aa8`；工作区干净；分支 `main`；仓库仍为 private
-- 现状：Q-03 未决，S-11 为 Active，`release.yml` 不生成构建来源证明，仓库未启用不可变发布
-- 环境：Windows 11 / Python 3.10.20；全量测试基线 891 passed, 6 skipped
+- HEAD：`e739407`（已推送 `origin/main`，CI success）；工作区干净；分支 `main`
+- 现状：仓库已转 public，`immutable-releases` 读回 `enabled: true`；版本号 `0.1.1`；发布信任加固提交已推送
+- 环境：Windows 11 / Python 3.10.20；推送门禁与全量测试 891 passed, 6 skipped
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `a3f59c4` | 新增发布信任加固实现规格；决议 Q-03（D-63～D-68）；归档 S-11 并补结论；同步 README 与分发形态说明 |
-| `398253e` | `release.yml` 的 `publish` job 增加来源证明权限与只在 public 执行的定位、生成、自检步骤 |
-| `f7df03b` | 发布说明区分完整性与构建来源，给出验证命令与不可变发布说明 |
+| `8b9e676` | 版本号从 `0.1.1` 升到 `0.2.0`：`pyproject.toml`、`src/mcasset/__init__.py`、`uv.lock` |
 | 本文件 | 整体重写 |
 
 ## 结束后
 
-- HEAD：`f7df03b`（本文件提交的父提交）
-- 工作区：干净；分支 `main`（未推送）
-- 测试：`uv run pytest -q` → 891 passed, 6 skipped（含 `check` 的 324 passed, 1 skipped）；三次提交的 `commit` 门禁（ruff、格式、gate 用例）通过
+- HEAD：`8b9e676`（本文件提交的父提交）
+- 工作区：干净；分支 `main`（版本提交尚未推送，随后由发布流程推送 `main` 与 `v0.2.0` tag）
+- 测试：`ruff`、格式与 `pytest -m gate` 通过；`pytest -q` → 891 passed, 6 skipped
 - 核对：
-  - `release.yml` 在「回查附件」与「转正」之间增加产物定位、wheel 与 exe 各一次 `actions/attest@v4` 与 `gh attestation verify` 自检，仅 `!github.event.repository.private` 时执行
-  - `decisions.md` 的 Q-03 已改为已决议，D-47 与 R-06 已补注，新增 D-63～D-68
-  - S-11 已归档为 `docs/note/Archive/2026-12-16-build-provenance.md`，结论写明决议与仍需转公后完成的实测项
-  - 发布说明「校验」保留哈希核对，补充两份文件的 `gh attestation verify` 命令与不可变发布说明
-  - 仓库设置未改动：不可变发布须在转 public 前或公开后按规格读回启用
+  - 版本号三处同步为 `0.2.0`，`kit.version_mismatch` 通过
+  - 发布流水线的 T3 验证待 `v0.2.0` tag 推送后由 GitHub Actions 执行，结果记录在 `docs/spec/release-trust.md` 的 T3 / T4
 
 ## 与规格/计划的偏差
 
-- **公开后验证未执行**：T3（draft 期 attestation 生成、自检与转正后复验）与 T4（不可变发布读回、转正后锁定）需要 public 仓库，当前仓库仍为 private，未执行；规格状态标为「部分实现」，不移入 `archive/`。
-- **提交拆分与规格一致**：规格列出的三项提交按顺序落地；本文件的收口提交按仓库约定追加。
+- **版本号不能用 `0.2.0-pre`**：`check/package.py` 的版本校验只接受 `X.Y.Z`，wheel 元数据也不接受预发布后缀；经确认改用 `0.2.0`，需要重试时依次升 `0.2.1`、`0.2.2`……
+- **流水线不支持 pre-release 类型**：`release.yml` 没有 `--prerelease` 参数，经确认直接按正式 Release 发布。
