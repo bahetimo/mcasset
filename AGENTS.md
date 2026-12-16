@@ -15,7 +15,7 @@ mcasset 是一个命令行工具：从本地已安装的 Minecraft 版本中提�
 | `uv run --no-sync python check/gate.py release` | 发布门禁：先跑完推送前的全部检查，再构建两次比对、检查产物内容、装进干净环境冒烟 |
 | `uv sync --group build --locked` | 装上打包工具链（PyInstaller 6.22.3），只在构建独立可执行前需要 |
 | `uv run --no-sync python check/gate.py package` | 构建 Windows x64 单文件并跑冒烟与四项判据；不进提交与推送门禁 |
-| `git tag -a v<版本> && git push origin v<版本>` | 发布：推 tag 后 `release.yml` 重跑发布门禁、生成校验和、建 Release |
+| `git tag -a v<版本> && git push origin v<版本>` | 发布：先在本地 tag 上跑发布门禁，再推 tag；`release.yml` 重跑发布门禁、生成校验和、建 Release |
 
 `dev.sh` / `dev.cmd` 做三件事：解析 `-at`、切到 `.var/workspace/<名字>`、带 `--env-file .env` 运行 CLI；缺 `.env` 时直接报错。工作区一律是 `.var/workspace/` 下的同级目录，父目录本身不作工作区——否则 `-at` 建出的子目录会让默认工作区变成「非空且有陌生内容」，检出会被目录冲突挡下。`-at` 指定的目录必须已存在，`default` 由脚本创建。直接 `uv run mcasset` 不会加载 `.env`，会退回 `%APPDATA%/mcasset`。分发产物（wheel）只打包 `src/mcasset`，不含 `.env` 与这两个脚本。
 
@@ -56,7 +56,7 @@ CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify`
 ### 约束
 
 - 提交前门禁必须通过：`git config core.hooksPath .githooks` 之后由钩子自动跑 `check/gate.py commit`；推送前钩子再跑全量。门禁挡下时先修问题，不要用 `--no-verify` 绕过。
-- 发布前在 `main` 上跑 `check/gate.py release`：它先跑完推送前的全部检查，再验证产物并打印 wheel 的 SHA-256；通过后才打 annotated tag `v<version>`。产物落在 `dist/`，不进 git。用 `uv run --no-sync` 调——`uv run` 会把 `uv.lock` 改写成镜像源，工作树就不干净了，门禁第一步就会挡下。
+- 发布前在 `main` 的收口提交上先打本地 annotated tag `v<version>`，再跑 `check/gate.py release`：门禁会核对 HEAD 上恰好存在该 tag，并跑完推送前的全部检查、验证产物与 tag、打印 wheel 的 SHA-256；全绿后才 `git push origin v<version>`（推送前可删除重打本地 tag）。产物落在 `dist/`，不进 git。用 `uv run --no-sync` 调——`uv run` 会把 `uv.lock` 改写成镜像源，工作树就不干净了，门禁第一步就会挡下。
 - tag 要打在**已收口**的提交上：发布 workflow 会重跑同一套门禁，STATUS 的「结束后」对不上就先失败。发布失败不留半个 Release——`release.yml` 先建 draft，回查附件通过才转正。
 - 提交信息由 `commit-msg` 钩子校验：Conventional Commits 格式，标题之外必须有正文，标题不超过 72 字符。
 - 对受影响的命令做一次手工冒烟（门禁只证明既有断言没坏，不证明新行为对）。
