@@ -1,6 +1,6 @@
 [project]
 name = "mcasset"
-version = "0.1.1"
+version = "0.2.0"
 description = "从本地已安装的 Minecraft 版本中提取资源的命令行工具"
 readme = "README.md"
 requires-python = ">=3.10"
