@@ -118,4 +118,4 @@ P7 已完成（`543dcda`）：51 条 AC 全部为「通过」或「近似」，A
 
 其余观察项按「待验证」小节继续跟踪：未签名 exe 的拦截、CI runner 启动、国内可达性，以及转 public 后的匿名下载。
 
-Q-03 已决议为转 public 时同时启用构建来源证明与不可变发布（见 `docs/decisions.md` 的 D-63）：公开仓库的发布流程会在 draft 转正前为 wheel 与 exe 生成并自检构建来源证明，发布说明补验证命令；私有期完成准备后再转 public（见 [`docs/spec/release-trust.md`](../../spec/release-trust.md)）。
+Q-03 已决议为转 public 时同时启用构建来源证明与不可变发布（见 `docs/decisions.md` 的 D-63）：公开仓库的发布流程会在 draft 转正前为 wheel 与 exe 生成并自检构建来源证明，发布说明补验证命令；私有期完成准备后再转 public（见 [`docs/spec/archive/release-trust.md`](../../spec/archive/release-trust.md)）。

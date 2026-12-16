@@ -35,4 +35,4 @@
 
 ## 结论
 
-Q-03 已决议为两者都启用（D-63）。公开仓库的发布流程在 draft 上传回查后、转正前为 wheel 与 exe 生成并自检构建来源证明（D-64）；发布说明补充验证命令并区分完整性与来源（D-68）；不可变发布以接口读回为准启用（D-66）；私有期完成全部可做的准备后再转 public，公开后先验证再打首个公开 tag（D-67）。落地规格见 [`docs/spec/release-trust.md`](../../spec/release-trust.md)；需要 public 条件的实测项（个人计划可用性、`gh attestation verify` 输出、draft 期生成的 attestation 转正后是否仍有效、不可变设置的读回）留在该规格的 T3 / T4，转 public 后、首个公开 tag 前完成。
+Q-03 已决议为两者都启用（D-63）。公开仓库的发布流程在 draft 上传回查后、转正前为 wheel 与 exe 生成并自检构建来源证明（D-64）；发布说明补充验证命令并区分完整性与来源（D-68）；不可变发布以接口读回为准启用（D-66）；私有期完成全部可做的准备后再转 public，公开后先验证再打首个公开 tag（D-67）。落地规格见 [`docs/spec/archive/release-trust.md`](../../spec/archive/release-trust.md)；需要 public 条件的实测项（个人计划可用性、`gh attestation verify` 输出、draft 期生成的 attestation 转正后是否仍有效、不可变设置的读回）留在该规格的 T3 / T4，2026-12-16 已通过公开仓库验证版本 `v0.2.0` 完成并记录在归档规格中。

@@ -1,9 +1,10 @@
 # 发布信任加固 实现规格（Q-03 / S-11）
 
 - 轮次：2026-12-16
-- 状态：部分实现
-- 上位契约：无产品行为契约变化，验收以 [`docs/acceptance.md`](../acceptance.md) 为准；发布流程沿用 [`docs/spec/archive/release-workflow.md`](archive/release-workflow.md) 与 [`docs/decisions.md`](../decisions.md) 的 D-45、D-46、D-47
+- 状态：已实现
+- 上位契约：无产品行为契约变化，验收以 [`docs/acceptance.md`](../../acceptance.md) 为准；发布流程沿用 [`docs/spec/archive/release-workflow.md`](release-workflow.md) 与 [`docs/decisions.md`](../../decisions.md) 的 D-45、D-46、D-47
 - 定位：为 Q-03 拍板「构建来源证明与不可变发布两者都启用」落成可执行的规格——确定启用对象、工作流改动、顺序、验证方式与需要回写的文档；不讨论 1.0.0 的版本号、时点与转公本身的安排。
+- 归档说明：2026-12-16 完成并归档；正文按写作时点理解，现行发布规则见 `.github/workflows/release.yml`、`.github/release-notes.md` 与 `check/release.py`。T3 以公开仓库首个验证版本 `v0.2.0` 的发布流水线与转正后复验完成，实测记录见第 7 节；无未勾项。
 
 ## 1. 范围
 
@@ -98,19 +99,19 @@
 
 - `docs/decisions.md`：Q-03 状态改为已决议，写明「两者都启用」并指向本轮新增决策编号；新增决策记录本次取舍（新增编号在回写时按只增不重排分配）；D-47 保持原文，补注其适用阶段已被 Q-03 的决议取代；R-06 的缓解措施注明构建来源证明不解决 SmartScreen 拦截。
 - `docs/note/Active/build-provenance.md`：填入实测结果、结论与依据，状态改为 `Archived`，移动到 `docs/note/Archive/2026-12-16-build-provenance.md`；`docs/note/README.md` 的注册表只需保持 S-11 的编号与 slug 不变，不改标题与编号。
-- [`README.md`](../../README.md) 的「发布」小节与 `docs/note/Active/distribution-form.md` 的相关表述同步为：公开仓库发布时会生成构建来源证明并启用不可变发布；私有期行为不变。
+- [`README.md`](../../../README.md) 的「发布」小节与 `docs/note/Active/distribution-form.md` 的相关表述同步为：公开仓库发布时会生成构建来源证明并启用不可变发布；私有期行为不变。
 - 本规格不新增验收项；若回写时发现验收清单需要同步，按只增不重排处理并记录理由。
 
 ## 5. 需要回写的权威文档
 
 | 文档 | 回写内容 |
 |---|---|
-| [`docs/decisions.md`](../decisions.md) | Q-03 改为已决议并写明两者都启用；新增本轮决策编号；D-47 补注适用阶段；R-06 注明 provenance 与 SmartScreen 正交 |
-| [`docs/note/Archive/2026-12-16-build-provenance.md`](../note/Archive/2026-12-16-build-provenance.md) | 由 `Active/build-provenance.md` 归档：补结论、状态改 `Archived` |
-| [`.github/release-notes.md`](../../.github/release-notes.md) | 「校验」一节补构建来源证明的说明与 `gh attestation verify` 命令；「已知限制」保持未签名 exe 提示 |
-| [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | `publish` job 增加权限与三个公开仓库才执行的步骤，顺序见行为规格 |
-| [`README.md`](../../README.md) | 「发布」小节的发布流程补构建来源证明与不可变发布一句 |
-| [`docs/note/Active/distribution-form.md`](../note/Active/distribution-form.md) | 结论与相关取舍处同步 Q-03 决议结果 |
+| [`docs/decisions.md`](../../decisions.md) | Q-03 改为已决议并写明两者都启用；新增本轮决策编号；D-47 补注适用阶段；R-06 注明 provenance 与 SmartScreen 正交 |
+| [`docs/note/Archive/2026-12-16-build-provenance.md`](../../note/Archive/2026-12-16-build-provenance.md) | 由 `Active/build-provenance.md` 归档：补结论、状态改 `Archived` |
+| [`.github/release-notes.md`](../../../.github/release-notes.md) | 「校验」一节补构建来源证明的说明与 `gh attestation verify` 命令；「已知限制」保持未签名 exe 提示 |
+| [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) | `publish` job 增加权限与三个公开仓库才执行的步骤，顺序见行为规格 |
+| [`README.md`](../../../README.md) | 「发布」小节的发布流程补构建来源证明与不可变发布一句 |
+| [`docs/note/Active/distribution-form.md`](../../note/Active/distribution-form.md) | 结论与相关取舍处同步 Q-03 决议结果 |
 
 仓库设置（不进 git）：启用 immutable releases，并以接口读回确认。
 
@@ -137,6 +138,14 @@
 | T5 | 发布说明中的验证命令可直接照抄执行，前提说明完整；`docs/decisions.md` 的 Q-03 已决议、S-11 归档后文档检查全绿 | 本地按命令演练一次；运行 `uv run pytest check -q` 确认文档与格式检查通过 |
 | T6 | 失败语义：attestation 生成或自检失败时 Release 停在 draft、不转正；重跑按现有规则重建 draft 并重新生成 attestation | 公开后通过一次受控失败或审阅步骤顺序确认；不为此故意破坏已发布版本 |
 
+### 实测记录（2026-12-16）
+
+- 验证版本：公开仓库首个 tag `v0.2.0`（提交 `4e13de73a23b110ef3439ec647fe4b2f88f0688b`）；发布门禁只接受 `X.Y.Z` 版本号，因此验证版本用 `0.2.0`。
+- T2 / T6：私有期跳过分支按 workflow 条件与 YAML 结构核对确认；三个 attestation 步骤位于回查附件之后、转正之前，前序任一步失败不会执行转正。
+- T3：`release.yml` run `49791806381` 成功，`生成 wheel 来源证明`、`生成 exe 来源证明`、`验证来源证明` 均通过后转正；转正后对两份附件分别执行 `gh attestation verify <文件> --repo bahetimo/mcasset` 均退出 0，输出含仓库 `bahetimo/mcasset`、workflow `release`、ref `refs/tags/v0.2.0`、提交 `4e13de73a23b110ef3439ec647fe4b2f88f0688b`，签名时仓库可见性为 `public`；两次验证耗时在数十秒内完成。
+- T4：`GET /repos/bahetimo/mcasset/immutable-releases` 读回 `enabled: true`、`enforced_by_owner: false`；`v0.2.0` Release 元数据 `immutable: true`、`draft: false`、`prerelease: false`；旧 `v0.1.1` 仍为 `immutable: false`，未被追溯锁定。
+- 附件校验与匿名下载：`SHA256SUMS` 与两份下载文件哈希一致；无 token 请求 `v0.2.0` 附件 URL 返回 200。
+
 ## 8. 提交拆分
 
 1. `docs: 决议 Q-03 并归档构建来源证明事项`：更新 `decisions.md`、归档 `build-provenance.md`、同步 `distribution-form.md` 与 `README.md`；新增本规格。
@@ -161,5 +170,5 @@
 - [x] `docs/decisions.md` 的 Q-03 已改为已决议，新增决策已登记，D-47 与 R-06 已补注
 - [x] `docs/note/Active/build-provenance.md` 已填写结论并归档到 `docs/note/Archive/2026-12-16-build-provenance.md`
 - [x] `README.md` 与 `docs/note/Active/distribution-form.md` 的发布表述已同步
-- [ ] 私有期可做的准备全部完成后再转公；转公后、首个公开 tag 前完成 T3 与 T4 的验证并记录结果
+- [x] 私有期可做的准备全部完成后再转公；转公后、首个公开 tag 前完成 T3 与 T4 的验证并记录结果
 - [x] `uv run pytest check -q` 与 `gate.py commit` / `push` 通过
