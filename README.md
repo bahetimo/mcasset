@@ -86,7 +86,7 @@ uv run --no-sync python check/gate.py release          # 全绿之后再打 tag
 git tag -a v<版本> -m "这个版本改了什么" && git push origin v<版本>
 ```
 
-推上去之后 `release.yml` 会重跑同一套门禁、汇合独立可执行、生成 `SHA256SUMS` 并建 Release。门禁失败就既没有 Release 也留不下半个 draft；转正之后不允许重跑，要重发得先手动删掉 Release。tag 必须打在 STATUS 已收口的提交上，否则流水线第一步就失败。
+推上去之后 `release.yml` 会重跑同一套门禁、汇合独立可执行、生成 `SHA256SUMS` 并建 Release；公开仓库下还会为 wheel 与 exe 生成构建来源证明，转正前自检。仓库启用不可变发布后，已发布版本的附件与 tag 不可修改。门禁失败就既没有 Release 也留不下半个 draft；转正之后不允许重跑，要重发得先手动删掉 Release。tag 必须打在 STATUS 已收口的提交上，否则流水线第一步就失败。
 
 ## 输出示例
 

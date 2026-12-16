@@ -117,3 +117,5 @@ P1–P8 已全部落地：`--version`、输出编码与离线边界、cwd 语义
 P7 已完成（`543dcda`）：51 条 AC 全部为「通过」或「近似」，AC-42 与 AC-51 已实测转通过，AC-17 保留「近似」并写明未真断网。台账层面不再阻塞发布；余下是 1.0.0 的版本号与发布时点，**S-10 在 1.0.0 发布前保持 Active**。
 
 其余观察项按「待验证」小节继续跟踪：未签名 exe 的拦截、CI runner 启动、国内可达性，以及转 public 后的匿名下载。
+
+Q-03 已决议为转 public 时同时启用构建来源证明与不可变发布（见 `docs/decisions.md` 的 D-63）：公开仓库的发布流程会在 draft 转正前为 wheel 与 exe 生成并自检构建来源证明，发布说明补验证命令；私有期完成准备后再转 public（见 [`docs/spec/release-trust.md`](../../spec/release-trust.md)）。
