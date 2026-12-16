@@ -6,48 +6,40 @@
 
 ## 任务
 
-- 目标：按 `docs/spec/archive/progress.md` 实现 `checkout` / `export` / `clean` / `verify` 的默认进度条与 `--progress` 实时明细
-- 判据：规格「完成判据」全部勾选；既有 stdout、stderr、退出码与 golden 快照不变；全量测试、类型、死代码与提交 / 推送门禁通过
-- 方式：先提交规格与契约 / 验收，再按基础模块 → 领域回调 → 命令接入分步实现，最后同步文档与台账、归档规格并收口；不合并、不推送
-- 分支：`feat/progress`
-- 时间：2026-12-15～2026-12-16
+- 目标：按 `docs/spec/release-trust.md` 处理 Q-03（S-11）——转 public 时同时启用构建来源证明与不可变发布，完成私有期可做的全部准备
+- 判据：规格完成判据中私有期可做的条目全部勾选；文档、格式、提交门禁通过；转 public 后的实测留在规格 T3 / T4
+- 方式：先落规格与决策/归档，再改发布 workflow，最后补发布说明；不转 public、不发布、不推送
+- 分支：`main`
+- 时间：2026-12-16
 
 ## 开始前
 
-- HEAD：`667c5af`；工作区干净；分支 `main`
-- 现状：耗时命令只在结束时统一重放事件，无法实时显示执行进度；四个命令没有 `--progress` 参数
-- 环境：Windows 11 / Python 3.10.20；全量测试基线 852 passed，6 skipped
-- 待办：新增实时进度契约与验收条目，实现进度回调、默认进度条与 `--progress` 明细
+- HEAD：`6bb2aa8`；工作区干净；分支 `main`；仓库仍为 private
+- 现状：Q-03 未决，S-11 为 Active，`release.yml` 不生成构建来源证明，仓库未启用不可变发布
+- 环境：Windows 11 / Python 3.10.20；全量测试基线 891 passed, 6 skipped
 
 ## 变更说明
 
 | 提交 | 变更 |
 |---|---|
-| `5bf6f42` | 新增实时进度实现规格，冻结范围、分层、格式与测试方案 |
-| `c532c09` | 定义实时进度契约、四个命令参数与输出契约、错误消息规范、验收条目与决策记录 |
-| `bf32095` | 新增进度事件基础模块与命令层渲染器，补充 console 进度原语，并登记依赖检查 |
-| `c66f1b5` | `materialize.apply` 与 `workspace.clean.execute` 在执行循环上报进度并补测试 |
-| `9710feb` | `materialize.export_zip` 与 `manifest.verify` 上报打包与校验进度并补测试 |
-| `57b55ae` | 四个命令增加 `--progress`，命令入口创建并在 `finally` 关闭渲染器，用例层透传回调；补端到端测试 |
-| `1dda20e` | 同步 README、AGENTS、架构文档与验收台账 |
-| `f94ccf9` | 补充异常、中断清理与终端明细互斥用例 |
-| `04a54e3` | 勾选实现规格完成判据并归档 |
+| `a3f59c4` | 新增发布信任加固实现规格；决议 Q-03（D-63～D-68）；归档 S-11 并补结论；同步 README 与分发形态说明 |
+| `398253e` | `release.yml` 的 `publish` job 增加来源证明权限与只在 public 执行的定位、生成、自检步骤 |
+| `f7df03b` | 发布说明区分完整性与构建来源，给出验证命令与不可变发布说明 |
 | 本文件 | 整体重写 |
 
 ## 结束后
 
-- HEAD：`04a54e3`（本文件提交的父提交）
-- 工作区：干净；分支 `feat/progress`（未合并、未推送）
-- 测试：`pytest -q` → 891 passed, 6 skipped；`gate.py push` → 通过；`mypy` 无问题；`vulture` 无输出；逐提交 import 通过（9 个）
+- HEAD：`f7df03b`（本文件提交的父提交）
+- 工作区：干净；分支 `main`（未推送）
+- 测试：`uv run pytest -q` → 891 passed, 6 skipped（含 `check` 的 324 passed, 1 skipped）；三次提交的 `commit` 门禁（ruff、格式、gate 用例）通过
 - 核对：
-  - 四个命令的默认进度条仅在 stderr 为终端时出现，使用 `\r` 与空格清行，按每秒 10 次节流，成功、业务错误、非预期异常与键盘中断均清除当前行
-  - `--progress` 明细写 stderr 且不受终端限制，包含阶段开始 / 项目 / 完成行、阶段提示、计数、百分比与字节数；预演与纯计算阶段无进度
-  - 非终端默认无进度输出，既有 stdout 与 golden 快照保持原样；stderr 写入失败静默停用进度且不改变结果
-  - 手工冒烟：合成仓库依次执行 `cfg`、`checkout --progress`、`verify --progress`、`export --progress`、`clean --progress`，退出码均为 0，明细行与摘要符合契约
-  - 新验收项已登记到验收基线、追溯矩阵与台账（`57b55ae`）；实现规格已归档到 `docs/spec/archive/progress.md`
-  - `check/test_architecture.py` 通过，新基础模块已登记；领域层不写屏，`cli/` 仍只有 `console.py` 直接调用 `print`
+  - `release.yml` 在「回查附件」与「转正」之间增加产物定位、wheel 与 exe 各一次 `actions/attest@v4` 与 `gh attestation verify` 自检，仅 `!github.event.repository.private` 时执行
+  - `decisions.md` 的 Q-03 已改为已决议，D-47 与 R-06 已补注，新增 D-63～D-68
+  - S-11 已归档为 `docs/note/Archive/2026-12-16-build-provenance.md`，结论写明决议与仍需转公后完成的实测项
+  - 发布说明「校验」保留哈希核对，补充两份文件的 `gh attestation verify` 命令与不可变发布说明
+  - 仓库设置未改动：不可变发布须在转 public 前或公开后按规格读回启用
 
 ## 与规格/计划的偏差
 
-- **提交拆分多出三项**：实现后按门禁与文档同步需要，把台账与文档同步单列一个提交、补充异常与互斥用例单列一个测试提交、规格归档单列一个文档提交；规格列出的其余拆分保持一致。
-- **进度条首次出现无延迟**：按规格决策实现；极快操作可能短暂出现进度行并随即清除。
+- **公开后验证未执行**：T3（draft 期 attestation 生成、自检与转正后复验）与 T4（不可变发布读回、转正后锁定）需要 public 仓库，当前仓库仍为 private，未执行；规格状态标为「部分实现」，不移入 `archive/`。
+- **提交拆分与规格一致**：规格列出的三项提交按顺序落地；本文件的收口提交按仓库约定追加。
