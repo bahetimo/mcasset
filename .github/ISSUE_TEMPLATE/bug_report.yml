@@ -1,0 +1,83 @@
+name: 缺陷报告
+description: 报告 mcasset 的行为与文档或预期不符
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先查看 [README](https://github.com/bahetimo/mcasset/blob/main/README.md) 与 [文档入口](https://github.com/bahetimo/mcasset/blob/main/docs/README.md)，并搜索现有 issue。
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过现有 issue，没有找到相同的报告
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: mcasset 版本
+      description: 运行 `mcasset --version` 的输出
+      placeholder: "例如：0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - wheel（pip 安装）
+        - Windows 单文件（exe）
+        - 源码运行（uv run / python -m）
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 操作系统与 Python 版本
+      description: 写明系统与版本；wheel 安装时补 Python 版本
+      placeholder: "例如：Windows 11，Python 3.10.20"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: 执行命令
+      description: 给出能复现问题的完整命令或菜单操作步骤
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际输出
+      description: 包含 stdout、stderr 与退出码；内容较多时可只保留相关部分
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 你期望得到的结果
+    validations:
+      required: true
+  - type: dropdown
+    id: workspace
+    attributes:
+      label: 工作区状态
+      description: 问题发生时工作区处于哪种情况
+      options:
+        - 全新空目录
+        - 已有 .mcasset 快照，未修改文件
+        - 已有 .mcasset 快照，修改过文件
+        - 使用过 --only / --exclude
+        - 不适用（例如 cfg / list / diff）
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 其它有助于定位问题的上下文
+    validations:
+      required: false
