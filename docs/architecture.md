@@ -27,7 +27,7 @@
 | `<MCASSET_HOME>/config.json` | 仓库绝对路径 | 跨目录复用，`cfg` 写入 |
 | `<MCASSET_HOME>/repo-scan.json` | 版本、索引、实例与一致性结论 | 每次 `cfg` 覆盖 |
 | `<MCASSET_HOME>/manifests/<version>.json` | 清单缓存 | 按 jar 体积与 mtime 失效 |
-| `<workspace>/.mcasset/state.json` | 当前快照记录 | 随目录走，删除即放弃增量 |
+| `<workspace>/.mcasset/state.json` | 当前快照记录（含最后一次成功检出的规范化范围 `scope`） | 随目录走，删除即放弃增量 |
 | `<workspace>/<version>.zip` 或 `--output` 指定路径 | 导出产物 | 由 `export` 写入，覆盖需 `--force` |
 
 `MCASSET_HOME` 默认 `%APPDATA%/mcasset`，可被同名环境变量覆盖。前两份是全局文件：`config.json` 由 `settings` 管；`repo-scan.json` 的字段由仓库域定义，读写跟着数据走，放在 `repo/store.py`。
@@ -92,7 +92,7 @@
 
 ### status
 
-`cli` → `app.status` → `workspace.load_state(root)` → `workspace.audit.audit(state, root)` → `cli`。`audit` 对状态记录逐条调用 `workspace.physical`，只收集「已修改」与「缺失」，忽略元数据刷新返回的记录；不扫描目录、不读仓库、不写状态。`app.status` 只负责无状态时的两种退出码 1 消息（无 `.mcasset/` 与有目录无 `state.json`），统计本身留在 `workspace.audit`。
+`cli` → `app.status` → `workspace.load_state(root)` → `workspace.audit.audit(state, root)` → `cli`。`audit` 对状态记录逐条调用 `workspace.physical`，只收集「已修改」与「缺失」，忽略元数据刷新返回的记录；不扫描目录、不读仓库、不写状态。`app.status` 只负责无状态时的两种退出码 1 消息（无 `.mcasset/` 与有目录无 `state.json`），统计本身留在 `workspace.audit`。检出范围行直接取 `state.scope`（旧状态缺失显示「未记录」），不推断、不访问磁盘。
 
 ### clean
 
@@ -176,7 +176,7 @@ src/mcasset/
     store.py     缓存与失效判定
     scope.py     范围：--only / --exclude
   workspace/
-    model.py     记录 Record、状态 State、计划 Plan 与状态路径校验
+    model.py     记录 Record、范围 ScopeSpec、状态 State、计划 Plan 与状态路径校验
     store.py     状态文件 state.json
     judge.py     目录状态与改动判定
     audit.py     状态记录统计：已修改与缺失

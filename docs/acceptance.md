@@ -89,6 +89,8 @@
 | AC-56 | `--progress` 明细 | 在管道捕获下对四个命令加 `--progress` 执行（含 `verify --total` 与工作区导出），核对 stderr 明细行 | 每阶段有开始行、逐成功项目行与完成行，含阶段提示、计数、百分比、字节、动作与相对路径；顺序稳定、无 `\r`、无跳过/未改动项目；stdout 与摘要不变 |
 | AC-57 | 进度失败清理与流保护 | 在写入、删除或 ZIP 写入中途制造失败后运行；再让 stderr 替身写入时抛出 `OSError` 或编码错误 | 业务退出码与错误消息不变，不出现完成行与失败项目行，当前进度行已清除；流错误被静默吞掉，命令结果与文件副作用不变 |
 | AC-58 | 进度范围与 verify 阶段 | 对 `checkout` / `export` / `clean` 的预演与重建清单加 `--progress`；对 `verify --total` 混合可读与不可读清单加 `--progress`；对其他命令给出 `--progress` | 预演与纯计算阶段无进度输出；`verify --total` 只为可读清单输出阶段且退出码不变；其他命令按未知参数退出 1 且 stdout 为空 |
+| AC-59 | 检出范围记录 | 分别以全量、`--only textures,sounds`、`--exclude sounds`、两者、嵌套 `--only textures/block`、顶层 `sounds.json`、零匹配 `--only nope` 检出并读取 `state.json`；再在 `--dry-run`、一次失败检出后检查；旧状态检出一次 | 各情形的 `scope.only` / `scope.exclude` 为规范化去重排序后的数组且两键都在（全量两个空数组，零匹配保留前缀）；`--dry-run` 与失败检出不改状态；跳过文件与 `--adopt` 不改写声明范围；旧状态首次成功后补写 |
+| AC-60 | 状态展示检出范围 | 对全量、仅 `--only`、仅 `--exclude`、两者、旧状态（手工删除 `scope` 字段）的工作区执行 `status`；再令 `scope` 为非法类型执行一次 | 分别输出「检出范围：全部」「检出范围：仅 a、b」「检出范围：全部，排除 a、b」「检出范围：仅 a、b，排除 c、d」「检出范围：未记录」；非法类型退出 11；范围行不截断且 `--all` 不影响；执行前后状态与资源内容、mtime 不变 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
@@ -103,12 +105,12 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | FR-01 | 配置仓库 | `contract/commands/cfg.md`、`contract/resolution.md` | AC-01、AC-07 |
 | FR-02 | 查询配置 | `contract/commands/cfg.md` | AC-01 |
 | FR-03 | 列出可检出对象 | `contract/commands/list.md`、`contract/resolution.md` | AC-01、AC-08 |
-| FR-04 | 检出到工作区 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/compatibility.md` | AC-02、AC-06、AC-10、AC-11、AC-52、AC-53、AC-54 |
-| FR-05 | 增量切换 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/data-model.md` | AC-03、AC-09、AC-12、AC-13、AC-52、AC-53 |
+| FR-04 | 检出到工作区 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/compatibility.md` | AC-02、AC-06、AC-10、AC-11、AC-52、AC-53、AC-54、AC-59 |
+| FR-05 | 增量切换 | `contract/commands/checkout.md`、`contract/checkout-model.md`、`contract/data-model.md` | AC-03、AC-09、AC-12、AC-13、AC-52、AC-53、AC-59 |
 | FR-06 | 导出压缩包 | `contract/commands/export.md` | AC-15、AC-26、AC-27、AC-28、AC-29 |
 | FR-07 | 差异查询 | `contract/commands/diff.md` | AC-16、AC-30、AC-31、AC-32、AC-33 |
 | FR-08 | 引用校验 | `contract/commands/verify.md` | AC-34–AC-36 |
-| FR-09 | 状态查询 | `contract/commands/status.md` | AC-37、AC-38 |
+| FR-09 | 状态查询 | `contract/commands/status.md` | AC-37、AC-38、AC-59、AC-60 |
 | FR-10 | 清理快照 | `contract/commands/clean.md` | AC-39–AC-41 |
 | FR-11 | 交互引导 | `contract/commands/menu.md` | AC-45–AC-50 |
 | FR-12 | 实时进度 | `contract/progress.md`、`contract/commands/checkout.md`、`contract/commands/export.md`、`contract/commands/clean.md`、`contract/commands/verify.md` | AC-55–AC-58 |

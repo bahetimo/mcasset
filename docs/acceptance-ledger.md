@@ -63,3 +63,5 @@
 | AC-56 | 通过 | auto | tests/test_cli_progress.py::test_checkout_progress_detail_and_failure,tests/test_cli_progress.py::test_export_progress_detail_repo_and_workspace,tests/test_cli_progress.py::test_clean_progress_detail,tests/test_cli_progress.py::test_verify_progress_detail_single_and_total | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
 | AC-57 | 通过 | auto | tests/test_cli_progress.py::test_checkout_progress_detail_and_failure,tests/test_cli_progress.py::test_checkout_failure_clears_default_bar,tests/test_cli_progress.py::test_stderr_failure_does_not_change_result | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
 | AC-58 | 通过 | auto | tests/test_cli_progress.py::test_dry_run_and_computation_have_no_progress,tests/test_cli_progress.py::test_verify_progress_detail_single_and_total,tests/test_cli_progress.py::test_progress_flag_help_and_rejection | 57b55ae | Windows 11 / Python 3.10 / 2026-12-16 |
+| AC-59 | 未验证 | auto | | ca7afc9 | 待跑：用例未落地 |
+| AC-60 | 未验证 | auto | | ca7afc9 | 待跑：用例未落地 |
