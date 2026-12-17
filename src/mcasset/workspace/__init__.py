@@ -9,7 +9,16 @@ from __future__ import annotations
 from . import clean, compare, prune, ranges
 from .audit import Audit
 from .judge import MTIME_TOLERANCE, Physical, classify, content_count, physical, same_repo
-from .model import DirStatus, Plan, Record, State, TargetEntry, Write, invalid_paths
+from .model import (
+    DirStatus,
+    Plan,
+    Record,
+    ScopeSpec,
+    State,
+    TargetEntry,
+    Write,
+    invalid_paths,
+)
 from .plan import next_state, plan
 from .store import (
     SCHEMA,
@@ -31,6 +40,7 @@ __all__ = [
     "Physical",
     "Plan",
     "Record",
+    "ScopeSpec",
     "State",
     "TargetEntry",
     "Write",

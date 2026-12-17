@@ -116,6 +116,143 @@ def test_state_roundtrip(tmp_path: Path) -> None:
     assert loaded.files[PATH] == record
 
 
+def test_scope_spec_normalizes_sorts_and_keeps_case() -> None:
+    scope = workspace.ScopeSpec(("textures", "sounds", "textures", "Textures"), ("b", "a", "b"))
+
+    assert scope.only == ("Textures", "sounds", "textures")
+    assert scope.exclude == ("a", "b")
+
+
+def test_scope_spec_lists_are_independent() -> None:
+    scope = workspace.ScopeSpec(("textures",), ("textures",))
+
+    assert scope.only == ("textures",)
+    assert scope.exclude == ("textures",)
+
+
+def test_state_scope_roundtrip(tmp_path: Path) -> None:
+    state = _state({})
+    state.scope = workspace.ScopeSpec(("textures", "sounds"), ("textures/block",))
+    workspace.save_state(str(tmp_path), state)
+
+    loaded = workspace.load_state(str(tmp_path))
+
+    assert loaded is not None
+    assert loaded.scope == workspace.ScopeSpec(("sounds", "textures"), ("textures/block",))
+    payload = json.loads(Path(workspace.state_path(str(tmp_path))).read_text(encoding="utf-8"))
+    assert payload["scope"] == {"only": ["sounds", "textures"], "exclude": ["textures/block"]}
+
+
+def test_state_scope_full_checkout_writes_empty_arrays(tmp_path: Path) -> None:
+    state = _state({})
+    state.scope = workspace.ScopeSpec()
+    workspace.save_state(str(tmp_path), state)
+
+    payload = json.loads(Path(workspace.state_path(str(tmp_path))).read_text(encoding="utf-8"))
+
+    assert payload["scope"] == {"only": [], "exclude": []}
+
+
+def test_state_without_scope_omits_field(tmp_path: Path) -> None:
+    workspace.save_state(str(tmp_path), _state({}))
+
+    payload = json.loads(Path(workspace.state_path(str(tmp_path))).read_text(encoding="utf-8"))
+    loaded = workspace.load_state(str(tmp_path))
+
+    assert "scope" not in payload
+    assert loaded is not None
+    assert loaded.scope is None
+
+
+def test_load_state_normalizes_unordered_scope(tmp_path: Path) -> None:
+    path = Path(workspace.state_path(str(tmp_path)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "repo": REPO,
+                "version": "1.20.1",
+                "index": "5",
+                "checked_out_at": "t",
+                "scope": {"only": ["textures", "sounds", "textures"], "exclude": []},
+                "files": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = workspace.load_state(str(tmp_path))
+
+    assert loaded is not None
+    assert loaded.scope == workspace.ScopeSpec(("sounds", "textures"))
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "textures",
+        None,
+        [],
+        {},
+        {"only": ["textures"]},
+        {"exclude": []},
+        {"only": "textures", "exclude": []},
+        {"only": [], "exclude": "sounds"},
+        {"only": [1], "exclude": []},
+        {"only": [""], "exclude": []},
+        {"only": [], "exclude": ["sounds", None]},
+    ],
+)
+def test_load_state_rejects_invalid_scope(tmp_path: Path, scope: object) -> None:
+    path = Path(workspace.state_path(str(tmp_path)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "repo": REPO,
+                "version": "1.20.1",
+                "index": "5",
+                "checked_out_at": "t",
+                "scope": scope,
+                "files": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(McassetError) as excinfo:
+        workspace.load_state(str(tmp_path))
+
+    assert excinfo.value.exit_code == EXIT_CORRUPT
+    assert "scope" in excinfo.value.message
+
+
+def test_load_state_ignores_unknown_scope_keys(tmp_path: Path) -> None:
+    path = Path(workspace.state_path(str(tmp_path)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "repo": REPO,
+                "version": "1.20.1",
+                "index": "5",
+                "checked_out_at": "t",
+                "scope": {"only": ["textures"], "exclude": [], "future": 1},
+                "files": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = workspace.load_state(str(tmp_path))
+
+    assert loaded is not None
+    assert loaded.scope == workspace.ScopeSpec(("textures",))
+
+
 def test_load_state_accepts_legacy_string(tmp_path: Path) -> None:
     path = workspace.state_path(str(tmp_path))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -208,6 +345,22 @@ def test_differs_detects_record_change() -> None:
     old = _state({PATH: workspace.Record("h", 1, 2)})
     new = _state({PATH: workspace.Record("h", 1, 3)})
     assert workspace.differs(old, new)
+
+
+def test_differs_detects_scope_change() -> None:
+    old = _state({})
+    old.scope = workspace.ScopeSpec(("textures",))
+    new = _state({})
+    new.scope = workspace.ScopeSpec(("sounds",))
+    assert workspace.differs(old, new)
+
+
+def test_differs_distinguishes_missing_scope_from_full() -> None:
+    old = _state({})
+    new = _state({})
+    new.scope = workspace.ScopeSpec()
+    assert workspace.differs(old, new)
+    assert not workspace.differs(new, new)
 
 
 def test_differs_detects_empty_dirs_pruned_change() -> None:
@@ -395,3 +548,22 @@ def test_read_failure_exits_8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     assert excinfo.value.exit_code == EXIT_PARTIAL
     assert PATH in excinfo.value.message
+
+
+def test_next_state_records_scope(tmp_path: Path) -> None:
+    old = _state({}, repo=REPO)
+    result = workspace.plan({}, old, str(tmp_path))
+    scope = workspace.ScopeSpec(("textures",), ("textures/block",))
+
+    new = workspace.next_state(
+        old,
+        result,
+        {},
+        repo=REPO,
+        version="1.20.1",
+        index="5",
+        checked_out_at="now",
+        scope=scope,
+    )
+
+    assert new.scope == scope

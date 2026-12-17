@@ -50,6 +50,18 @@ def invalid_paths(files: Mapping[str, Record]) -> list[str]:
     return pathsafety.unsafe_paths(files)
 
 
+@dataclass(frozen=True)
+class ScopeSpec:
+    """状态里记录的规范化检出范围；两个元组按 Unicode 码位升序且去重。"""
+
+    only: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "only", tuple(sorted(set(self.only))))
+        object.__setattr__(self, "exclude", tuple(sorted(set(self.exclude))))
+
+
 @dataclass
 class State:
     repo: str
@@ -57,6 +69,7 @@ class State:
     index: str
     checked_out_at: str
     files: dict[str, Record] = field(default_factory=dict)
+    scope: ScopeSpec | None = None
     empty_dirs_pruned: bool = False
 
 

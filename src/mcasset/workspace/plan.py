@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from .. import paths
 from .judge import physical
-from .model import Plan, Record, State, TargetEntry, Write
+from .model import Plan, Record, ScopeSpec, State, TargetEntry, Write
 
 
 def plan(
@@ -75,6 +75,7 @@ def next_state(
     version: str,
     index: str,
     checked_out_at: str,
+    scope: ScopeSpec | None = None,
 ) -> State:
     """把本次结果并进状态。
 
@@ -104,5 +105,6 @@ def next_state(
         index=index,
         checked_out_at=checked_out_at,
         files=files,
+        scope=scope,
         empty_dirs_pruned=True,
     )

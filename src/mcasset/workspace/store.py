@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from .. import jsonfile, paths
-from .model import Record, State
+from .model import Record, ScopeSpec, State
 
 STATE_DIR = ".mcasset"
 STATE_NAME = "state.json"
@@ -38,6 +38,20 @@ def _load_record(path_key: str, raw: object) -> Record:
     return Record(digest, size, mtime_ns)
 
 
+def _load_scope(raw: object) -> ScopeSpec:
+    if not isinstance(raw, dict):
+        raise jsonfile.corrupt(_SPEC, "字段 scope 不是对象")
+    lists: list[tuple[str, ...]] = []
+    for key in ("only", "exclude"):
+        value = raw.get(key)
+        if not isinstance(value, list):
+            raise jsonfile.corrupt(_SPEC, f"字段 scope.{key} 缺失或不是数组")
+        if any(not isinstance(item, str) or not item for item in value):
+            raise jsonfile.corrupt(_SPEC, f"字段 scope.{key} 的元素不是非空字符串")
+        lists.append(tuple(value))
+    return ScopeSpec(lists[0], lists[1])
+
+
 def load_state(root: str) -> State | None:
     """读取工作区状态。无状态返回 `None`；格式过新退出 10，损坏退出 11。"""
     data = jsonfile.read_object(state_path(root), _SPEC)
@@ -53,28 +67,32 @@ def load_state(root: str) -> State | None:
     if not isinstance(pruned, bool):
         raise jsonfile.corrupt(_SPEC, "字段 empty_dirs_pruned 不是布尔值")
 
+    scope = _load_scope(data["scope"]) if "scope" in data else None
     return State(
         repo=jsonfile.require_str(data, "repo", _SPEC),
         version=jsonfile.require_str(data, "version", _SPEC),
         index=jsonfile.require_str(data, "index", _SPEC),
         checked_out_at=jsonfile.require_str(data, "checked_out_at", _SPEC),
         files={str(key): _load_record(str(key), raw) for key, raw in raw_files.items()},
+        scope=scope,
         empty_dirs_pruned=pruned,
     )
 
 
 def save_state(root: str, state: State) -> None:
-    payload = {
+    payload: dict[str, object] = {
         "schema": SCHEMA,
         "repo": paths.normalize(state.repo),
         "version": state.version,
         "index": state.index,
         "checked_out_at": state.checked_out_at,
-        "empty_dirs_pruned": state.empty_dirs_pruned,
-        "files": {
-            path: {"hash": record.hash, "size": record.size, "mtime_ns": record.mtime_ns}
-            for path, record in sorted(state.files.items())
-        },
+    }
+    if state.scope is not None:
+        payload["scope"] = {"only": list(state.scope.only), "exclude": list(state.scope.exclude)}
+    payload["empty_dirs_pruned"] = state.empty_dirs_pruned
+    payload["files"] = {
+        path: {"hash": record.hash, "size": record.size, "mtime_ns": record.mtime_ns}
+        for path, record in sorted(state.files.items())
     }
     paths.write_json(state_path(root), payload)
 
@@ -88,5 +106,6 @@ def differs(old: State | None, new: State) -> bool:
         or old.version != new.version
         or old.index != new.index
         or old.files != new.files
+        or old.scope != new.scope
         or old.empty_dirs_pruned != new.empty_dirs_pruned
     )
