@@ -1,0 +1,63 @@
+name: 使用问题
+description: 询问 mcasset 的用法、行为或排查使用中的疑问
+title: "[Question] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先查看 [README](https://github.com/bahetimo/mcasset/blob/main/README.md) 与 [文档入口](https://github.com/bahetimo/mcasset/blob/main/docs/README.md)，并搜索现有 issue。
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过现有 issue，没有找到相同的问题
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: mcasset 版本
+      description: 运行 `mcasset --version` 的输出
+      placeholder: "例如：0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - wheel（pip 安装）
+        - Windows 单文件（exe）
+        - 源码运行（uv run / python -m）
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 操作系统与 Python 版本
+      description: 可选；wheel 安装时建议补 Python 版本
+      placeholder: "例如：Windows 11，Python 3.10.20"
+    validations:
+      required: false
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题描述
+      description: 说明你想做什么、遇到了什么疑问
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: 相关命令与输出
+      description: 可选；如果问题涉及具体操作，请给出命令与输出（含 stderr 与退出码）
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 其它有助于回答问题的上下文
+    validations:
+      required: false
