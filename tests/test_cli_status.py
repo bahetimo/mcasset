@@ -67,6 +67,8 @@ def test_status_fresh_checkout(repo: Path, work: Path, capsys: pytest.CaptureFix
     assert f"仓库：{repo.as_posix()}" in out
     assert f"快照版本：{VERSION}（索引 5）" in out
     assert "检出时间：" in out
+    assert "检出范围：全部" in out
+    assert "\n检出范围：全部\n文件：3 个，其中 0 个已修改、0 个缺失" in out
     assert "文件：3 个，其中 0 个已修改、0 个缺失" in out
     assert "已修改的文件：" not in out
     assert "缺失的文件：" not in out
@@ -242,3 +244,84 @@ def test_status_rejects_json(repo: Path, work: Path, capsys: pytest.CaptureFixtu
 
     assert excinfo.value.code == EXIT_USAGE
     assert "无法识别的参数：--json" in capsys.readouterr().err
+
+
+def test_status_shows_scope_variants(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    _run(capsys, "checkout", VERSION, "--only", "sounds,textures")
+    code, out, _ = _run(capsys, "status")
+    assert code == EXIT_OK
+    assert "检出范围：仅 sounds、textures" in out
+
+    _run(capsys, "checkout", VERSION, "--exclude", "sounds")
+    code, out, _ = _run(capsys, "status")
+    assert code == EXIT_OK
+    assert "检出范围：全部，排除 sounds" in out
+
+    _run(capsys, "checkout", VERSION, "--only", "textures", "--exclude", "textures/block")
+    code, out, _ = _run(capsys, "status")
+    assert code == EXIT_OK
+    assert "检出范围：仅 textures，排除 textures/block" in out
+
+
+def test_status_shows_zero_match_scope_with_empty_files(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _checkout(capsys, repo)
+    _run(capsys, "checkout", VERSION, "--only", "nope")
+
+    code, out, _ = _run(capsys, "status")
+
+    assert code == EXIT_OK
+    assert "检出范围：仅 nope" in out
+    assert "文件：0 个，其中 0 个已修改、0 个缺失" in out
+
+
+def test_status_shows_legacy_scope_as_unrecorded(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _checkout(capsys, repo)
+    path = _state(work)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["scope"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    code, out, _ = _run(capsys, "status")
+
+    assert code == EXIT_OK
+    assert "检出范围：未记录" in out
+
+
+def test_status_scope_is_not_truncated_and_ignores_all(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _checkout(capsys, repo)
+    prefixes = [f"r{i:02d}" for i in range(8)]
+    _run(capsys, "checkout", VERSION, "--only", ",".join(prefixes))
+
+    code, out, _ = _run(capsys, "status")
+    code_all, out_all, _ = _run(capsys, "status", "--all")
+
+    expected = "检出范围：仅 " + "、".join(prefixes)
+    assert code == code_all == EXIT_OK
+    assert expected in out
+    assert expected in out_all
+    assert "等 8 个范围" not in out
+
+
+def test_status_rejects_invalid_scope_type(
+    repo: Path, work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _checkout(capsys, repo)
+    path = _state(work)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["scope"] = {"only": "textures", "exclude": []}
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    code, _, err = _run(capsys, "status")
+
+    assert code == EXIT_CORRUPT
+    assert "scope" in err

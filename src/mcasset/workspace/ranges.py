@@ -1,9 +1,9 @@
 """工作区范围推断：从状态记录还原子包与顶层文件，并裁剪目标清单。
 
-状态文件不记录原始 `--only` / `--exclude`，因此推断只到 `assets/minecraft/`
-下的直接子目录（子包）。子包内部不再拆分；需要更精确的范围时由用户显式给
-`--only`。`assets/minecraft/` 下的直接文件（如 `sounds.json`）不属于任何
-子包，按精确路径保留。
+差异比对当前不读取状态记录里的范围字段，仍从记录推断，因此只到
+`assets/minecraft/` 下的直接子目录（子包）。子包内部不再拆分；需要更精确的
+范围时由用户显式给 `--only`。`assets/minecraft/` 下的直接文件（如
+`sounds.json`）不属于任何子包，按精确路径保留。
 """
 
 from __future__ import annotations
