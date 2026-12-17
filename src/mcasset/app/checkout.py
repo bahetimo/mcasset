@@ -116,6 +116,7 @@ def _run(
     only = parse_scope_arg(request.only, "--only")
     exclude = parse_scope_arg(request.exclude, "--exclude")
     scope = manifest.Scope(only, exclude)
+    stored_scope = workspace.ScopeSpec(tuple(only), tuple(exclude))
     target = scope.select(cached.files)
     bad = pathsafety.unsafe_manifest_paths(target)
     if bad:
@@ -138,7 +139,18 @@ def _run(
 
     legacy_sweep = _needs_legacy_sweep(state, request.adopt, root)
     if not request.dry_run:
-        _apply(plan, state, root, cfg.repo, jar_abs, version, index, legacy_sweep, on_progress)
+        _apply(
+            plan,
+            state,
+            root,
+            cfg.repo,
+            jar_abs,
+            version,
+            index,
+            stored_scope,
+            legacy_sweep,
+            on_progress,
+        )
 
     return Result(
         state=state,
@@ -164,6 +176,7 @@ def _apply(
     jar_abs: str,
     version: str,
     index: str,
+    stored_scope: workspace.ScopeSpec,
     legacy_sweep: bool,
     on_progress: progress.ProgressCallback | None,
 ) -> None:
@@ -180,6 +193,7 @@ def _apply(
         version=version,
         index=index,
         checked_out_at=clock.now_iso(),
+        scope=stored_scope,
     )
     if workspace.differs(state, fresh):
         workspace.save_state(root, fresh)

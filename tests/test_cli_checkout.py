@@ -888,3 +888,138 @@ def test_incremental_checkout_does_not_scan_directories(
 
     assert code == EXIT_OK
     assert not (workspace_dir / "assets/minecraft/sounds").exists()
+
+
+# --- 检出范围记录 -------------------------------------------------------------
+
+
+def _scope(workspace_dir: Path) -> object:
+    payload = json.loads(Path(workspace.state_path(str(workspace_dir))).read_text(encoding="utf-8"))
+    return payload["scope"]
+
+
+def test_checkout_records_full_scope(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1")
+
+    assert code == EXIT_OK
+    assert _scope(workspace_dir) == {"only": [], "exclude": []}
+
+
+def test_checkout_records_normalized_sorted_scope(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    _run(capsys, "checkout", "1.20.1", "--only", "textures,sounds", "--exclude", "textures/block")
+    assert _scope(workspace_dir) == {"only": ["sounds", "textures"], "exclude": ["textures/block"]}
+
+    _run(capsys, "checkout", "1.20.1", "--only", "assets/minecraft/sounds/,textures")
+    assert _scope(workspace_dir) == {"only": ["sounds", "textures"], "exclude": []}
+
+
+def test_checkout_records_exclude_only_and_zero_match(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+
+    _run(capsys, "checkout", "1.20.1", "--exclude", "sounds")
+    assert _scope(workspace_dir) == {"only": [], "exclude": ["sounds"]}
+
+    _run(capsys, "checkout", "1.20.1", "--only", "nope")
+    assert _scope(workspace_dir) == {"only": ["nope"], "exclude": []}
+
+
+def test_checkout_records_nested_and_top_level_scope(
+    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = (
+        RepoFactory(tmp_path / "top")
+        .add_index("5")
+        .add_instance(
+            "Vanilla",
+            client_version="1.20.1",
+            index="5",
+            jar_files={
+                "assets/minecraft/sounds.json": b"{}",
+                "assets/minecraft/textures/block/a.png": b"a",
+                "assets/minecraft/textures/item/b.png": b"b",
+            },
+        )
+        .build()
+    )
+    work = tmp_path / "top-work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    _run(capsys, "cfg", str(repo))
+
+    _run(capsys, "checkout", "1.20.1", "--only", "sounds.json")
+    assert _scope(work) == {"only": ["sounds.json"], "exclude": []}
+
+    _run(capsys, "checkout", "1.20.1", "--only", "textures/block")
+    assert _scope(work) == {"only": ["textures/block"], "exclude": []}
+
+
+def test_checkout_dry_run_and_failure_keep_scope(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1", "--only", "textures")
+    before = Path(workspace.state_path(str(workspace_dir))).read_bytes()
+
+    code, _, _ = _run(capsys, "checkout", "1.21.8", "--only", "lang", "--dry-run")
+    assert code == EXIT_OK
+    assert Path(workspace.state_path(str(workspace_dir))).read_bytes() == before
+
+    code, _, _ = _run(capsys, "checkout", "9.9.9")
+    assert code == EXIT_VERSION_NOT_FOUND
+    assert Path(workspace.state_path(str(workspace_dir))).read_bytes() == before
+
+
+def test_checkout_skip_and_adopt_keep_declared_scope(
+    repo: Path,
+    workspace_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    modified = workspace_dir / "assets/minecraft/sounds/a.ogg"
+    modified.write_bytes(b"modified-sound")
+
+    code, out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+    assert code == EXIT_OK
+    assert "跳过 1 个" in out
+    assert _scope(workspace_dir) == {"only": ["textures"], "exclude": []}
+    state = workspace.load_state(str(workspace_dir))
+    assert state is not None
+    assert "assets/minecraft/sounds/a.ogg" in state.files
+
+    adopted = workspace_dir.parent / "adopt-ws"
+    adopted.mkdir()
+    monkeypatch.chdir(adopted)
+    existing = adopted / "assets/minecraft/textures/block/stone.png"
+    existing.parent.mkdir(parents=True)
+    existing.write_bytes(b"old")
+    code, _out, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures", "--adopt")
+    assert code == EXIT_OK
+    assert _scope(adopted) == {"only": ["textures"], "exclude": []}
+
+
+def test_checkout_writes_scope_into_legacy_state(
+    repo: Path, workspace_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, "cfg", str(repo))
+    _run(capsys, "checkout", "1.20.1")
+    path = Path(workspace.state_path(str(workspace_dir)))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["scope"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    code, _, _ = _run(capsys, "checkout", "1.20.1", "--only", "textures")
+
+    assert code == EXIT_OK
+    assert _scope(workspace_dir) == {"only": ["textures"], "exclude": []}
