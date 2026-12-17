@@ -3,33 +3,31 @@
 - 编号：S-14
 - 状态：Active
 - 提出：2026-12-14
-- 关联：FR-09、D-26、D-27、`contract/data-model.md` 的「工作区状态」、`contract/commands/status.md` 的「统计口径」、`src/mcasset/workspace/ranges.py`
+- 关联：FR-09、D-26、D-27、`contract/data-model.md` 的「工作区状态」「schema 兼容规则」、`contract/commands/status.md` 的「统计口径」、`src/mcasset/workspace/ranges.py`
 
 ## 已知事实
 
-- `state.json` 当前只有 `repo` / `version` / `index` / `checked_out_at` / `files` 五个字段；`files` 是路径到 `{hash, size, mtime_ns}` 的映射，不含目录，也不含原始的 `--only` / `--exclude`。
+- `state.json` 当前字段为 `repo` / `version` / `index` / `checked_out_at` / `empty_dirs_pruned` / `files`；`empty_dirs_pruned` 是可选布尔值，缺失按 `false` 读取，类型不符退出码 11。`files` 是路径到 `{hash, size, mtime_ns}` 的映射，不含目录，也不含原始的 `--only` / `--exclude`。
+- 契约的「schema 兼容规则」已规定同 schema 可选字段的语义：缺失按默认值读取，存在但类型不符按文件损坏退出码 11，旧版本工具读到未知字段时忽略。`empty_dirs_pruned` 是保持 schema 1 新增可选字段的先例。
 - `workspace/ranges.py` 明确写了「状态文件不记录原始 `--only` / `--exclude`」，`diff` 的工作区模式只能从 `state.files` 反推一级子包与顶层文件；嵌套范围（如 `textures/block`）与 `--exclude` 无法还原。
 - `status` 的契约是只读 `state.json` 与工作区资源，不读配置、扫描结果、清单，也不扫描磁盘；文件数直接取 `files` 的条目数。
-- 空目录清理已决定采用「计划删文件 / 清理记录的祖先链」方案，候选集合来自本次 `Plan`，不需要也不读取范围字段。
-- 状态读取对未知顶层字段没有显式校验，当前实现会忽略；但契约的 schema 兼容规则只规定了「等于当前版本正常读取、大于则退出 10」，没有规定新增可选字段的兼容语义。
-- `workspace/store.py` 的 `differs()` 只比较 `repo` / `version` / `index` / `files`；若 `State` 新增字段而不加入比较，只有范围变化的检出不会重写状态。
+- 空目录清理已落地（`workspace/prune.py`、`empty_dirs_pruned`），候选集合来自本次 `Plan` 的移除列表与检出时的遗留扫描，不读取范围字段；相关决策与实现已记录在 `docs/spec/archive/checkout-empty-dirs.md`。
+- 状态读取对未知顶层字段没有显式校验，当前实现会忽略。
+- `workspace/store.py` 的 `differs()` 比较 `repo` / `version` / `index` / `files` / `empty_dirs_pruned`；若 `State` 新增字段而不加入比较，只有范围变化的检出不会重写状态。
 
 ## 当前猜想
 
-- `status` 若要展示「范围」，有三条路：
-  1. **不新增字段，从 `state.files` 推断**：复用 `ranges.infer_subpackages`，只到一级子包与顶层文件。代价是 `--exclude`、嵌套范围和「范围为零匹配」都表达不出来；被跳过或 `--adopt` 的文件还会让推断与当时的参数不一致，因此只能标成「推断范围」。
-  2. **在状态里存原始 `--only` / `--exclude` 的规范化结果**：能精确表达参数，但会形成第二个事实来源。状态只记录最后一次成功检出的参数，检出中断、`--force`、跳过文件、`--adopt` 都会让参数与磁盘现状不一致；还要定义前缀剥离、逗号切分、重复项合并、`--exclude` 叠加、大小写与顶层文件的存储形式。
-  3. **只存一级子包列表**：比原始参数更省事，但会丢失嵌套范围、排除项与顶层文件，且无法表达「全量」与「只检出第一个子包」的区别。它也不能帮助定位空目录——空目录的定位依赖目录清单或文件路径，范围只是过滤谓词。
-- 我的判断：空目录清理与 `status` 展示范围是两件事，前者不应依赖后者。`status` 若只需要一个概览，先做推断并明确标注「推断」；只有产品明确要求显示当时的确切参数时，才值得引入字段，且应存规范化后的参数，不存一级子包摘要。
-- 若引入字段，它只能用于展示，不能反过来驱动检出计划、范围裁剪或空目录清理；`state.files` 与当次 `Plan` 仍是唯一权威。
+- 空目录清理与 `status` 展示范围是两件事，前者不依赖后者，已由实现证实。
+- 若引入范围字段，它只能用于展示，不能反过来驱动检出计划、范围裁剪或空目录清理；`state.files` 与当次 `Plan` 仍是唯一权威。
+- 存原始参数会在检出中断、`--force`、跳过文件、`--adopt` 等情况下与磁盘现状不一致，因此字段值只表示「最后一次成功检出时使用的范围参数」，不能当作当前工作区的事实来源。
 
 ## 待验证
 
-- 产品是否真的需要 `status` 展示范围，还是「快照版本 + 文件数 + 改动数」已经足够。
-- 若展示，全量检出、`--exclude` 单独使用、顶层文件（如 `sounds.json`）、嵌套范围、零匹配范围分别应该显示什么。
-- 旧状态（无字段）与新状态被旧版本工具读取时的展示与兼容口径；字段是保持 schema 1 的可选字段，还是升 schema。
+- 字段名与结构：保存规范化后的 `--only` / `--exclude`，还是保存规范化后的范围谓词；需要定义前缀剥离、逗号切分、重复项合并、`--exclude` 叠加、大小写与顶层文件的存储形式。
+- 全量检出、`--exclude` 单独使用、顶层文件（如 `sounds.json`）、嵌套范围、零匹配范围分别存储为什么值、`status` 分别显示什么。
+- 旧状态（无字段）与新状态被旧版本工具读取时的展示与兼容口径；字段保持 schema 1 的可选字段，缺失时的默认值（未知）如何渲染。
 - 若新增字段，`differs()`、`save_state` / `load_state`、`status` / `diff` / `export` / `clean` 各消费方的读取策略，以及测试与快照的改动范围。
 
 ## 结论
 
-（尚未拍板。当前判断：空目录清理不需要该字段；`status` 展示范围优先用 `state.files` 推断并标注「推断」，确需精确参数时再单独评估字段与 schema 变更。）
+（方向已定，尚未实现：按 `state.json` 新增范围字段支撑 `status` 展示，直接读取状态中的范围参数，精确且不依赖从 `files` 推断。字段定义、规范化规则、兼容口径与输出格式待细化后回写契约；空目录清理不依赖该字段。）
