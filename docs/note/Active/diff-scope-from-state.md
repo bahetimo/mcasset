@@ -9,7 +9,7 @@
 
 - 工作区模式未显式给出 `--only` / `--exclude` 时，`app/diff.py` 调 `ranges.infer_subpackages(state.files)` 推断一级子包与顶层文件，并只用 `clip_target` 裁剪目标清单；状态记录与磁盘不裁剪。显式范围则同时裁剪目标、状态与磁盘，并对未命中前缀输出警告。
 - 推断只到一级子包：`--only textures/block` 会被放大为 `textures`；`--exclude` 无法还原；状态记录为空时退回「按全量目标比较」并提示「工作区没有文件记录」。
-- `status` 一侧已确定在 `state.json` 记录规范化后的 `scope`（`only` / `exclude` 两个列表，随成功检出写入，旧状态缺失为「未记录」，见 S-14 与 `docs/spec/state-scope.md`）；`diff` 本轮不改，仍按推断工作。
+- `status` 一侧已确定在 `state.json` 记录规范化后的 `scope`（`only` / `exclude` 两个列表，随成功检出写入，旧状态缺失为「未记录」，见 S-14 与 `docs/spec/archive/state-scope.md`）；`diff` 本轮不改，仍按推断工作。
 - 显式范围路径与推断路径的输出字段不同：前者有范围提示与未命中警告，后者有「目标侧只比较工作区已有范围」或「工作区没有文件记录」提示。
 - `app/diff.py` 共 234 行，距单文件 250 行上限只剩 16 行；直接增加分支会超限。
 - `diff` 两版本模式不读状态，不受该变化影响；工作区模式读状态的判定顺序（损坏 11、schema 过新 10）不变。

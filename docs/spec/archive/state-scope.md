@@ -1,10 +1,11 @@
 # 状态记录检出范围与 status 展示 实现规格（FR-09）
 
 - 轮次：2026-12-17
-- 状态：待实现
+- 状态：已实现
 - 上位契约：`docs/contract/data-model.md` 的「工作区状态」「schema 兼容规则」「文件损坏处理」；`docs/contract/checkout-model.md` 的「范围限定规则」；`docs/contract/commands/checkout.md` 的「默认行为」「范围提示」「--dry-run 输出」；`docs/contract/commands/status.md` 的「判定顺序」「统计口径」「输出」「准确性边界」「退出码」；`docs/contract/commands/diff.md` 的「比较范围与文件集合」「工作区范围推断」；`docs/acceptance.md` 的验收标准（FR-09，并影响 FR-04、FR-05 的既有断言）
 - 定位：把「`state.json` 记录规范化后的检出范围、`status` 展示该范围」细化到可实现、可断言的程度。只覆盖 `status` 一侧；`diff` 改用该字段另见 S-15，不在本轮范围。不替代契约，行为以契约与验收为准，涉及契约变化先按「需要回写的权威文档」回写。
 - 提交约定：本规格文件在实现开始前**单独提交**（只含本文件，状态保持「待实现」，放在 `docs/spec/` 根目录即可通过文档格式与引用检查）；该提交先于契约回写与代码提交，是后续工作的冻结依据。规格被确认后不再改方案，只修 bug。
+- 归档说明：2026-12-17 起本文件归入 `archive/`，正文保留原样，按写作时点理解；现行契约见 `docs/contract/data-model.md` 与 `docs/contract/commands/status.md`。
 
 ## 1. 范围
 
@@ -211,10 +212,10 @@
 
 ## 10. 完成判据
 
-- [ ] 规格已在实现开始前单独提交并通过 `commit` 门禁。
-- [ ] 契约与决策、验收条目已先回写，`docs/spec/state-scope.md` 状态改为已实现并归档。
-- [ ] `state.json` 的 `scope` 读写、规范化、校验、`differs` 与 `next_state` 均有实现与测试；旧状态读取为 `None`。
-- [ ] `checkout` 成功（非预演）写入范围；`--dry-run` 与各类失败不改变状态中的范围。
-- [ ] `status` 在正确位置输出范围行，五种情形逐字符合第 4 节；仍只读、不读配置 / 清单 / 仓库、不扫描磁盘。
-- [ ] `diff` / `clean` / `export` / `verify` 行为无回归（非法 `scope` 统一按状态损坏 11 除外）。
-- [ ] `uv run pytest -q` 全绿；新增的两条范围 AC 验收通过并登记台账；`check/gate.py push` 通过。
+- [x] 规格已在实现开始前单独提交并通过 `commit` 门禁。
+- [x] 契约与决策、验收条目已先回写，`docs/spec/state-scope.md` 状态改为已实现并归档。
+- [x] `state.json` 的 `scope` 读写、规范化、校验、`differs` 与 `next_state` 均有实现与测试；旧状态读取为 `None`。
+- [x] `checkout` 成功（非预演）写入范围；`--dry-run` 与各类失败不改变状态中的范围。
+- [x] `status` 在正确位置输出范围行，五种情形逐字符合第 4 节；仍只读、不读配置 / 清单 / 仓库、不扫描磁盘。
+- [x] `diff` / `clean` / `export` / `verify` 行为无回归（非法 `scope` 统一按状态损坏 11 除外）。
+- [x] `uv run pytest -q` 全绿；新增的两条范围 AC 验收通过并登记台账；`check/gate.py push` 通过。

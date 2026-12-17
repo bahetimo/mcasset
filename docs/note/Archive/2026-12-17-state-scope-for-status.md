@@ -1,7 +1,7 @@
 # state.json 记录检出范围以支撑 status 展示
 
 - 编号：S-14
-- 状态：Active
+- 状态：Archived
 - 提出：2026-12-14
 - 关联：FR-09、D-26、D-27、`contract/data-model.md` 的「工作区状态」「schema 兼容规则」、`contract/commands/status.md` 的「统计口径」、`src/mcasset/workspace/ranges.py`
 
@@ -30,4 +30,4 @@
 
 ## 结论
 
-（方向已定，尚未实现：按 `state.json` 新增范围字段支撑 `status` 展示，直接读取状态中的范围参数，精确且不依赖从 `files` 推断。字段定义、规范化规则、兼容口径与输出格式待细化后回写契约；空目录清理不依赖该字段。）
+已解决（2026-12-17）：`state.json` 新增可选 `scope` 字段，记录最后一次成功检出的规范化 `only` / `exclude`（schema 保持 1）；`status` 固定输出「检出范围」行，旧状态显示「未记录」。决策见 D-69，实现规格见 `docs/spec/archive/state-scope.md`，验收见 AC-59、AC-60。空目录清理不依赖该字段；`diff` 改用范围字段另行跟进，见 S-15。
