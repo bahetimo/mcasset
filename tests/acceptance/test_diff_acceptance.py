@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from helpers.acceptance_cli import run
 from helpers.repo_factory import RepoFactory
+from mcasset import paths
 from mcasset.errors import EXIT_OK
 
 STONE = "assets/minecraft/textures/block/stone.png"
@@ -110,3 +112,36 @@ def test_cross_1_13_hint_follows_the_diff(
     assert not [
         line for line in out.splitlines() if "textures/items" in line and "textures/item" in line
     ]
+
+
+def test_case_only_directory_rename_is_not_a_difference(
+    repo: Path,
+    ws: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
+    assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
+    state = ws / ".mcasset" / "state.json"
+    stamp = state.stat().st_mtime_ns
+
+    textures = ws / "assets" / "minecraft" / "textures"
+    staged = textures.with_name("textures-rename")
+    os.rename(textures, staged)
+    os.rename(staged, textures.with_name("Textures"))
+
+    code, out, _err = run(capsys, "diff", "1.20.1")
+    assert code == EXIT_OK
+    assert "仅工作区有：0 个" in out
+    assert "仅 1.20.1 有：0 个" in out
+    assert "同名但内容不同：0 个" in out
+    assert STONE not in out
+
+    stone = ws / "assets" / "minecraft" / "Textures" / "block" / "stone.png"
+    before = stone.stat().st_mtime_ns
+    code, out, _err = run(capsys, "checkout", "1.20.1")
+    assert code == EXIT_OK
+    assert "新增 0 个，更新 0 个，移除 0 个，跳过 0 个" in out
+    assert stone.stat().st_mtime_ns == before
+    assert state.stat().st_mtime_ns == stamp
