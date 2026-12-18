@@ -30,7 +30,7 @@
 | `<workspace>/.mcasset/state.json` | 当前快照记录（含最后一次成功检出的规范化范围 `scope`） | 随目录走，删除即放弃增量 |
 | `<workspace>/<version>.zip` 或 `--output` 指定路径 | 导出产物 | 由 `export` 写入，覆盖需 `--force` |
 
-`MCASSET_HOME` 默认 `%APPDATA%/mcasset`，可被同名环境变量覆盖。前两份是全局文件：`config.json` 由 `settings` 管；`repo-scan.json` 的字段由仓库域定义，读写跟着数据走，放在 `repo/store.py`。
+`MCASSET_HOME` 可被同名环境变量覆盖；未设置时 Windows 默认 `%APPDATA%/mcasset`（`APPDATA` 缺失退回 `~/mcasset`），macOS 默认 `~/Library/Application Support/mcasset`，其它平台默认 `~/mcasset`。前两份是全局文件：`config.json` 由 `settings` 管；`repo-scan.json` 的字段由仓库域定义，读写跟着数据走，放在 `repo/store.py`。
 
 ## 3. 数据流
 

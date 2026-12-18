@@ -16,7 +16,7 @@
 | NFR-05 | 性能：约 600 MB 的单版本首次检出与增量切换均不超过 60 秒，零差异重复检出不超过 10 秒（机械硬盘基准） | `contract/data-model.md`、`contract/checkout-model.md` | AC-21 |
 | NFR-06 | 内存：复制单文件时流式处理，峰值内存不随文件体积增长 | —（实现约束，契约不管内部结构） | AC-19 |
 | NFR-07 | 错误可读：每条错误含「发生了什么 + 下一步做什么」，无裸堆栈 | `contract/errors.md` | AC-05、AC-14 |
-| NFR-08 | 可移植：Windows 优先，路径不硬编码分隔符，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20 |
+| NFR-08 | 可移植：支持 Windows 与 macOS（macOS 走 wheel 渠道，需 Python 3.10+），路径不硬编码分隔符，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20 |
 | NFR-09 | 路径包含：写入工作区的路径必须落在工作区内，不得因 `.`/`..` 或链接逃逸 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
 | NFR-10 | 输出编码确定：stdout/stderr 为终端时跟随终端编码，为管道或重定向时固定 UTF-8；编码失败不得中断命令 | `contract/README.md` 的「通用约定」 | AC-44 |
 | NFR-11 | 进度隔离：实时进度只写 stderr，非终端默认不输出，进度流失败不改变命令结果；不改变既有 stdout/stderr 契约与流式复制行为 | `contract/progress.md` | AC-55、AC-56、AC-57、AC-58 |

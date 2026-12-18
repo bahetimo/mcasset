@@ -8,7 +8,7 @@
 ## 全局配置 `config.json`
 
 位置：`<MCASSET_HOME>/config.json`
-`MCASSET_HOME` 默认 `%APPDATA%\mcasset`，可被同名环境变量覆盖。
+`MCASSET_HOME` 可被同名环境变量覆盖；未设置时 Windows 默认为 `%APPDATA%\mcasset`（`APPDATA` 缺失时退回 `~/mcasset`），macOS 默认为 `~/Library/Application Support/mcasset`，其它平台默认为 `~/mcasset`。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -256,7 +256,7 @@
 ### 全局（不写仓库）
 
 ```
-<MCASSET_HOME>/                # 默认 %APPDATA%\mcasset
+<MCASSET_HOME>/                # 默认按平台：%APPDATA%\mcasset 或 ~/Library/Application Support/mcasset
   config.json
   repo-scan.json
   manifests/

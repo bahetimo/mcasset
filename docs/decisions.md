@@ -121,6 +121,9 @@
 | D-67 | 先完成私有期能做的全部准备再转 public，转 public 后先验证再打首个公开 tag | 只有 attestation 的生成与验证需要 public 条件；提前转 public 不缩短准备，反而暴露未验证状态 |
 | D-68 | 发布说明区分完整性校验与构建来源，给出 `gh attestation verify` 命令，不写「已验证安全」 | 校验和只说明文件没坏，来源证明回答由谁构建；不写越界断言，也不把 provenance 与 SmartScreen 混为一谈 |
 | D-69 | `state.json` 记录最后一次成功检出的规范化范围（`only` / `exclude` 两个字符串数组，schema 保持 1）；仅 `status` 展示，`diff` 暂不改用 | 精确范围无法从 `files` 还原，声明参数是唯一精确来源；同 schema 可选字段避免旧工具退出 10；`diff` 改用会改变比较集合与提示，单独跟进见 S-15 |
+| D-70 | macOS 只走 wheel 渠道支持；本轮不构建 macOS 独立可执行 | 独立可执行的缺口在 macOS 构建、发布链路与签名公证，当前目标不需要；可行性分析与将来工作项见 S-16，不作为永不构建的决定 |
+| D-71 | macOS 路径同一性按不区分大小写处理，与 Windows 同构；不逐卷探测大小写 | macOS 默认 APFS 大小写不敏感，`os.path.normcase` 在 POSIX 上是恒等函数；清单去重已无条件忽略大小写，平台级折叠与既有产出保证一致，逐卷探测复杂且对不存在路径无从探测 |
+| D-72 | macOS 默认配置目录为 `~/Library/Application Support/mcasset`，Windows 与其它平台保持原默认值 | 遵循 macOS 应用数据目录惯例；`MCASSET_HOME` 覆盖优先级与全局文件名不变 |
 
 ## 已否决方案
 
