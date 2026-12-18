@@ -1,8 +1,9 @@
 # macOS wheel 渠道适配 实现规格（NFR-08）
 
 - 轮次：2026-12-18
-- 状态：待实现
-- 上位契约：[`contract/compatibility.md`](../contract/compatibility.md) 的「兼容性」「路径包含」；[`contract/data-model.md`](../contract/data-model.md) 的「全局配置」；[`contract/commands/diff.md`](../contract/commands/diff.md) 的「比较范围与文件集合」；[`contract/commands/export.md`](../contract/commands/export.md) 的「输出文件判定」；[`contract/commands/menu.md`](../contract/commands/menu.md) 的「风险目录检查」；[`acceptance.md`](../acceptance.md) 的 NFR-08、NFR-09 与 AC-11、AC-20
+- 状态：已实现
+- 归档说明：2026-12-18 实现并归档；按写作时点理解，现行规则以 [`contract/compatibility.md`](../../contract/compatibility.md) 与 `docs/acceptance.md` 为准，实现以 `src/mcasset/paths.py`、`src/mcasset/settings.py` 与 CI 配置为准。未勾项：T11 与跨平台矩阵验证（Linux / macOS）需推送后由 CI `macos-latest` 矩阵确认，本地只验证了 Windows。
+- 上位契约：[`contract/compatibility.md`](../../contract/compatibility.md) 的「兼容性」「路径包含」；[`contract/data-model.md`](../../contract/data-model.md) 的「全局配置」；[`contract/commands/diff.md`](../../contract/commands/diff.md) 的「比较范围与文件集合」；[`contract/commands/export.md`](../../contract/commands/export.md) 的「输出文件判定」；[`contract/commands/menu.md`](../../contract/commands/menu.md) 的「风险目录检查」；[`acceptance.md`](../../acceptance.md) 的 NFR-08、NFR-09 与 AC-11、AC-20
 - 定位：把「macOS 只按现有 wheel 渠道支持」细化到可实现的路径大小写规则、配置目录、文档说明、测试与 CI。本轮不做 macOS 独立可执行（可行性分析见 S-16），不改命令参数、输出格式与 wheel 内容。
 
 ## 1. 范围
@@ -18,7 +19,7 @@
 
 不做：
 
-- 不构建 macOS 独立可执行，不签名、不公证；不改 `check/package.py`、`check/gate.py::package_stage`、`.github/workflows/exe.yml`、`.github/workflows/release.yml` 的附件集合（本轮不做，可行性分析见 [`S-16`](../note/Active/macos-standalone-exe.md)）。
+- 不构建 macOS 独立可执行，不签名、不公证；不改 `check/package.py`、`check/gate.py::package_stage`、`.github/workflows/exe.yml`、`.github/workflows/release.yml` 的附件集合（本轮不做，可行性分析见 [`S-16`](../../note/Active/macos-standalone-exe.md)）。
 - 不改 Linux 的大小写行为：Linux 继续按本文的判定为区分大小写。
 - 不忽略 exFAT / SMB 卷上的 `._*` 与 `.DS_Store`；不做 Unicode 归一化；不为 macOS 的 `PATH_MAX`（1024）做额外的超长路径处理；这些记入「非目标与遗留」。
 - 不引入第三方依赖，不改变 wheel 内容、命令参数、输出文案与退出码；不改 `dev.sh` 行为。
@@ -108,7 +109,7 @@
 | `docs/architecture.md` | 配置文件落点的默认目录说明 |
 | `README.md`、`.github/release-notes.md`、`AGENTS.md` | 见 4.3 |
 
-注：[`diff.md`](../contract/commands/diff.md) 与 [`export.md`](../contract/commands/export.md)、[`menu.md`](../contract/commands/menu.md) 已写「按平台大小写规则」，本轮不需要改条文，只补实现与测试。
+注：[`diff.md`](../../contract/commands/diff.md) 与 [`export.md`](../../contract/commands/export.md)、[`menu.md`](../../contract/commands/menu.md) 已写「按平台大小写规则」，本轮不需要改条文，只补实现与测试。
 
 ## 6. 实现落点
 
@@ -137,12 +138,12 @@
 |---|---|---|
 | T1 | `paths.match_key` 在 `CASE_INSENSITIVE` 为真时把仅大小写不同的两条路径归为同一键，为假时区分；反斜杠与正斜杠归一不变 | 4.1、NFR-08 |
 | T2 | `same_repo` 对仅大小写不同的仓库路径返回真（替身与真实不敏感卷各一条） | 4.1、`tests/test_workspace.py` 既有大小写用例 |
-| T3 | 工作区比较：目标 / 状态 / 磁盘仅大小写不同时归为同名，输出使用目标或状态原串 | 4.1、[`diff.md`](../contract/commands/diff.md) 的「比较范围与文件集合」 |
+| T3 | 工作区比较：目标 / 状态 / 磁盘仅大小写不同时归为同名，输出使用目标或状态原串 | 4.1、[`diff.md`](../../contract/commands/diff.md) 的「比较范围与文件集合」 |
 | T4 | 范围推断与磁盘扫描在大小写不敏感卷上把仅大小写不同的子包 / 顶层文件去重并保留原串 | 4.1 |
-| T5 | 导出保护：输出路径用大小写变体命中目标条目、状态记录、清单缓存或仓库内目录时全部拒绝，退出 1，源文件与仓库不变 | 4.1、[`export.md`](../contract/commands/export.md) 的「输出文件判定」 |
+| T5 | 导出保护：输出路径用大小写变体命中目标条目、状态记录、清单缓存或仓库内目录时全部拒绝，退出 1，源文件与仓库不变 | 4.1、[`export.md`](../../contract/commands/export.md) 的「输出文件判定」 |
 | T6 | 菜单风险检查：工作区与仓库相等 / 工作区在仓库内 / 仓库在工作区内三种仅大小写不同的情形都被识别 | 4.1、`tests/acceptance/test_menu_acceptance.py` 现有重叠用例的扩展 |
-| T7 | `Guard`：工作区内目标仅大小写变化判界内；指向外部的目录 / 文件链接仍判逃逸 | 4.1、[`compatibility.md`](../contract/compatibility.md) 的「路径包含」 |
-| T8 | `settings.home()` 在 macOS 默认返回 `~/Library/Application Support/mcasset`，`MCASSET_HOME` 覆盖优先，Windows `APPDATA` 缺失退回 `~/mcasset` | 4.2、[`data-model.md`](../contract/data-model.md) 的「全局配置」 |
+| T7 | `Guard`：工作区内目标仅大小写变化判界内；指向外部的目录 / 文件链接仍判逃逸 | 4.1、[`compatibility.md`](../../contract/compatibility.md) 的「路径包含」 |
+| T8 | `settings.home()` 在 macOS 默认返回 `~/Library/Application Support/mcasset`，`MCASSET_HOME` 覆盖优先，Windows `APPDATA` 缺失退回 `~/mcasset` | 4.2、[`data-model.md`](../../contract/data-model.md) 的「全局配置」 |
 | T9 | 端到端：在不区分大小写的卷上检出后把 `assets/minecraft/textures` 改为 `Textures`，`diff` 报零差异，再次 `checkout` 报新增 / 更新 / 移除全 0 且不重写文件；区分大小写的卷跳过 | 4.1、新增验收项 |
 | T10 | 新验收项用例落到 `tests/acceptance/` 并登记台账；现有文档、架构与验收门禁全绿 | 4.3、5 |
 | T11 | CI 三平台 × 两版本矩阵全绿，macOS 上 `gate.py ci` 包含 lint、格式、全量测试与逐提交 import | 4.4 |
@@ -170,10 +171,10 @@
 
 ## 10. 完成判据
 
-- [ ] `paths.CASE_INSENSITIVE` 与 `match_key` 生效；除 `src/mcasset/cli/pause.py` 的 Windows 控制台比较外，`src/` 下不再有直接的 `os.path.normcase` 路径比较。
-- [ ] macOS 默认配置目录为 `~/Library/Application Support/mcasset`，`MCASSET_HOME` 优先级不变，Windows / 其它平台行为不变。
-- [ ] 契约、决策、验收、架构、README、release-notes、AGENTS 已回写，文档与格式门禁通过。
+- [x] `paths.CASE_INSENSITIVE` 与 `match_key` 生效；除 `src/mcasset/cli/pause.py` 的 Windows 控制台比较外，`src/` 下不再有直接的 `os.path.normcase` 路径比较。
+- [x] macOS 默认配置目录为 `~/Library/Application Support/mcasset`，`MCASSET_HOME` 优先级不变，Windows / 其它平台行为不变。
+- [x] 契约、决策、验收、架构、README、release-notes、AGENTS 已回写，文档与格式门禁通过。
 - [ ] T1–T10 用例落地；在不区分大小写卷（Windows / macOS）与区分大小写卷（Linux）上全部通过。
 - [ ] `.github/workflows/ci.yml` 含 `macos-latest`，macOS 上 Python 3.10 与 3.13 两条矩阵通过并留有记录。
-- [ ] 命令参数、输出文本、退出码、wheel 内容与 `dev.sh` 行为无变化。
-- [ ] 打包与发布 workflow 未被改动，S-16 仍为 Active。
+- [x] 命令参数、输出文本、退出码、wheel 内容与 `dev.sh` 行为无变化。
+- [x] 打包与发布 workflow 未被改动，S-16 仍为 Active。
