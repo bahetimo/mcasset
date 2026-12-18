@@ -45,6 +45,7 @@
 | S-13 | acceptance-remaining-batches | 验收台账剩下的两批用例未落地 |
 | S-14 | state-scope-for-status | state.json 记录检出范围以支撑 status 展示 |
 | S-15 | diff-scope-from-state | diff 工作区范围改用 state.json 记录的检出范围 |
+| S-16 | macos-standalone-exe | macOS 独立可执行构建分析 |
 
 ## 每个文件的格式
 
