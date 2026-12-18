@@ -27,7 +27,7 @@ CLI 自身的命令（`cfg` / `list` / `checkout` / `export` / `diff` / `verify`
 
 | 文件 | 内容 | 地位 |
 |---|---|---|
-| `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-58）、追溯矩阵 | 验收的唯一来源 |
+| `docs/acceptance.md` | 非功能判据、验收标准（AC-01～AC-61）、追溯矩阵 | 验收的唯一来源 |
 | `docs/acceptance-ledger.md` | 逐条 AC 的通过记录：结论、证据类型、引用、复核提交、环境 | 证据：只记结论与指针，不复制判据 |
 | `docs/contract/` | 行为契约：术语、解析规则、数据模型、检出模型、命令规格、错误码、兼容性 | 实现的唯一来源，清单见 `contract/README.md` |
 | `docs/architecture.md` | 模块分层、数据流、数据落点、扩展点 | 架构说明 |
@@ -160,8 +160,8 @@ docs/            文档体系，入口见 `docs/README.md`
 - 核心是**合成仓库工厂**：在临时目录造出 `versions/<实例>/<实例>.json`、`versions/<实例>/<实例>.jar`（`zipfile` 写几个小文件）、`assets/indexes/<id>.json`、`assets/objects/<xx>/<hash>`。
 - 必须覆盖：版本号优先级、索引三级回退、输入歧义、实例一致性与 `reason`、增量四类计数、范围限定（声明式：范围外未改动的文件随之移除，被改动文件保留并计入跳过）、目录冲突、`stat` 短路的三种分支、清单失效重建。
 - 真实仓库只用于手工验收（验收基线的 AC），不进测试套件、不进仓库。
-- **CI 平台矩阵**：CI 在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.13 上跑同一套 `gate.py ci`；本地 `pre-push` 通常只覆盖一个平台，本地全绿不代表 CI 全绿。
-- **平台/环境敏感行为**：文件系统大小写、路径分隔符、控制台编码、ZIP 元数据、git 历史深度必须显式处理——测试按平台加条件或在双平台验证；跨平台产物要逐字节稳定（时间戳、条目顺序、`create_system` 等元数据固定），依赖 git 历史的检查要确保 CI 取到完整历史（`fetch-depth: 0`）。
+- **CI 平台矩阵**：CI 在 `ubuntu-latest` / `windows-latest` / `macos-latest` × Python 3.10 / 3.13 上跑同一套 `gate.py ci`；本地 `pre-push` 通常只覆盖一个平台，本地全绿不代表 CI 全绿。
+- **平台/环境敏感行为**：文件系统大小写、路径分隔符、控制台编码、ZIP 元数据、git 历史深度必须显式处理——Windows 与 macOS 默认不区分大小写、Linux 区分，测试用文件系统探针加条件或在三平台验证；跨平台产物要逐字节稳定（时间戳、条目顺序、`create_system` 等元数据固定），依赖 git 历史的检查要确保 CI 取到完整历史（`fetch-depth: 0`）。
 - 语言、依赖、平台、仓库只读、退出码、输出流等技术约束见 `README.md` 的「技术约束」。
 
 结构约束（约束仓库结构，不参与产品验收——验收判据仍在 `docs/acceptance.md` 的「验收标准」。判据由 `check/test_architecture.py` 检查）：

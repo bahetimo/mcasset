@@ -8,8 +8,8 @@
 
 从 [Releases](https://github.com/bahetimo/mcasset/releases) 下载对应附件，两种装法任选其一：
 
-- **有 Python 3.10+**：`pip install mcasset-<版本>-py3-none-any.whl`，装完执行 `mcasset --version` 确认版本与文件名一致。
-- **没有 Python**：取 `mcasset-<版本>-windows-x64.exe`，放进任意目录，双击即用；在终端里也可以直接调用。
+- **有 Python 3.10+**：`pip install mcasset-<版本>-py3-none-any.whl`，装完执行 `mcasset --version` 确认版本与文件名一致。macOS 也走这条 wheel 渠道；系统自带的 `python3` 可能不存在或低于 3.10，建议在虚拟环境中安装（例如 `python3 -m venv .venv && .venv/bin/pip install mcasset-<版本>-py3-none-any.whl`）或使用 `uv`，避免 Homebrew Python 的 externally-managed-environment 报错。
+- **没有 Python**：取 `mcasset-<版本>-windows-x64.exe`，放进任意目录，双击即用；在终端里也可以直接调用。独立可执行只提供 Windows x64；macOS 没有独立可执行，需要先安装 Python 3.10+ 再用 wheel 安装。
 
 资源全部来自本机已安装的游戏版本。工具不联网、不下载，也不写入游戏目录。
 
@@ -31,7 +31,7 @@ mcasset clean               清理当前工作区快照；改动文件默认保�
 
 菜单先检查配置与仓库，缺配置就地引导 `cfg`；再确认工作区（默认启动目录，`e` 可重设），按编号执行上面八条命令。版本、实例、范围与仓库路径在交给命令前先校验，不通过就重问；命令以参数、版本、目录冲突、实例或输出已存在的退出码失败时问「参数可调整后重试？(Y/n)」，默认沿用上次输入重来。输入来自管道时 `mcasset` 仍打印帮助，不进入菜单。
 
-执行时所在的目录就是工作区：`checkout` 写到这里，`status` / `clean` 读这里的 `.mcasset/`。`cfg` 只读游戏目录，配置写在 `MCASSET_HOME`（默认 `%APPDATA%\mcasset`）。
+执行时所在的目录就是工作区：`checkout` 写到这里，`status` / `clean` 读这里的 `.mcasset/`。`cfg` 只读游戏目录，配置写在 `MCASSET_HOME`（默认 Windows 为 `%APPDATA%\mcasset`，macOS 为 `~/Library/Application Support/mcasset`，其它平台为 `~/mcasset`）。
 
 - **`cfg`**：扫描版本与索引，并对多实例版本给出一致性结论。
 - **`list`**：按「索引 → 版本」的自然序排列，同一索引的版本相邻；`--by-index` 分组，`--json` 输出机器可读结构。
@@ -44,7 +44,7 @@ mcasset clean               清理当前工作区快照；改动文件默认保�
 
 `--dry-run` 在 `checkout`、`export`、`clean` 上只报告不写盘。列表类输出默认每类显示 20 行，`--all` 显示全部。`checkout`、`export`、`clean`、`verify` 在终端执行耗时的写入、删除、打包或校验时，默认在 stderr 显示进度条；加 `--progress` 改为逐条实时明细（阶段提示、计数、百分比与字节数），管道下也会输出。进度不影响 stdout 与退出码，预演与清单生成等纯计算阶段不显示。各命令的输出样式见下面的「输出示例」。
 
-开发期用 `dev.sh` / `dev.cmd` 调用，它们把工作目录固定到 `.var/workspace/` 下并加载 `.env`：
+开发期用 `dev.sh` / `dev.cmd` 调用，它们把工作目录固定到 `.var/workspace/` 下并加载 `.env`；macOS 与 Linux 使用 `./dev.sh`，Windows 的 cmd 与 PowerShell 使用 `dev.cmd`，参数相同：
 
 ```bash
 ./dev.sh cfg "D:/Games/.minecraft"
@@ -52,7 +52,6 @@ mcasset clean               清理当前工作区快照；改动文件默认保�
 ./dev.sh -at smoke2 checkout 1.20.1    # smoke2 目录需先存在
 ```
 
-Windows 的 cmd 与 PowerShell 用 `dev.cmd`，参数相同。
 
 ### 开发环境
 
@@ -199,8 +198,8 @@ $ mcasset clean
 | 语言 | Python 3.10+ |
 | 项目管理 | `uv`；`src/` 布局；`pyproject.toml` 提供 `mcasset` 命令 |
 | 依赖 | 运行时零第三方依赖（`zipfile` / `hashlib` / `json` / `argparse` 足够）；开发期用 `pytest`、`ruff`、`mypy`、`vulture` |
-| 检查 | 提交与推送由 `.githooks/` 调用 `check/gate.py`；CI 跑同一脚本（矩阵：py3.10/3.13 × ubuntu/windows） |
-| 平台 | Windows 优先，路径处理不硬编码分隔符；长路径不依赖系统设置（见 `docs/contract/compatibility.md`） |
+| 检查 | 提交与推送由 `.githooks/` 调用 `check/gate.py`；CI 跑同一脚本（矩阵：py3.10/3.13 × ubuntu/windows/macos） |
+| 平台 | 支持 Windows 10/11 与 macOS（均走 wheel 渠道，macOS 需 Python 3.10+；独立可执行只提供 Windows x64）；路径处理不硬编码分隔符，大小写按平台规则折叠；Windows 长路径不依赖系统设置（见 `docs/contract/compatibility.md`） |
 | 仓库 | **只读**。任何写入 `.minecraft` 路径的实现都违反 NFR-01 |
 | 退出码 | 见 `docs/contract/errors.md`。参数错误用 1，**不得**沿用 argparse 默认的 2（2 表示未配置/路径无效） |
 | 输出 | 正常走 stdout，错误与警告走 stderr；错误为两段式（发生了什么 + 下一步做什么），不输出堆栈；非控制台（管道、重定向）统一 UTF-8 |

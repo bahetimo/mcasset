@@ -1,7 +1,7 @@
 ## 安装
 
-- **有 Python 3.10+**：`pip install mcasset-<版本>-py3-none-any.whl`，装完用 `mcasset --version` 确认版本与文件名一致。
-- **没有 Python**：下载 `mcasset-<版本>-windows-x64.exe`，放进任意目录，双击即用；在终端里也可以直接调用。
+- **有 Python 3.10+**：`pip install mcasset-<版本>-py3-none-any.whl`，装完用 `mcasset --version` 确认版本与文件名一致。macOS 同样走 wheel 渠道；系统自带的 `python3` 可能不存在或低于 3.10，建议在虚拟环境中安装或用 `uv`，避免 Homebrew Python 的 externally-managed-environment 报错。
+- **没有 Python**：下载 `mcasset-<版本>-windows-x64.exe`，放进任意目录，双击即用；在终端里也可以直接调用。独立可执行只提供 Windows x64，macOS 需先安装 Python 3.10+ 再用 wheel。
 
 资源全部来自本机已安装的游戏版本。工具不联网、不下载，也不写入游戏目录。
 
@@ -24,7 +24,7 @@
 ## 已知限制
 
 - exe 未签名，Windows 可能提示「已保护你的电脑」：选「更多信息 → 仍要运行」。
-- 独立可执行只提供 Windows x64 单文件，其它平台请用 wheel。
+- 独立可执行只提供 Windows x64 单文件；macOS 与 Linux 请用 wheel，macOS 没有独立可执行，需要 Python 3.10+。
 - 检出、差异与清理都作用于当前目录，换目录不共享快照。
 
 ## 变更
