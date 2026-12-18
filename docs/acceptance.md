@@ -16,7 +16,7 @@
 | NFR-05 | 性能：约 600 MB 的单版本首次检出与增量切换均不超过 60 秒，零差异重复检出不超过 10 秒（机械硬盘基准） | `contract/data-model.md`、`contract/checkout-model.md` | AC-21 |
 | NFR-06 | 内存：复制单文件时流式处理，峰值内存不随文件体积增长 | —（实现约束，契约不管内部结构） | AC-19 |
 | NFR-07 | 错误可读：每条错误含「发生了什么 + 下一步做什么」，无裸堆栈 | `contract/errors.md` | AC-05、AC-14 |
-| NFR-08 | 可移植：支持 Windows 与 macOS（macOS 走 wheel 渠道，需 Python 3.10+），路径不硬编码分隔符，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20 |
+| NFR-08 | 可移植：支持 Windows 与 macOS（macOS 走 wheel 渠道，需 Python 3.10+），路径不硬编码分隔符，路径比较按平台大小写规则折叠，支持中文与空格路径，Python 3.10+ | `contract/compatibility.md` | AC-11、AC-20、AC-61 |
 | NFR-09 | 路径包含：写入工作区的路径必须落在工作区内，不得因 `.`/`..` 或链接逃逸 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
 | NFR-10 | 输出编码确定：stdout/stderr 为终端时跟随终端编码，为管道或重定向时固定 UTF-8；编码失败不得中断命令 | `contract/README.md` 的「通用约定」 | AC-44 |
 | NFR-11 | 进度隔离：实时进度只写 stderr，非终端默认不输出，进度流失败不改变命令结果；不改变既有 stdout/stderr 契约与流式复制行为 | `contract/progress.md` | AC-55、AC-56、AC-57、AC-58 |
@@ -91,6 +91,7 @@
 | AC-58 | 进度范围与 verify 阶段 | 对 `checkout` / `export` / `clean` 的预演与重建清单加 `--progress`；对 `verify --total` 混合可读与不可读清单加 `--progress`；对其他命令给出 `--progress` | 预演与纯计算阶段无进度输出；`verify --total` 只为可读清单输出阶段且退出码不变；其他命令按未知参数退出 1 且 stdout 为空 |
 | AC-59 | 检出范围记录 | 分别以全量、`--only textures,sounds`、`--exclude sounds`、两者、嵌套 `--only textures/block`、顶层 `sounds.json`、零匹配 `--only nope` 检出并读取 `state.json`；再在 `--dry-run`、一次失败检出后检查；旧状态检出一次 | 各情形的 `scope.only` / `scope.exclude` 为规范化去重排序后的数组且两键都在（全量两个空数组，零匹配保留前缀）；`--dry-run` 与失败检出不改状态；跳过文件与 `--adopt` 不改写声明范围；旧状态首次成功后补写 |
 | AC-60 | 状态展示检出范围 | 对全量、仅 `--only`、仅 `--exclude`、两者、旧状态（手工删除 `scope` 字段）的工作区执行 `status`；再令 `scope` 为非法类型执行一次 | 分别输出「检出范围：全部」「检出范围：仅 a、b」「检出范围：全部，排除 a、b」「检出范围：仅 a、b，排除 c、d」「检出范围：未记录」；非法类型退出 11；范围行不截断且 `--all` 不影响；执行前后状态与资源内容、mtime 不变 |
+| AC-61 | 大小写不敏感路径匹配 | 在 Windows 或 macOS 默认卷上，检出后把 `assets/minecraft/textures` 改为仅大小写不同的 `Textures`，执行 `diff <版本>` 与再次 `checkout <版本>`；再以仅大小写不同的输出路径、仓库路径与工作区路径验证导出保护与菜单重叠；对照在区分大小写的 Linux 上保持区分 | `diff` 仅工作区有、仅版本有、同名不同均为 0 且不列出差异路径，再次检出新增、更新、移除均为 0，文件与状态 mtime 不变；导出输出路径与目标条目、状态记录、清单缓存或仓库目录仅大小写不同时按重合或仓库内拒绝；菜单对仅大小写不同的工作区与仓库提示重叠；Linux 上大小写不同仍视为不同路径 |
 
 **AC-16 用已知版本对与同索引不短路两条判据**，既不依赖单一「同索引必然零差异」假设，也不依赖外部对照表。
 
@@ -121,7 +122,7 @@ FR 是功能条目索引；NFR 已在「非功能判据」定义，这里只补�
 | NFR-05 | 性能 | `contract/data-model.md`、`contract/checkout-model.md` | AC-21 |
 | NFR-06 | 内存 | —（实现约束，契约不管内部结构） | AC-19 |
 | NFR-07 | 错误可读 | `contract/errors.md` | AC-05、AC-14 |
-| NFR-08 | 可移植 | `contract/compatibility.md` | AC-11、AC-20 |
+| NFR-08 | 可移植 | `contract/compatibility.md` | AC-11、AC-20、AC-61 |
 | NFR-09 | 路径包含 | `contract/compatibility.md`、`contract/checkout-model.md`、`contract/commands/checkout.md`、`contract/commands/clean.md`、`contract/commands/export.md` | AC-25、AC-42 |
 | NFR-10 | 输出编码 | `contract/README.md` 的「通用约定」 | AC-44 |
 | NFR-11 | 进度隔离 | `contract/progress.md` | AC-55、AC-56、AC-57、AC-58 |
