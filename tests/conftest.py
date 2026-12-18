@@ -13,3 +13,11 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     target = tmp_path / "home"
     monkeypatch.setenv("MCASSET_HOME", str(target))
     return target
+
+
+@pytest.fixture
+def case_insensitive_fs(tmp_path: Path) -> bool:
+    """当前临时目录所在文件系统是否不区分大小写。"""
+    probe = tmp_path / "case-probe.txt"
+    probe.write_text("probe", encoding="utf-8")
+    return (tmp_path / "CASE-PROBE.TXT").exists()

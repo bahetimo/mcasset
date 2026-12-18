@@ -76,8 +76,22 @@ def test_dir_status_incremental(tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.skipif(os.name != "nt", reason="大小写不敏感是 Windows 文件系统的行为")
-def test_dir_status_repo_mismatch_is_case_insensitive(tmp_path: Path) -> None:
+def test_dir_status_repo_mismatch_is_case_insensitive(
+    tmp_path: Path, case_insensitive_fs: bool
+) -> None:
+    if not case_insensitive_fs:
+        pytest.skip("当前文件系统区分大小写")
+    workspace.save_state(str(tmp_path), _state({}, repo="d:/games/.Minecraft"))
+    assert (
+        workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))
+        is workspace.DirStatus.INCREMENTAL
+    )
+
+
+def test_dir_status_repo_mismatch_folds_case_with_helper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
     workspace.save_state(str(tmp_path), _state({}, repo="d:/games/.Minecraft"))
     assert (
         workspace.classify(str(tmp_path), REPO, workspace.load_state(str(tmp_path)))

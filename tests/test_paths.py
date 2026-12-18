@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import sys
 from pathlib import Path
+
+import pytest
 
 from mcasset import paths
 
@@ -66,3 +70,27 @@ def test_remove_only_deletes_file(tmp_path: Path) -> None:
     paths.remove(target)
 
     assert not target.exists()
+
+
+def test_case_insensitive_constant_matches_platform() -> None:
+    expected = os.name == "nt" or sys.platform == "darwin"
+    assert paths.CASE_INSENSITIVE is expected
+
+
+def test_match_key_folds_case_when_case_insensitive(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    assert paths.match_key("Textures/Block/A.PNG") == paths.match_key(r"textures\block\a.png")
+
+
+def test_match_key_keeps_case_when_case_sensitive(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", False)
+    assert paths.match_key("Textures/A.PNG") != paths.match_key("textures/a.png")
+
+
+def test_paths_real_key_folds_case_when_case_insensitive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "Dir"
+    target.mkdir()
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    assert paths.paths_real_key(target) == paths.paths_real_key(str(tmp_path / "dir"))

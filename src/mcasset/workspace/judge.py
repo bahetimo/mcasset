@@ -6,8 +6,6 @@
 
 from __future__ import annotations
 
-import os
-
 from .. import paths
 from ..errors import EXIT_PARTIAL, McassetError
 from .model import DirStatus, Record, State
@@ -19,8 +17,8 @@ Physical = str  # "missing" | "unchanged" | "modified"
 
 
 def same_repo(left: str, right: str) -> bool:
-    """路径比较忽略大小写：Windows 上 `D:/Games` 与 `d:/games` 是同一个目录。"""
-    return os.path.normcase(paths.normalize(left)) == os.path.normcase(paths.normalize(right))
+    """路径比较按平台规则折叠大小写：Windows 与 macOS 上大小写变体是同一个目录。"""
+    return paths.match_key(paths.normalize(left)) == paths.match_key(paths.normalize(right))
 
 
 def content_count(root: str) -> int:

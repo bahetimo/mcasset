@@ -190,8 +190,9 @@ def test_workspace_compare_all_categories(tmp_path: Path) -> None:
 # --- T5 大小写匹配 -------------------------------------------------------------
 
 
-@pytest.mark.skipif(os.name != "nt", reason="大小写不敏感是 Windows 文件系统的行为")
-def test_workspace_compare_case_insensitive(tmp_path: Path) -> None:
+def test_workspace_compare_case_insensitive(tmp_path: Path, case_insensitive_fs: bool) -> None:
+    if not case_insensitive_fs:
+        pytest.skip("当前文件系统区分大小写")
     root = str(tmp_path)
     actual = "assets/minecraft/Textures/Block/Case.png"
     record = _record(b"same", root=tmp_path, path=actual)
@@ -210,6 +211,60 @@ def test_workspace_compare_case_insensitive(tmp_path: Path) -> None:
     assert diff.only_workspace == ()
     assert diff.only_target == ()
     assert diff.changed == ()
+
+
+def test_workspace_compare_folds_case_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    root = str(tmp_path)
+    actual = "assets/minecraft/Textures/Block/Case.png"
+    record = _record(b"same", root=tmp_path, path=actual)
+    target = {
+        "assets/minecraft/TEXTURES/BLOCK/CASE.PNG": _entry(b"same"),
+    }
+
+    diff = compare(
+        target,
+        {"assets/minecraft/textures/block/case.png": record},
+        ranges.scan_disk(root),
+        root,
+    )
+
+    assert diff.same == 1
+    assert diff.only_workspace == ()
+    assert diff.only_target == ()
+    assert diff.changed == ()
+
+
+def test_infer_subpackages_folds_case_when_case_insensitive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    records = {
+        "assets/minecraft/textures/block/a.png": workspace.Record("a"),
+        "assets/minecraft/Textures/item/b.png": workspace.Record("b"),
+        "assets/minecraft/Sounds.json": workspace.Record("d"),
+    }
+
+    selection = ranges.infer_subpackages(records)
+
+    assert selection.subpackages == ("Textures",)
+    assert selection.top_files == ("Sounds.json",)
+    assert selection.includes("assets/minecraft/textures/block/a.png")
+    assert selection.includes("assets/minecraft/TEXTURES/item/b.png")
+    assert selection.includes("assets/minecraft/sounds.json")
+
+
+def test_scan_disk_dedupes_folded_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    monkeypatch.setattr(
+        ranges.walk, "iter_files", lambda root: ["textures/a.png", "Textures/A.PNG"]
+    )
+
+    disk = ranges.scan_disk(str(tmp_path))
+
+    assert disk == {
+        "textures/a.png": paths.join(tmp_path, "assets/minecraft/textures/a.png"),
+    }
 
 
 def test_match_key_normalizes_separators() -> None:

@@ -95,3 +95,26 @@ def test_guard_caches_parent_realpath(tmp_path: Path) -> None:
     guard.escapes(str(root / "assets" / "b.png"), follow_target=False)
 
     assert len(guard._parents) == 1
+
+
+def test_guard_keeps_folded_case_inside(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    root = tmp_path / "root"
+    root.mkdir()
+    guard = pathsafety.Guard(str(root))
+
+    assert guard.escapes(str(tmp_path / "ROOT" / "assets" / "a.png"), follow_target=True) is None
+
+
+def test_guard_rejects_outside_with_folded_case(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    root = tmp_path / "root"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    dir_link(root / "link", outside)
+    guard = pathsafety.Guard(str(root))
+
+    assert guard.escapes(str(root / "link" / "new" / "a.png"), follow_target=False) is not None

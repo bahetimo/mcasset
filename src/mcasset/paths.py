@@ -18,11 +18,15 @@ import json
 import os
 import shutil
 import stat
+import sys
 import tempfile
 from collections.abc import Iterable
 from typing import IO, Any, BinaryIO
 
 WINDOWS = os.name == "nt"
+
+# 不区分大小写的平台：Windows 与 macOS。macOS 默认卷不区分大小写，不逐卷探测。
+CASE_INSENSITIVE = WINDOWS or sys.platform == "darwin"
 
 # 260 是含结尾空字符的上限，留出余量后从 240 开始加前缀
 _LONG_PATH_THRESHOLD = 240
@@ -45,16 +49,19 @@ def join(*parts: str | os.PathLike[str]) -> str:
 def match_key(path: str | os.PathLike[str]) -> str:
     """路径匹配键：统一正斜杠，再按平台规则折叠大小写。
 
-    只用于判断「是不是同一个文件」，输出仍使用调用方保留的原串。
+    Windows 与 macOS 折叠大小写，其它平台保持原样。只用于判断「是不是同一个文件」，
+    输出仍使用调用方保留的原串。
     """
-    key = os.path.normcase(os.fspath(path).replace("\\", "/"))
-    return key.replace("\\", "/")
+    key = os.fspath(path).replace("\\", "/")
+    if CASE_INSENSITIVE:
+        key = key.lower()
+    return key
 
 
 def paths_real_key(path: str | os.PathLike[str]) -> str:
     """目录去重键：realpath 去掉 Windows 扩展前缀后按平台规则折叠。"""
     real = display(os.path.realpath(fs(path)))
-    return os.path.normcase(normalize(real)).replace("\\", "/")
+    return match_key(normalize(real))
 
 
 def fs(path: str | os.PathLike[str]) -> str:
