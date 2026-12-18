@@ -224,7 +224,7 @@ def test_workspace_compare_folds_case_keys(tmp_path: Path, monkeypatch: pytest.M
 
     diff = compare(
         target,
-        {"assets/minecraft/textures/block/case.png": record},
+        {actual: record},
         ranges.scan_disk(root),
         root,
     )
@@ -246,19 +246,19 @@ def test_workspace_compare_keeps_original_case_strings(
 
     changed = compare(
         target,
-        {"assets/minecraft/textures/block/case.png": record},
+        {actual: record},
         ranges.scan_disk(root),
         root,
     )
     workspace_only = compare(
         {},
-        {"assets/minecraft/textures/block/case.png": record},
+        {actual: record},
         ranges.scan_disk(root),
         root,
     )
 
     assert changed.changed == ("assets/minecraft/TEXTURES/BLOCK/CASE.PNG",)
-    assert workspace_only.only_workspace == ("assets/minecraft/textures/block/case.png",)
+    assert workspace_only.only_workspace == (actual,)
 
 
 def test_infer_subpackages_folds_case_when_case_insensitive(

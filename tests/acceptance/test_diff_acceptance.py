@@ -12,7 +12,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from helpers.acceptance_cli import run
 from helpers.repo_factory import RepoFactory
-from mcasset import paths
 from mcasset.errors import EXIT_OK
 
 STONE = "assets/minecraft/textures/block/stone.png"
@@ -117,10 +116,11 @@ def test_cross_1_13_hint_follows_the_diff(
 def test_case_only_directory_rename_is_not_a_difference(
     repo: Path,
     ws: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    case_insensitive_fs: bool,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    if not case_insensitive_fs:
+        pytest.skip("当前文件系统区分大小写")
     assert run(capsys, "cfg", str(repo))[0] == EXIT_OK
     assert run(capsys, "checkout", "1.20.1")[0] == EXIT_OK
     state = ws / ".mcasset" / "state.json"
