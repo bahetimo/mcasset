@@ -12,7 +12,7 @@ import pytest
 from helpers.repo_factory import RepoFactory, minimal_repo
 from mcasset import cli, paths
 from mcasset.cli import menu
-from mcasset.cli.menu_spec import Field, Item, build_argv, split_options
+from mcasset.cli.menu_spec import Field, Item, build_argv, inside, overlap_text, split_options
 from mcasset.errors import EXIT_OK
 
 JAR = {
@@ -413,3 +413,22 @@ def test_menu_restores_cwd_after_failure(
     monkeypatch.chdir(work)
     _menu(monkeypatch, "")
     assert os.getcwd() == str(work)
+
+
+def test_overlap_text_and_inside_fold_case_variant(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    repo = paths.join(tmp_path, "game")
+    nested = paths.join(tmp_path, "game", "assets")
+
+    assert overlap_text(paths.join(tmp_path, "Game"), repo) == (
+        f"工作区与仓库是同一目录：{paths.display(repo)}"
+    )
+    assert overlap_text(paths.join(tmp_path, "GAME", "assets"), repo) == (
+        f"工作区位于仓库内：{paths.display(repo)}"
+    )
+    assert overlap_text(paths.join(tmp_path, "Game"), nested) == (
+        f"工作区包含仓库：{paths.display(nested)}"
+    )
+    assert inside(paths.join(tmp_path, "GAME", "assets"), repo)

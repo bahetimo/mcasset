@@ -54,7 +54,7 @@ def check_output(
                 f"输出路径位于仓库内：{paths.display(output)}。",
                 "仓库只读，请用 --output 指定仓库外的路径。",
             )
-        if os.path.normcase(output) == os.path.normcase(manifest.cache_path(version)):
+        if paths.match_key(output) == paths.match_key(manifest.cache_path(version)):
             raise McassetError(
                 EXIT_USAGE,
                 f"输出路径与清单缓存重合：{paths.display(output)}。",
@@ -64,9 +64,9 @@ def check_output(
 
 def check_output_overlap(output: str, target: Iterable[str], root: str) -> None:
     """输出不能落在本次要写入的某个条目上，否则会覆盖源文件。"""
-    wanted = os.path.normcase(output)
+    wanted = paths.match_key(output)
     for path in target:
-        if os.path.normcase(f"{root}/{path}") == wanted:
+        if paths.match_key(f"{root}/{path}") == wanted:
             raise McassetError(
                 EXIT_USAGE,
                 f"输出路径与导出内容重合：{paths.display(output)}。",
@@ -76,9 +76,9 @@ def check_output_overlap(output: str, target: Iterable[str], root: str) -> None:
 
 def check_output_not_in_state(output: str, state_paths: Iterable[str], root: str) -> None:
     """工作区导出：状态记录里的任何路径都不能当输出，包括已缺失的。"""
-    wanted = os.path.normcase(output)
+    wanted = paths.match_key(output)
     for path in state_paths:
-        if os.path.normcase(f"{root}/{path}") == wanted:
+        if paths.match_key(f"{root}/{path}") == wanted:
             raise McassetError(
                 EXIT_USAGE,
                 f"输出路径与状态记录中的文件重合：{paths.display(output)}。",
@@ -111,8 +111,8 @@ def check_space(sizes: Mapping[str, int], output: str, compress: bool) -> None:
 
 
 def _is_within(path: str, root: str) -> bool:
-    parent = os.path.normcase(root.rstrip("/")) + os.sep
-    return os.path.normcase(path).startswith(parent)
+    parent = paths.match_key(root.rstrip("/")) + "/"
+    return paths.match_key(path).startswith(parent)
 
 
 def _free_at(path: str) -> int:

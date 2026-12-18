@@ -110,6 +110,67 @@ def test_check_output_not_in_state(tmp_path: Path) -> None:
     assert excinfo.value.exit_code == EXIT_USAGE
 
 
+def test_check_output_overlap_case_variant(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    root = _norm(tmp_path)
+    target = {"assets/minecraft/a.png": 1}
+
+    with pytest.raises(McassetError) as excinfo:
+        export_paths.check_output_overlap(paths.join(root, "Assets/Minecraft/A.PNG"), target, root)
+
+    assert excinfo.value.exit_code == EXIT_USAGE
+
+
+def test_check_output_not_in_state_case_variant(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    root = _norm(tmp_path)
+
+    with pytest.raises(McassetError) as excinfo:
+        export_paths.check_output_not_in_state(
+            paths.join(root, "Assets/Minecraft/A.PNG"), ["assets/minecraft/a.png"], root
+        )
+
+    assert excinfo.value.exit_code == EXIT_USAGE
+
+
+def test_check_output_rejects_inside_repo_case_variant(
+    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    repo = tmp_path / "repo"
+    paths.makedirs(_norm(repo))
+
+    with pytest.raises(McassetError) as excinfo:
+        export_paths.check_output(
+            paths.join(_norm(tmp_path), "REPO", "out.zip"),
+            "1.20.1",
+            True,
+            repo_root=_norm(repo),
+        )
+
+    assert excinfo.value.exit_code == EXIT_USAGE
+
+
+def test_check_output_rejects_manifest_cache_case_variant(
+    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CASE_INSENSITIVE", True)
+    repo = tmp_path / "repo"
+    paths.makedirs(_norm(repo))
+
+    with pytest.raises(McassetError) as excinfo:
+        export_paths.check_output(
+            manifest.cache_path("1.20.1").swapcase(),
+            "1.20.1",
+            True,
+            repo_root=_norm(repo),
+        )
+
+    assert excinfo.value.exit_code == EXIT_USAGE
+
+
 @pytest.mark.parametrize(
     "path",
     [
