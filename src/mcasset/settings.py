@@ -11,6 +11,7 @@ schema 兼容规则：文件比本工具新时必须以退出码 10 拒绝，不
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 
 from . import jsonfile, paths
@@ -27,13 +28,21 @@ _SPEC = jsonfile.Spec(CONFIG_NAME, SCHEMA, "删除该文件后重新执行 mcass
 
 
 def home() -> str:
-    """`MCASSET_HOME` 优先，其次 `%APPDATA%/mcasset`，非 Windows 退到 `~/mcasset`。"""
+    """全局目录：`MCASSET_HOME` 优先，其次按平台取默认位置。
+
+    Windows 用 `%APPDATA%/mcasset`（缺失时退回 `~/mcasset`），macOS 用
+    `~/Library/Application Support/mcasset`，其它平台用 `~/mcasset`。
+    """
     override = os.environ.get("MCASSET_HOME")
     if override:
         return paths.normalize(override)
-    appdata = os.environ.get("APPDATA")
-    base = appdata if appdata else os.path.expanduser("~")
-    return paths.join(base, "mcasset")
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA")
+        base = appdata if appdata else os.path.expanduser("~")
+        return paths.join(base, "mcasset")
+    if sys.platform == "darwin":
+        return paths.join(os.path.expanduser("~"), "Library", "Application Support", "mcasset")
+    return paths.join(os.path.expanduser("~"), "mcasset")
 
 
 def config_file() -> str:

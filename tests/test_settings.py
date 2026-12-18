@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
 
+from mcasset import paths, settings
 from mcasset import repo as repo_mod
-from mcasset import settings
 from mcasset.errors import EXIT_CORRUPT, EXIT_NOT_CONFIGURED, EXIT_SCHEMA_TOO_NEW, McassetError
 from mcasset.repo import RepoScan, VersionRecord
 
@@ -20,6 +21,54 @@ def _write(path: Path, payload: object) -> None:
 
 def test_home_follows_env(home: Path) -> None:
     assert settings.home() == home.as_posix()
+
+
+def test_home_default_on_macos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MCASSET_HOME", raising=False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "user"))
+
+    assert settings.home() == paths.join(
+        str(tmp_path / "user"), "Library", "Application Support", "mcasset"
+    )
+
+
+def test_home_override_wins_on_macos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setenv("MCASSET_HOME", str(tmp_path / "override"))
+
+    assert settings.home() == paths.normalize(str(tmp_path / "override"))
+
+
+def test_home_windows_uses_appdata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MCASSET_HOME", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    appdata = tmp_path / "Roaming"
+    monkeypatch.setenv("APPDATA", str(appdata))
+
+    assert settings.home() == paths.join(str(appdata), "mcasset")
+
+
+def test_home_windows_falls_back_without_appdata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MCASSET_HOME", raising=False)
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "user"))
+
+    assert settings.home() == paths.join(str(tmp_path / "user"), "mcasset")
+
+
+def test_home_other_platform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MCASSET_HOME", raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "user"))
+
+    assert settings.home() == paths.join(str(tmp_path / "user"), "mcasset")
 
 
 def test_config_roundtrip(home: Path, tmp_path: Path) -> None:
